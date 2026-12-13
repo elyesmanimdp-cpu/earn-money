@@ -57,8 +57,9 @@ input:focus,select:focus{outline:2px solid var(--brand);outline-offset:-1px}
 #app{display:none}
 header.top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
 .top-in{max-width:1200px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:18px}
-nav.tabs{display:flex;gap:4px;flex:1;flex-wrap:wrap}
-nav.tabs a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;white-space:nowrap}
+nav.tabs{display:flex;gap:2px;flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{flex:none;font-size:14px;padding:7px 9px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;white-space:nowrap}
 nav.tabs a.on{background:var(--soft);color:var(--ink)}
 .user{display:flex;align-items:center;gap:10px;font-size:14px;white-space:nowrap}
 main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
@@ -145,6 +146,8 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
 .blogo{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:#fff;border:1px solid var(--line);margin-right:8px;vertical-align:middle;font-size:9px;font-weight:700;color:var(--brand);overflow:hidden}
 .blogo img{width:18px;height:18px;object-fit:contain}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+@media (max-width:1360px) and (min-width:701px){.user span#uName{display:none}.top-in{gap:12px}}
+@media (max-width:1100px) and (min-width:701px){#uDays{display:none!important}nav.tabs a{padding:6px 7px;font-size:13.5px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -557,6 +560,10 @@ function daysLeft(a){return a.expires?Math.ceil((Date.parse(a.expires)-Date.now(
 function accessState(a){if(!a||a.role==='admin')return{ok:true,admin:true};if(a.blocked)return{ok:false,blocked:true,days:daysLeft(a)};const d=daysLeft(a);return{ok:d>0,expired:d<=0,days:d}}
 const CONTACT_TEL='23 868 993';
 /* ---------- Abonnements ---------- */
+const CONTACT_EMAIL='elyes.mani.mdp@gmail.com'; // à remplacer par contact@earnmoney.tn quand le domaine sera actif
+const DUREES=[{m:1,nom:'1 mois',remise:0},{m:3,nom:'3 mois',remise:5},{m:6,nom:'6 mois',remise:10},{m:12,nom:'1 an',remise:15}];
+const prixDuree=(prix,d)=>Math.round(prix*d.m*(100-d.remise))/100;
+const fmtDT=x=>x.toLocaleString('fr-FR',{minimumFractionDigits:x%1?1:0,maximumFractionDigits:3})+' DT';
 const PLANS={standard:{nom:'Standard',prix:30,texte:"L'accès complet à l'application : un portefeuille fictif pour vous entraîner à investir à la Bourse de Tunis, sans risquer votre argent. Les cours sont mis à jour une fois par jour, avec les cours de clôture de chaque séance.",points:['Portefeuille fictif et ordres d\'achat et de vente simulés','Cours de clôture mis à jour chaque jour de bourse','Analyse technique, conclusions et rubrique Apprendre']},
   pro:{nom:'Pro',prix:60,texte:"Tout l'abonnement Standard, plus la rubrique « Bourse en direct » : suivez le marché pendant la séance et entraînez-vous à investir en temps réel, avec les cours en direct.",points:['Tout le contenu de l\'abonnement Standard','Rubrique « Bourse en direct » : cours pendant la séance','Simulation d\'opérations en direct']}};
 const planOf=a=>a&&a.role==='admin'?'pro':(a&&a.plan==='pro'?'pro':'standard');
@@ -567,8 +574,9 @@ function pageAbonnements(){const cur=planOf(acct()),adm=isAdmin();
   <div class="grid2">${Object.entries(PLANS).map(([k,p])=>`<div class="card" style="${!adm&&k===cur?'border-color:var(--brand);border-width:2px':''}">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Abonnement ${p.nom}</h3>${!adm&&k===cur?'<span class="pill up">Votre abonnement</span>':''}</div>
     <div style="font-size:30px;font-weight:700;margin:10px 0 2px">${p.prix} DT <span class="muted" style="font-size:15px;font-weight:400">par mois</span></div>
-    <p>${p.texte}</p><ul style="margin:0;padding-left:20px;line-height:1.7">${p.points.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
-  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Contact</h3><p style="margin:0">Pour souscrire, renouveler ou changer d'abonnement, contactez-nous au <b>${CONTACT_TEL}</b>. L'abonnement peut être pris pour 1 mois, 3 mois ou 1 an.</p></div>`}
+    <p>${p.texte}</p><ul style="margin:0;padding-left:20px;line-height:1.7">${p.points.map(x=>`<li>${x}</li>`).join('')}</ul>
+    <table style="margin-top:12px"><thead><tr><th>Durée</th><th class="num">Prix</th></tr></thead><tbody>${DUREES.map(d=>`<tr><td>${d.nom}${d.remise?` <span class="pill up">remise de ${d.remise} %</span>`:''}</td><td class="num"><b>${fmtDT(prixDuree(p.prix,d))}</b>${d.remise?`<br><span class="muted" style="font-size:12px;text-decoration:line-through">${fmtDT(p.prix*d.m)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Contact</h3><p style="margin:0">Pour souscrire, renouveler ou changer d'abonnement, contactez-nous au <b>${CONTACT_TEL}</b> ou par e-mail à <a href="mailto:${CONTACT_EMAIL}"><b>${CONTACT_EMAIL}</b></a>. L'abonnement peut être pris pour 1 mois, 3 mois (remise de 5 %), 6 mois (remise de 10 %) ou 1 an (remise de 15 %).</p></div>`}
 function pageDirect(){if(!isPro()){location.hash='#abonnements';return}
   V().innerHTML=`<h2>Bourse en direct</h2><div class="card"><p style="margin-top:0"><b>Rubrique réservée à l'abonnement Pro.</b></p><p class="muted" style="margin-bottom:0">Cette rubrique affichera bientôt les cours pendant la séance, pour suivre le marché et simuler vos opérations en direct.</p></div>`}
 function accessMsg(st){return st.blocked?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:`Votre abonnement est échu. Pour renouveler votre abonnement, merci de contacter le ${CONTACT_TEL}.`}
@@ -1043,10 +1051,10 @@ function pageAdmin(){
     const blob=new Blob(['﻿'+[head.map(q).join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'});const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='clients Earn Money.csv';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),2000)};
 }
 function accBadge(a){const pp=planPill(a)+' ';if(a.blocked)return pp+'<span class="pill down">Bloqué</span>';const d=daysLeft(a);return pp+(d>0?`<span class="pill ${d<=5?'down':'up'}">${d} j restant${d>1?'s':''}</span>`:'<span class="pill down">Expiré</span>')}
-function accButtons(em,a){return`<select data-plan="${esc(em)}" style="width:auto;padding:5px 8px;font-size:13px" title="Type d'abonnement">${Object.entries(PLANS).map(([k,p])=>`<option value="${k}"${planOf(a)===k?' selected':''}>${p.nom} (${p.prix} DT)</option>`).join('')}</select> <select data-per="${esc(em)}" style="width:auto;padding:5px 8px;font-size:13px" title="Durée à ajouter"><option value="30">1 mois</option><option value="90">3 mois</option><option value="365">1 an</option></select> <button class="btn small" data-acc="add" data-em="${esc(em)}">Prolonger</button> <button class="btn small ${a.blocked?'':'sell'}" data-acc="${a.blocked?'unblock':'block'}" data-em="${esc(em)}">${a.blocked?'Débloquer':'Bloquer'}</button> <button class="btn small" data-acc="pw" data-em="${esc(em)}" title="${ONLINE?'Envoyer un lien de réinitialisation par e-mail':'Créer un mot de passe provisoire'}">Mot de passe</button>`}
+function accButtons(em,a){return`<select data-plan="${esc(em)}" style="width:auto;padding:5px 8px;font-size:13px" title="Type d'abonnement">${Object.entries(PLANS).map(([k,p])=>`<option value="${k}"${planOf(a)===k?' selected':''}>${p.nom} (${p.prix} DT)</option>`).join('')}</select> <select data-per="${esc(em)}" style="width:auto;padding:5px 8px;font-size:13px" title="Durée à ajouter"><option value="30">1 mois</option><option value="90">3 mois</option><option value="180">6 mois</option><option value="365">1 an</option></select> <button class="btn small" data-acc="add" data-em="${esc(em)}">Prolonger</button> <button class="btn small ${a.blocked?'':'sell'}" data-acc="${a.blocked?'unblock':'block'}" data-em="${esc(em)}">${a.blocked?'Débloquer':'Bloquer'}</button> <button class="btn small" data-acc="pw" data-em="${esc(em)}" title="${ONLINE?'Envoyer un lien de réinitialisation par e-mail':'Créer un mot de passe provisoire'}">Mot de passe</button>`}
 function bindAccButtons(refresh){V().querySelectorAll('[data-acc]').forEach(b=>b.onclick=e=>{e.stopPropagation();const u=users(),a=u[b.dataset.em];if(!a)return;ensureExpiry(a);
   if(b.dataset.acc==='add'){const sel=[...V().querySelectorAll('select[data-per]')].find(s=>s.dataset.per===b.dataset.em);const j=+(sel?sel.value:30);
-    const base=Math.max(Date.now(),Date.parse(a.expires));a.expires=new Date(base+j*DAY).toISOString();toast(`Accès de ${fullName(a)} prolongé de ${j>=365?'1 an':(j/30)+' mois'}, jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}.`)}
+    const base=Math.max(Date.now(),Date.parse(a.expires));a.expires=new Date(base+j*DAY).toISOString();toast(`Accès de ${fullName(a)} prolongé de ${j>=365?'1 an':Math.round(j/30)+' mois'}, jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}.`)}
   else if(b.dataset.acc==='pw'&&ONLINE){if(!sb)return;sb.auth.resetPasswordForEmail(b.dataset.em,{redirectTo:location.origin+location.pathname}).then(r=>toast(r.error?'Envoi impossible pour le moment, réessaie plus tard.':`Lien de réinitialisation envoyé à ${b.dataset.em}.`));return}
   else if(b.dataset.acc==='pw'){const tmp='SB'+Math.random().toString(36).slice(2,8);hash(tmp).then(h=>{a.pass=h;a.mustChange=true;delete a.resetReq;saveUsers(u);refresh();
       const box=document.createElement('div');box.className='card';box.style.cssText='position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:40;max-width:420px;border-color:var(--brand)';
