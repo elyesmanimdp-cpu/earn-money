@@ -183,7 +183,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
       <div class="note" id="forgotNote">Version d'essai : l'envoi d'e-mails sera actif avec la mise en ligne. En attendant, ta demande est transmise à l'administrateur, qui te communiquera un mot de passe provisoire. Contact : 23 868 993.</div>
     </div>
     <div class="switch" id="authSwitch">Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button></div>
-    <div class="note" id="authNote">Version d'essai : les comptes sont enregistrés uniquement dans ce navigateur, sur cet ordinateur. Chaque nouveau compte reçoit un capital fictif de 10 000 DT.</div>
+    <div class="note" id="authNote">Version d'essai : les comptes sont enregistrés uniquement dans ce navigateur, sur cet ordinateur. Chaque nouveau compte reçoit un capital fictif de 40 000 DT.</div>
     <datalist id="villes"><option value="Tunis"><option value="Ariana"><option value="Ben Arous"><option value="La Manouba"><option value="Nabeul"><option value="Zaghouan"><option value="Bizerte"><option value="Béja"><option value="Jendouba"><option value="Le Kef"><option value="Siliana"><option value="Sousse"><option value="Monastir"><option value="Mahdia"><option value="Sfax"><option value="Kairouan"><option value="Kasserine"><option value="Sidi Bouzid"><option value="Gabès"><option value="Médenine"><option value="Tataouine"><option value="Gafsa"><option value="Tozeur"><option value="Kébili"><option value="La Marsa"><option value="Carthage"><option value="Hammamet"><option value="Djerba"></datalist>
   </div>
 </section>
@@ -238,7 +238,7 @@ const DATA={"dates":["2022-01-03","2022-01-04","2022-01-05","2022-01-06","2022-0
 /* =========================================================
    Paramètres
    ========================================================= */
-const CAPITAL_INITIAL = 10000;     // DT fictifs à l'ouverture du compte
+const CAPITAL_INITIAL = 40000;     // DT fictifs à l'ouverture du compte
 const FRAIS = 0;                  // pas de frais de courtage
 const SEUIL_LIQ = 1000;            // titres/jour (comme dans l'onglet RISQUE LIQUIDITE)
 const SEUIL_JOURS_SANS = 5;        // jours sans échange sur 20
@@ -878,7 +878,7 @@ function pagePortefeuille(){
     // portefeuille réel repris d'un fichier : les liquidités actuelles sont réelles et gardées ; on recalcule les liquidités de départ (capital)
     if(x.pfImported){x.capital=+((x.capital||CAPITAL_INITIAL)+d).toFixed(3)}else{x.cash=+(x.cash-d).toFixed(3)}saveAcct(x);
     toast(`Frais enregistrés (commission ${F2.format(r)} % HT + TVA ${F0.format(v)} % + timbre ${F3.format(s)} DT par ordre) et appliqués aux ${x.tx.length} opérations. ${x.pfImported?`Liquidités actuelles conservées, capital de départ recalculé : ${dt(x.capital)}.`:`Effet sur les liquidités : ${d>=0?'−':'+'}${F3.format(Math.abs(d))} DT.`}`);pagePortefeuille()};
-  $('reset').onclick=()=>{if(confirmReset()){const x=acct();x.cash=CAPITAL_INITIAL;x.tx=[];delete x.capital;saveAcct(x);toast('Portefeuille remis à 10 000 DT.');route()}};
+  $('reset').onclick=()=>{if(confirmReset()){const x=acct();x.cash=CAPITAL_INITIAL;x.tx=[];delete x.capital;saveAcct(x);toast('Portefeuille remis à 40 000 DT.');route()}};
 }
 let resetArmed=0;function confirmReset(){const b=$('reset');if(Date.now()-resetArmed<4000)return true;resetArmed=Date.now();b.textContent='Clique encore pour confirmer';b.classList.add('sell');setTimeout(()=>{if(b.isConnected){b.textContent='Réinitialiser mon portefeuille';b.classList.remove('sell')}},4000);return false}
 
@@ -1280,7 +1280,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-news]'))return;
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(location.hash.startsWith('#action')&&window._redraw)window._redraw();else if(location.hash==='#accueil')route()},200)});
 
 async function initOnline(){
-  $('authNote').textContent='Chaque nouveau compte reçoit un capital fictif de 10 000 DT pour s\'entraîner, avec les vrais cours de la Bourse de Tunis.';
+  $('authNote').textContent='Chaque nouveau compte reçoit un capital fictif de 40 000 DT pour s\'entraîner, avec les vrais cours de la Bourse de Tunis.';
   $('forgotNote').textContent='Tu vas recevoir un e-mail avec un lien pour choisir un nouveau mot de passe. Besoin d\'aide : '+CONTACT_TEL+'.';
   const last=store.get('sb_last','');if(last)$('fEmail').value=last;
   if(!sb){$('authErr').textContent='Connexion au serveur impossible. Vérifie ta connexion Internet puis recharge la page.';return}
