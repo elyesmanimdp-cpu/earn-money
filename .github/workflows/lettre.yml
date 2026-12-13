@@ -1,0 +1,34 @@
+name: Lettre de cloture
+
+on:
+  schedule:
+    - cron: '0 7 * * 2-6'   # 8h00 heure de Tunis, du mardi au samedi (seances du lundi au vendredi)
+  workflow_dispatch:
+    inputs:
+      envoi:
+        description: 'Destinataires'
+        type: choice
+        options: [test, tous]
+        default: test
+
+jobs:
+  lettre:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Envoyer la lettre
+        env:
+          MJ_APIKEY_PUBLIC: ${{ secrets.MJ_APIKEY_PUBLIC }}
+          MJ_APIKEY_PRIVATE: ${{ secrets.MJ_APIKEY_PRIVATE }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.envoi }}" = "test" ]; then
+            python scripts/lettre.py --test
+          else
+            python scripts/lettre.py
+          fi
