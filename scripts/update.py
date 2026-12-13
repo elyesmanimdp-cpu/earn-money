@@ -112,6 +112,11 @@ def build(raw):
 
 def main():
     raw = json.load(open(RAW, encoding='utf-8'))
+    if '--check' in sys.argv:  # test de lecture seulement, rien n'est enregistré
+        q = session(fetch()); print('Lecture OK :', len(q), 'valeurs reconnues sur', len(M)); 
+        for n in ('BIAT', 'SFBT', 'TUNINDEX'): print(' ', n, q.get(n))
+        if len(q) < 30: raise SystemExit('Lecture insuffisante.')
+        return
     if '--build-only' not in sys.argv:
         day = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()  # heure de Tunis
         if '--date' in sys.argv: day = dt.date.fromisoformat(sys.argv[sys.argv.index('--date') + 1])
