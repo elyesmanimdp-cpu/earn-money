@@ -144,6 +144,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
 .chip span{opacity:.6;font-size:12px}.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}.chip.on span{opacity:.85}
 .blogo{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:#fff;border:1px solid var(--line);margin-right:8px;vertical-align:middle;font-size:9px;font-weight:700;color:var(--brand);overflow:hidden}
 .blogo img{width:18px;height:18px;object-fit:contain}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -203,6 +204,8 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
       <a href="#action" data-p="action">Analyse</a>
       <a href="#apprendre" data-p="apprendre">Apprendre</a>
       <a href="#portefeuille" data-p="portefeuille">Portefeuille</a>
+      <a href="#direct" data-p="direct" id="navDirect" style="display:none">Bourse en direct</a>
+      <a href="#abonnements" data-p="abonnements">Abonnements</a>
       <a href="#compte" data-p="compte">Mon compte</a>
       <a href="#admin" data-p="admin" id="navAdmin" style="display:none">Admin</a>
     </nav>
@@ -485,7 +488,7 @@ async function pushAccounts(){if(!sb||!ME||!memUsers)return;const adm=isAdmin(),
     if(em===me){const{error}=await sb.from('accounts').update({data:cleanAcc(a)}).eq('email',em);if(error){console.warn(error);continue}}
     else if(adm){ // l'admin ne modifie que la période d'accès et le statut ; le reste vient de la version du client
       const{data:f,error:e1}=await sb.from('accounts').select('data').eq('email',em).single();if(e1){console.warn(e1);continue}
-      const d=f.data||{};d.expires=a.expires;if(a.blocked)d.blocked=true;else delete d.blocked;
+      const d=f.data||{};d.expires=a.expires;d.plan=a.plan||'standard';if(a.blocked)d.blocked=true;else delete d.blocked;
       const{error}=await sb.from('accounts').update({data:d}).eq('email',em);if(error){console.warn(error);continue}
       mu[em]={...d};}
     else continue;
@@ -496,7 +499,7 @@ async function pullAccounts(){if(!sb)return;const{data,error}=await sb.from('acc
   if(ME&&memUsers&&memUsers[ME]&&!u[ME])u[ME]=memUsers[ME];memUsers=u;
   const fr=await sb.from('settings').select('value').eq('key','fund').maybeSingle();fundMem=(fr.data&&fr.data.value)||{};return true}
 function newAccount(em,extra){const adm=normEmail(em)===ADMIN_EMAIL;return{prenom:adm?'Administrateur':'',nom:'',name:adm?'Administrateur':'',phone:'',address:'',city:'',newsletter:false,role:adm?'admin':'client',
-  createdAt:new Date().toISOString(),expires:adm?undefined:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],...(extra||{})}}
+  createdAt:new Date().toISOString(),expires:adm?undefined:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'standard',...(extra||{})}}
 async function openOnline(user){ // après connexion Supabase : charge les comptes, crée la fiche si besoin
   const em=normEmail(user.email);ME=em;if(!(await pullAccounts()))throw new Error('load');
   if(!memUsers[em]){let pend=null;try{pend=(store.get('sb_pending',{})||{})[em]||null}catch(e){}
@@ -553,6 +556,21 @@ function ensureExpiry(a){if(!a||a.role==='admin')return false;if(!a.expires){con
 function daysLeft(a){return a.expires?Math.ceil((Date.parse(a.expires)-Date.now())/DAY):PERIODE_JOURS}
 function accessState(a){if(!a||a.role==='admin')return{ok:true,admin:true};if(a.blocked)return{ok:false,blocked:true,days:daysLeft(a)};const d=daysLeft(a);return{ok:d>0,expired:d<=0,days:d}}
 const CONTACT_TEL='23 868 993';
+/* ---------- Abonnements ---------- */
+const PLANS={standard:{nom:'Standard',prix:30,texte:"L'accès complet à l'application : un portefeuille fictif pour vous entraîner à investir à la Bourse de Tunis, sans risquer votre argent. Les cours sont mis à jour une fois par jour, avec les cours de clôture de chaque séance.",points:['Portefeuille fictif et ordres d\'achat et de vente simulés','Cours de clôture mis à jour chaque jour de bourse','Analyse technique, conclusions et rubrique Apprendre']},
+  pro:{nom:'Pro',prix:60,texte:"Tout l'abonnement Standard, plus la rubrique « Bourse en direct » : suivez le marché pendant la séance et entraînez-vous à investir en temps réel, avec les cours en direct.",points:['Tout le contenu de l\'abonnement Standard','Rubrique « Bourse en direct » : cours pendant la séance','Simulation d\'opérations en direct']}};
+const planOf=a=>a&&a.role==='admin'?'pro':(a&&a.plan==='pro'?'pro':'standard');
+const isPro=()=>planOf(acct())==='pro';
+function planPill(a){const p=planOf(a);return`<span class="pill${p==='pro'?' up':''}" title="Abonnement ${PLANS[p].nom} : ${PLANS[p].prix} DT par mois">${PLANS[p].nom}</span>`}
+function pageAbonnements(){const cur=planOf(acct()),adm=isAdmin();
+  V().innerHTML=`<h2>Abonnements</h2><p class="muted" style="margin-top:-6px">Deux formules pour s'entraîner à investir à la Bourse de Tunis avec un portefeuille fictif.</p>
+  <div class="grid2">${Object.entries(PLANS).map(([k,p])=>`<div class="card" style="${!adm&&k===cur?'border-color:var(--brand);border-width:2px':''}">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Abonnement ${p.nom}</h3>${!adm&&k===cur?'<span class="pill up">Votre abonnement</span>':''}</div>
+    <div style="font-size:30px;font-weight:700;margin:10px 0 2px">${p.prix} DT <span class="muted" style="font-size:15px;font-weight:400">par mois</span></div>
+    <p>${p.texte}</p><ul style="margin:0;padding-left:20px;line-height:1.7">${p.points.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Contact</h3><p style="margin:0">Pour souscrire, renouveler ou changer d'abonnement, contactez-nous au <b>${CONTACT_TEL}</b>. L'abonnement peut être pris pour 1 mois, 3 mois ou 1 an.</p></div>`}
+function pageDirect(){if(!isPro()){location.hash='#abonnements';return}
+  V().innerHTML=`<h2>Bourse en direct</h2><div class="card"><p style="margin-top:0"><b>Rubrique réservée à l'abonnement Pro.</b></p><p class="muted" style="margin-bottom:0">Cette rubrique affichera bientôt les cours pendant la séance, pour suivre le marché et simuler vos opérations en direct.</p></div>`}
 function accessMsg(st){return st.blocked?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:`Votre abonnement est échu. Pour renouveler votre abonnement, merci de contacter le ${CONTACT_TEL}.`}
 function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a=>{if(ensureExpiry(a))ch=true});if(ch)saveUsers(u)}
 
@@ -605,8 +623,8 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
   finally{btn.disabled=false}}
 $('logout').onclick=()=>{touch();flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut(),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 
-function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.textContent=d>0?`Accès : ${d} jour${d>1?'s':''} restant${d>1?'s':''}`:'Accès expiré';el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
-function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';showDays();importAdminPF();startSession();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
+function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.textContent=PLANS[planOf(a)].nom+' · '+(d>0?`${d} jour${d>1?'s':''} restant${d>1?'s':''}`:'accès expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
+function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display=isPro()?'':'none';showDays();importAdminPF();startSession();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
 
 /* =========================================================
    Portefeuille
@@ -1024,11 +1042,11 @@ function pageAdmin(){
     const lines=cs.map(c=>[c.a.prenom??c.a.name,c.a.nom,c.e,c.a.phone,c.a.address,c.a.city,fdt(c.a.createdAt),c.us.n,Math.round(c.us.tot/60000),fdt(c.us.last),c.t.tot.toFixed(3).replace('.',','),(c.t.perf*100).toFixed(2).replace('.',','),c.a.newsletter?'Oui':'Non',c.a.expires?new Date(c.a.expires).toLocaleDateString('fr-FR'):'',c.a.blocked?'Bloqué':daysLeft(c.a)>0?'Actif':'Expiré'].map(q).join(';'));
     const blob=new Blob(['﻿'+[head.map(q).join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'});const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='clients Earn Money.csv';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),2000)};
 }
-function accBadge(a){if(a.blocked)return'<span class="pill down">Bloqué</span>';const d=daysLeft(a);return d>0?`<span class="pill ${d<=5?'down':'up'}">${d} j restant${d>1?'s':''}</span>`:'<span class="pill down">Expiré</span>'}
-function accButtons(em,a){return`<select data-per="${esc(em)}" style="width:auto;padding:5px 8px;font-size:13px" title="Durée à ajouter"><option value="30">1 mois</option><option value="60">2 mois</option><option value="90">3 mois</option></select> <button class="btn small" data-acc="add" data-em="${esc(em)}">Prolonger</button> <button class="btn small ${a.blocked?'':'sell'}" data-acc="${a.blocked?'unblock':'block'}" data-em="${esc(em)}">${a.blocked?'Débloquer':'Bloquer'}</button> <button class="btn small" data-acc="pw" data-em="${esc(em)}" title="${ONLINE?'Envoyer un lien de réinitialisation par e-mail':'Créer un mot de passe provisoire'}">Mot de passe</button>`}
+function accBadge(a){const pp=planPill(a)+' ';if(a.blocked)return pp+'<span class="pill down">Bloqué</span>';const d=daysLeft(a);return pp+(d>0?`<span class="pill ${d<=5?'down':'up'}">${d} j restant${d>1?'s':''}</span>`:'<span class="pill down">Expiré</span>')}
+function accButtons(em,a){return`<select data-plan="${esc(em)}" style="width:auto;padding:5px 8px;font-size:13px" title="Type d'abonnement">${Object.entries(PLANS).map(([k,p])=>`<option value="${k}"${planOf(a)===k?' selected':''}>${p.nom} (${p.prix} DT)</option>`).join('')}</select> <select data-per="${esc(em)}" style="width:auto;padding:5px 8px;font-size:13px" title="Durée à ajouter"><option value="30">1 mois</option><option value="90">3 mois</option><option value="365">1 an</option></select> <button class="btn small" data-acc="add" data-em="${esc(em)}">Prolonger</button> <button class="btn small ${a.blocked?'':'sell'}" data-acc="${a.blocked?'unblock':'block'}" data-em="${esc(em)}">${a.blocked?'Débloquer':'Bloquer'}</button> <button class="btn small" data-acc="pw" data-em="${esc(em)}" title="${ONLINE?'Envoyer un lien de réinitialisation par e-mail':'Créer un mot de passe provisoire'}">Mot de passe</button>`}
 function bindAccButtons(refresh){V().querySelectorAll('[data-acc]').forEach(b=>b.onclick=e=>{e.stopPropagation();const u=users(),a=u[b.dataset.em];if(!a)return;ensureExpiry(a);
   if(b.dataset.acc==='add'){const sel=[...V().querySelectorAll('select[data-per]')].find(s=>s.dataset.per===b.dataset.em);const j=+(sel?sel.value:30);
-    const base=Math.max(Date.now(),Date.parse(a.expires));a.expires=new Date(base+j*DAY).toISOString();toast(`Accès de ${fullName(a)} prolongé de ${j/30} mois, jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}.`)}
+    const base=Math.max(Date.now(),Date.parse(a.expires));a.expires=new Date(base+j*DAY).toISOString();toast(`Accès de ${fullName(a)} prolongé de ${j>=365?'1 an':(j/30)+' mois'}, jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}.`)}
   else if(b.dataset.acc==='pw'&&ONLINE){if(!sb)return;sb.auth.resetPasswordForEmail(b.dataset.em,{redirectTo:location.origin+location.pathname}).then(r=>toast(r.error?'Envoi impossible pour le moment, réessaie plus tard.':`Lien de réinitialisation envoyé à ${b.dataset.em}.`));return}
   else if(b.dataset.acc==='pw'){const tmp='SB'+Math.random().toString(36).slice(2,8);hash(tmp).then(h=>{a.pass=h;a.mustChange=true;delete a.resetReq;saveUsers(u);refresh();
       const box=document.createElement('div');box.className='card';box.style.cssText='position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:40;max-width:420px;border-color:var(--brand)';
@@ -1036,7 +1054,8 @@ function bindAccButtons(refresh){V().querySelectorAll('[data-acc]').forEach(b=>b
       box.querySelector('button').onclick=()=>box.remove();document.body.appendChild(box)});return}
   else if(b.dataset.acc==='block'){a.blocked=true;toast(`Compte de ${fullName(a)} bloqué.`)}
   else{delete a.blocked;toast(`Compte de ${fullName(a)} débloqué.`)}
-  saveUsers(u);refresh()});V().querySelectorAll('select[data-per]').forEach(s=>s.onclick=e=>e.stopPropagation())}
+  saveUsers(u);refresh()});V().querySelectorAll('select[data-per]').forEach(s=>s.onclick=e=>e.stopPropagation());
+  V().querySelectorAll('select[data-plan]').forEach(s=>{s.onclick=e=>e.stopPropagation();s.onchange=()=>{const u=users(),a=u[s.dataset.plan];if(!a)return;a.plan=s.value;saveUsers(u);toast(`Abonnement de ${fullName(a)} : ${PLANS[s.value].nom}.`);refresh()}})}
 function pageClient(em){
   const a=users()[em];if(!a){location.hash='#admin';return}ensureExpiry(a);const t=totals(a),us=usage(a);
   V().innerHTML=`<div class="toolbar"><a href="#admin" class="btn small" style="text-decoration:none">← Retour à la liste</a></div>
@@ -1297,7 +1316,7 @@ function route(){if(!ME)return;let [p,arg]=location.hash.slice(1).split('/');let
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client')&&!isAdmin())page='accueil';
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));
-  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,apprendre:()=>pageApprendre(arg),lettre:pageLettre,admin:pageAdmin,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
+  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:pageAbonnements,direct:pageDirect,apprendre:()=>pageApprendre(arg),lettre:pageLettre,admin:pageAdmin,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'?'admin':page)));
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
