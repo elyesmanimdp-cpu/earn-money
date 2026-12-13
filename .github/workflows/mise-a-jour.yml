@@ -1,8 +1,6 @@
 name: Mise a jour et publication
 
 on:
-  schedule:
-    - cron: '30 15 * * 1-5'   # 16 h 30 heure de Tunis, du lundi au vendredi
   workflow_dispatch:
     inputs:
       test:
@@ -48,20 +46,14 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Ajouter la seance du jour
-        if: github.event_name != 'push'
-        run: python scripts/update.py
-
-      - name: Reconstruire le site
-        if: github.event_name == 'push'
-        run: python scripts/update.py --build-only
+      - name: Ajouter la seance envoyee et reconstruire le site
+        run: python scripts/update.py --jour
 
       - name: Enregistrer les nouveaux cours
-        if: github.event_name != 'push'
         run: |
           git config user.name "EM mise a jour"
           git config user.email "actions@users.noreply.github.com"
-          git add data/raw.json
+          git add -A data
           git diff --cached --quiet || (git commit -m "Cours du $(TZ=Africa/Tunis date +%d/%m/%Y)" && git push)
 
       - name: Preparer le site
