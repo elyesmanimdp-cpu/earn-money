@@ -1,0 +1,58 @@
+name: Mise a jour et publication
+
+on:
+  schedule:
+    - cron: '30 15 * * 1-5'   # 16 h 30 heure de Tunis, du lundi au vendredi
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Ajouter la seance du jour
+        if: github.event_name != 'push'
+        run: python scripts/update.py
+
+      - name: Reconstruire le site
+        if: github.event_name == 'push'
+        run: python scripts/update.py --build-only
+
+      - name: Enregistrer les nouveaux cours
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "EM mise a jour"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/raw.json
+          git diff --cached --quiet || (git commit -m "Cours du $(TZ=Africa/Tunis date +%d/%m/%Y)" && git push)
+
+      - name: Preparer le site
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
