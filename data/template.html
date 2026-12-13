@@ -229,6 +229,8 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
     <div class="row" style="margin-top:10px"><span>Montant</span><b id="oAmt"></b></div>
     <div class="row"><span>Frais (<span id="oFeeRate"></span>)</span><b id="oFee"></b></div>
     <div class="row"><span id="oTotLbl">Total</span><b id="oTot"></b></div>
+    <label for="oMemo">Fiche mémo <span class="muted" style="font-weight:400">(facultatif) : pourquoi je passe cet ordre aujourd'hui ?</span></label>
+    <textarea id="oMemo" rows="3" maxlength="1000" placeholder="Ex. : cassure de la résistance, bons résultats annoncés, je vise 10 % de hausse…" style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;resize:vertical"></textarea>
     <div class="err" id="oErr"></div>
     <div id="oWarn" class="muted" style="font-size:13px"></div>
     <div style="display:flex;gap:10px;margin-top:14px">
@@ -237,6 +239,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
     </div>
   </div>
 </div>
+<div class="modal" id="ficheModal"><div class="card" style="max-width:720px;width:100%;max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="fTitle" style="margin:0">Fiche mémo</h3><button class="btn small" id="fClose">Fermer</button></div><div id="fBody" style="margin-top:10px"></div></div></div>
 <div class="modal" id="newsModal"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="nTitle" style="margin:0">Actualités</h3><button class="btn small" id="nClose">Fermer</button></div>
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
@@ -313,8 +316,8 @@ function S(name){
 function lastIdx(a,i=LAST){while(i>=0&&a[i]==null)i--;return i}
 const YSTART=(()=>{const y=D[LAST].slice(0,4);let i=LAST;while(i>0&&D[i].slice(0,4)===y)i--;return i})(); // dernière clôture de l'année précédente
 
-function snap(name){
-  const s=S(name),i=lastIdx(s.c);if(i<1)return null;const c=s.c[i];
+function snap(name,at=LAST){
+  const s=S(name),i=lastIdx(s.c,at);if(i<1)return null;const c=s.c[i];
   const prev=s.c[lastIdx(s.c,i-1)];const y0=s.c[lastIdx(s.c,YSTART)];
   // cycle en cours (jours consécutifs de hausse ou de baisse)
   let cyc=0,dir=0;for(let k=i;k>0;k--){const p=s.c[k-1];if(p==null)break;const d=Math.sign(s.c[k]-p);if(d===0)break;if(dir===0)dir=d;if(d!==dir)break;cyc++}
@@ -550,6 +553,9 @@ function startSession(){const a=acct();a.sessions=a.sessions||[];const now=Date.
   clearInterval(hb);hb=setInterval(touch,30000)}
 function touch(){if(!ME)return;const u=users(),a=u[ME];if(!a||!a.sessions||!a.sessions.length)return;if(document.visibilityState==='visible'||true){a.sessions[a.sessions.length-1].e=Date.now();saveUsers(u)}}
 document.addEventListener('visibilitychange',touch);window.addEventListener('pagehide',touch);
+function isOnline(a){const ss=a.sessions||[];const l=ss[ss.length-1];if(!l)return false;if(a.out&&a.out>=l.e-1000)return false;return Date.now()-l.e<100000}
+function onlinePill(a){const on=isOnline(a);const ss=a.sessions||[],l=ss[ss.length-1];return on?'<span class="pill up" title="Actif sur l\'application en ce moment">● En ligne</span>':`<span class="pill" title="${l?'Vu pour la dernière fois le '+fdt(new Date(l.e).toISOString()):'Jamais connecté'}" style="opacity:.75">○ Hors ligne</span>`}
+let adminTimer=null;
 function usage(a){const ss=a.sessions||[];const tot=ss.reduce((x,s)=>x+Math.max(0,s.e-s.s),0);const wk=Date.now()-7*864e5;
   return{n:ss.length,tot,avg:ss.length?tot/ss.length:0,last:ss.length?new Date(ss[ss.length-1].e).toISOString():null,n7:ss.filter(s=>s.s>=wk).length}}
 
@@ -629,7 +635,7 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
     store.set('sb_last',em);enter()}
   catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
   finally{btn.disabled=false}}
-$('logout').onclick=()=>{touch();flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut(),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
+$('logout').onclick=()=>{touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut(),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 
 function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.textContent=PLANS[planOf(a)].nom+' · '+(d>0?`${d} jour${d>1?'s':''} restant${d>1?'s':''}`:'accès expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
 function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display=isPro()?'':'none';showDays();importAdminPF();startSession();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
@@ -654,14 +660,14 @@ function openOrder(name,side){const s=snap(name),a=acct();const held=(positions(
   $('oFeeRate').textContent=`commission ${F2.format(+a.feeRate||0)} % HT + TVA ${F0.format(a.vat==null?TVA_DEFAUT:+a.vat)} % + timbre ${F3.format(+a.stamp||0)} DT`;$('oQty').value=side==='V'?Math.max(1,held):Math.max(1,Math.floor(Math.max(0,a.cash*.1-(+a.stamp||0))/(s.c*(1+(+a.feeRate||0)/100))));
   $('oOk').className='btn '+(side==='A'?'buy':'sell');$('oOk').textContent=side==='A'?"Valider l'achat":'Valider la vente';
   $('oWarn').textContent=s.illiquid?`Attention : titre peu liquide (${F0.format(s.avgv)} titres/jour en moyenne). En réel, l'ordre pourrait ne pas être exécuté entièrement.`:'';
-  calcOrder();$('orderModal').classList.add('on');$('oQty').focus()}
+  $('oMemo').value='';calcOrder();$('orderModal').classList.add('on');$('oQty').focus()}
 function calcOrder(){const q=Math.floor(+$('oQty').value||0),a=acct();const amt=q*OD.c,fee=feeOf(a,amt,q),tot=OD.side==='A'?amt+fee:amt-fee;
   $('oAmt').textContent=dt(amt);$('oFee').textContent=dt(fee);$('oTotLbl').textContent=OD.side==='A'?'Total à payer':'Net encaissé';$('oTot').textContent=dt(tot);
   let err='';if(q<1)err='Indique une quantité d’au moins 1 titre.';else if(OD.side==='A'&&tot>a.cash+1e-9)err='Liquidités insuffisantes.';else if(OD.side==='V'&&q>OD.held)err='Tu ne détiens que '+F0.format(OD.held)+' titre(s).';
   $('oErr').textContent=err;$('oOk').disabled=!!err;$('oOk').style.opacity=err?.5:1;return{q,amt,fee,tot,err}}
-$('oQty').oninput=calcOrder;$('nClose').onclick=()=>$('newsModal').classList.remove('on');$('newsModal').onclick=e=>{if(e.target.id==='newsModal')$('newsModal').classList.remove('on')};$('oCancel').onclick=()=>$('orderModal').classList.remove('on');
+$('oQty').oninput=calcOrder;$('nClose').onclick=()=>$('newsModal').classList.remove('on');$('fClose').onclick=()=>$('ficheModal').classList.remove('on');$('ficheModal').onclick=e=>{if(e.target.id==='ficheModal')$('ficheModal').classList.remove('on')};$('newsModal').onclick=e=>{if(e.target.id==='newsModal')$('newsModal').classList.remove('on')};$('oCancel').onclick=()=>$('orderModal').classList.remove('on');
 $('orderModal').onclick=e=>{if(e.target.id==='orderModal')$('orderModal').classList.remove('on')};
-$('oOk').onclick=()=>{const o=calcOrder();if(o.err)return;const a=acct();const fp=feeParts(a,o.amt);a.tx.push({d:D[LAST],n:OD.name,s:OD.side,q:o.q,p:OD.c,f:fp.f,fc:fp.c,fv:fp.v,fs:fp.s});
+$('oOk').onclick=()=>{const o=calcOrder();if(o.err)return;const a=acct();const fp=feeParts(a,o.amt);const memo=$('oMemo').value.trim().slice(0,1000);a.tx.push({d:D[LAST],n:OD.name,s:OD.side,q:o.q,p:OD.c,f:fp.f,fc:fp.c,fv:fp.v,fs:fp.s,...(memo?{memo}:{})});
   a.cash=+(a.cash+(OD.side==='A'?-o.tot:o.tot)).toFixed(3);saveAcct(a);$('orderModal').classList.remove('on');
   toast((OD.side==='A'?'Achat':'Vente')+` de ${F0.format(o.q)} ${OD.name} enregistré${OD.side==='A'?'':'e'}.`);route()};
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3000)}
@@ -700,7 +706,7 @@ function pageAccueil(){
     <div class="card"><h3>Plus forts volumes du jour</h3><table><tbody>${topV.map(x=>`<tr class="click" data-go="${esc(x.name)}"><td>${esc(x.name)}</td><td class="num">${F0.format(x.cap)} DT</td><td class="num muted">${F0.format(x.v)} titres</td></tr>`).join('')}</tbody></table></div>
   </div>
   <div class="grid g32" style="margin-top:14px">
-    <div class="card"><div class="toolbar" style="justify-content:space-between;margin-bottom:4px"><h3 style="margin:0">TUNINDEX</h3>
+    <div class="card"><div class="toolbar" style="justify-content:space-between;margin-bottom:4px"><h3 style="margin:0">TUNINDEX <span class="num" style="font-weight:700">${F2.format(idx.c)}</span> <span class="num ${cls(idx.day)}" style="font-size:15px">${pct(idx.day)}</span> <span class="muted" style="font-size:12px;font-weight:400">au ${dfr(D[idx.i])}</span></h3>
       <div class="seg" id="iPer">${[[63,'3 M'],[125,'6 M'],[250,'1 an'],[500,'2 ans'],[N,'Tout']].map(([v,l])=>`<button data-v="${v}" class="${iPer===v?'on':''}">${l}</button>`).join('')}</div></div>
       <div class="legend"><span><i style="background:var(--c1)"></i>TUNINDEX</span><span><i style="background:var(--c2)"></i>MM 50</span><span><i style="background:var(--muted)"></i>MM 200</span><span><i style="background:var(--c3);height:8px"></i>Capitaux échangés (estimés)</span></div>
       <div id="cIdx" class="chart"></div></div>
@@ -871,6 +877,52 @@ function pfReading(n){const sn=snap(n);if(!sn)return'–';const r=reading(sn);co
    Vue « par valeur » : chaque valeur regroupée, les ventes au-dessus des achats, puis le gain ou la perte réalisé.
    Vue « chronologique » : toutes les opérations dans l'ordre, avec le solde des liquidités. */
 let hMode='valeur';
+/* ---------- Fiches mémo : la raison écrite par le client + la lecture technique du jour de l'opération ---------- */
+const dIdx=d=>{let i=D.indexOf(d);if(i<0){i=LAST;while(i>0&&D[i]>d)i--}return i};
+function readingAt(n,d){const sn=snap(n,dIdx(d));return sn?reading(sn):null}
+function ficheOpHTML(x,k,editable){const r=readingAt(x.n,x.d);const lab=r?(r.concl==='Non fiable'?'Non fiable':r.concl):'–';
+  return`<div class="card" style="margin:10px 0;padding:12px 14px">
+   <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span> <b>${F0.format(x.q)} ${esc(x.n)}</b> à ${px(x.p)} DT</div><div class="muted">${dfr(x.d)}</div></div>
+   <div style="margin-top:10px"><b>Ma fiche mémo</b></div>
+   ${editable?`<textarea data-memo="${k}" rows="3" maxlength="1000" placeholder="Aucune fiche pour cette opération. Tu peux en écrire une maintenant." style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;resize:vertical;margin-top:4px">${esc(x.memo||'')}</textarea><div style="text-align:right;margin-top:4px"><button class="btn small" data-memosave="${k}">Enregistrer la fiche</button></div>`
+     :`<div style="margin-top:4px;white-space:pre-wrap">${x.memo?esc(x.memo):'<span class="muted">Aucune fiche pour cette opération.</span>'}</div>`}
+   <div style="margin-top:10px"><b>Lecture technique du ${dfr(x.d)}</b> ${r?`<span class="pill ${r.c}">${lab}</span> <span class="muted" style="font-size:12px">score ${r.score>0?'+':''}${r.score}</span>`:''}</div>
+   ${r?`<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55">${r.pts.map(([c,t])=>`<li class="${c==='muted'?'muted':''}"${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}</li>`).join('')}</ul>`:'<div class="muted">Historique insuffisant à cette date.</div>'}
+  </div>`}
+function openFiche(title,list,editable){$('fTitle').textContent=title;$('fBody').innerHTML=list.length?list.map(([x,k])=>ficheOpHTML(x,k,editable)).join(''):'<div class="empty">Aucune opération.</div>';
+  $('fBody').querySelectorAll('[data-memosave]').forEach(b=>b.onclick=()=>{const k=+b.dataset.memosave,a=acct(),t=$('fBody').querySelector(`[data-memo="${k}"]`).value.trim().slice(0,1000);if(!a.tx[k])return;if(t)a.tx[k].memo=t;else delete a.tx[k].memo;saveAcct(a);toast('Fiche mémo enregistrée.');if(location.hash.startsWith('#portefeuille'))pagePortefeuille()});
+  $('ficheModal').classList.add('on')}
+function ficheOfStock(a,n,editable=true){openFiche('Fiches mémo · '+n,a.tx.map((x,k)=>[x,k]).filter(([x])=>x.n===n).reverse(),editable)}
+/* ---------- Diagnostic du portefeuille : chaque achat et chaque vente a-t-il été fait au bon moment ? ---------- */
+const H_DIAG=20;
+function diagOp(x){const s=S(x.n),i=dIdx(x.d);const j=Math.min(LAST,i+H_DIAG),later=lastIdx(s.c,j),nb=later-i;const r=readingAt(x.n,x.d);
+  let lo=Infinity,hi=-Infinity;for(let k=Math.max(0,i-H_DIAG);k<=Math.min(LAST,i+H_DIAG);k++){const c=s.c[k];if(c!=null){lo=Math.min(lo,c);hi=Math.max(hi,c)}}
+  const pos=hi>lo?(x.p-lo)/(hi-lo):.5; // 0 = au plus bas de la période, 1 = au plus haut
+  if(nb<5)return{x,r,recent:true};
+  const ch=s.c[later]/x.p-1;let v;
+  if(x.s==='A')v=ch>.02?'bon':ch<-.02?'mauvais':'neutre';else v=ch<-.02?'bon':ch>.02?'mauvais':'neutre';
+  const sig=r?(x.s==='A'?(r.score>=3?'ok':r.score<=-3?'contre':'neutre'):(r.score<=-3?'ok':r.score>=3?'contre':'neutre')):'neutre';
+  return{x,r,ch,nb,v,pos,sig}}
+function diagHTML(a){const ops=a.tx.map(diagOp);if(!ops.length)return'<div class="empty">Aucune opération à diagnostiquer. Passe un premier ordre depuis l’onglet Marché.</div>';
+  const done=ops.filter(o=>!o.recent),good=done.filter(o=>o.v==='bon').length,bad=done.filter(o=>o.v==='mauvais').length,sigOk=done.filter(o=>o.sig==='ok').length,sigC=done.filter(o=>o.sig==='contre').length;
+  const buys=done.filter(o=>o.x.s==='A'),sells=done.filter(o=>o.x.s==='V');const avgPos=l=>l.length?l.reduce((s,o)=>s+o.pos,0)/l.length:null;
+  const t=totals(a),big=t.ps.length?t.ps.reduce((m,p)=>p.val>m.val?p:m):null,sellSig=t.ps.filter(p=>{const sn=snap(p.n);return sn&&reading(sn).concl==='Vente'});
+  const note=done.length?Math.round(100*good/done.length):null;
+  const pts=[];
+  if(note!=null)pts.push(note>=60?['up',`${good} opération${good>1?'s':''} sur ${done.length} ont été faites au bon moment (${note} %) : bon sens du timing.`]:note>=40?['muted',`${good} opération${good>1?'s':''} sur ${done.length} au bon moment (${note} %) : timing moyen.`]:['down',`Seulement ${good} opération${good>1?'s':''} sur ${done.length} au bon moment (${note} %) : le timing est à travailler.`]);
+  const pb=avgPos(buys);if(pb!=null)pts.push(pb<=.4?['up',`Tes achats se font en moyenne dans la partie basse de la fourchette de prix du moment : tu achètes plutôt bas.`]:pb>=.7?['down',`Tes achats se font en moyenne près des plus hauts du moment : tu as tendance à acheter après la hausse.`]:['muted','Tes achats se font en moyenne au milieu de la fourchette de prix du moment.']);
+  const ps=avgPos(sells);if(ps!=null)pts.push(ps>=.6?['up','Tes ventes se font plutôt près des plus hauts du moment : tu vends au bon niveau.']:ps<=.3?['down','Tes ventes se font souvent près des plus bas du moment : tu as tendance à vendre dans la baisse.']:['muted','Tes ventes se font en moyenne au milieu de la fourchette de prix du moment.']);
+  if(done.length)pts.push(sigC>sigOk?['down',`${sigC} opération${sigC>1?'s':''} ont été passées à contre-courant de la lecture technique du jour (ex. achat alors qu'elle disait Vente).`]:['muted',`${sigOk} opération${sigOk>1?'s':''} suivaient la lecture technique du jour, ${sigC} allaient à contre-courant.`]);
+  if(big&&t.tot>0&&big.val/t.tot>.35)pts.push(['down',`${esc(big.n)} pèse ${pct(big.val/t.tot,false)} du portefeuille : forte concentration sur une seule valeur.`]);
+  if(t.tot>0&&t.cash/t.tot>.5)pts.push(['muted',`${pct(t.cash/t.tot,false)} du portefeuille est en liquidités : une grande part n'est pas investie.`]);
+  if(sellSig.length)pts.push(['down',`Lecture technique à « Vente » aujourd'hui sur : ${sellSig.map(p=>esc(p.n)).join(', ')}.`]);
+  const lab={bon:['up','Bon moment'],mauvais:['down','Mauvais moment'],neutre:['muted','Neutre']};
+  return`<div class="grid g4"><div class="card kpi"><div class="l">Note de timing</div><div class="v num ${note==null?'':note>=60?'up':note<40?'down':''}">${note==null?'–':note+' / 100'}</div><div class="d muted">${done.length} opération${done.length>1?'s':''} jugée${done.length>1?'s':''}</div></div>
+    <div class="card kpi"><div class="l">Au bon moment</div><div class="v num up">${good}</div></div><div class="card kpi"><div class="l">Au mauvais moment</div><div class="v num down">${bad}</div></div><div class="card kpi"><div class="l">Trop récentes</div><div class="v num">${ops.length-done.length}</div></div></div>
+   <ul style="margin:12px 0;padding-left:20px;line-height:1.6">${pts.map(([c,t])=>`<li${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}</li>`).join('')}</ul>
+   <div class="tw"><table><thead><tr><th>Date</th><th style="text-align:left">Opération</th><th>Lecture du jour</th><th>Évolution ${H_DIAG} séances après</th><th>Verdict</th></tr></thead><tbody>
+   ${[...ops].reverse().map(o=>`<tr><td>${dfr(o.x.d)}</td><td style="text-align:left"><span class="pill ${o.x.s==='A'?'up':'down'}">${o.x.s==='A'?'Achat':'Vente'}</span> ${F0.format(o.x.q)} ${esc(o.x.n)} à ${px(o.x.p)}</td><td>${o.r?`<span class="pill ${o.r.c}">${o.r.concl}</span>`:'–'}</td><td class="num ${o.recent?'':cls(o.ch)}">${o.recent?'<span class="muted">trop récente</span>':pct(o.ch)+(o.nb<H_DIAG?` <span class="muted">(${o.nb} séances)</span>`:'')}</td><td>${o.recent?'<span class="muted">À revoir plus tard</span>':`<span class="pill ${lab[o.v][0]}">${lab[o.v][1]}</span>`}</td></tr>`).join('')}</tbody></table></div>
+   <div class="muted" style="font-size:12px;margin-top:8px">Méthode : un achat est jugé « au bon moment » si le cours a monté de plus de 2 % dans les ${H_DIAG} séances suivantes (environ un mois), « au mauvais moment » s'il a baissé de plus de 2 %. Pour une vente, c'est l'inverse : bien vendre, c'est vendre avant une baisse. Les opérations de moins de 5 séances sont trop récentes pour être jugées. C'est un outil d'apprentissage, pas un conseil en investissement.</div>`}
 function realized(txs){let q=0,cost=0,real=0,sold=0;txs.forEach(x=>{if(x.s==='A'){cost+=x.q*x.p+(x.f||0);q+=x.q}else{const pru=q?cost/q:0;real+=x.q*x.p-(x.f||0)-pru*x.q;cost-=pru*x.q;q-=x.q;sold+=x.q}});return{q,cost,real,sold}}
 function statementHTML(a,filter){
   const tx=[...a.tx].map((x,k)=>({...x,k})).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:x.k-y.k);if(!tx.length)return'<div class="empty">Aucune opération.</div>';
@@ -878,7 +930,7 @@ function statementHTML(a,filter){
   const feeLbl=x=>`Frais ${x.s==='A'?'achat':'vente'} ${esc(x.n)}${a.feeRate||a.stamp?` (commission ${F2.format(+a.feeRate||0)} % + timbre ${F3.format(+a.stamp||0)} DT)`:''}`;
   const parts=x=>{if(!(x.f>0))return[];if(x.fc==null&&x.fv==null&&x.fs==null)return[['Frais',x.f]];const r=[];
       if(x.fc>0)r.push([`Commission ${F2.format(+a.feeRate||0)} % HT`,x.fc]);if(x.fv>0)r.push([`TVA ${F0.format(a.vat==null?TVA_DEFAUT:+a.vat)} % sur commission`,x.fv]);if(x.fs>0)r.push(['Droit de timbre',x.fs]);return r};
-  const opRows=(x,solde)=>{const ps=parts(x);return`<tr><td>${dfr(x.d)}</td><td style="text-align:left"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span> ${F0.format(x.q)} ${esc(x.n)} à ${px(x.p)}</td><td class="num down">${x.s==='A'?F3.format(gross(x)):''}</td><td class="num up">${x.s==='V'?F3.format(gross(x)):''}</td><td class="num">${solde!=null&&!ps.length?F3.format(solde):''}</td></tr>`+
+  const opRows=(x,solde)=>{const ps=parts(x);return`<tr><td>${dfr(x.d)}</td><td style="text-align:left"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span> ${F0.format(x.q)} ${esc(x.n)} à ${px(x.p)} <button class="btn small" data-fiche="${x.k}" title="${x.memo?esc(x.memo).slice(0,120):'Écrire une fiche et voir la lecture technique de ce jour'}" style="padding:2px 8px;font-size:12px${x.memo?';border-color:var(--brand)':''}">${x.memo?'📝 Fiche':'Fiche'}</button></td><td class="num down">${x.s==='A'?F3.format(gross(x)):''}</td><td class="num up">${x.s==='V'?F3.format(gross(x)):''}</td><td class="num">${solde!=null&&!ps.length?F3.format(solde):''}</td></tr>`+
     ps.map(([l,m],k)=>`<tr class="fee"><td></td><td style="text-align:left;padding-left:22px" class="muted">↳ ${l} · ${x.s==='A'?'achat':'vente'} ${esc(x.n)}</td><td class="num down">${F3.format(m)}</td><td></td><td class="num">${solde!=null&&k===ps.length-1?F3.format(solde):''}</td></tr>`).join('')};
   let open=tx.reduce((c,x)=>c+(x.s==='A'?net(x):-net(x)),a.cash);
   let TD=0,TC=0,TF=0,TR=0,TFC=0,TFV=0,TFS=0;tx.forEach(x=>{if(filter&&x.n!==filter)return;if(x.s==='A')TD+=gross(x);else TC+=gross(x);TF+=x.f||0;if(x.fc==null&&x.fv==null&&x.fs==null)TFS+=x.f||0;else{TFC+=x.fc||0;TFV+=x.fv||0;TFS+=x.fs||0}});
@@ -901,7 +953,8 @@ function pagePortefeuille(){
   const a=acct();if(pfIdx>LAST)pfIdx=LAST;const t=totals(a,pfIdx),past=pfIdx<LAST;
   V().innerHTML=`<h2>Mon portefeuille</h2>
   <div class="toolbar" style="margin-top:-6px"><span class="muted" style="font-size:13px">Valorisé à la clôture du</span><input type="date" id="pfDate" value="${D[pfIdx]}" min="${D[0]}" max="${D[LAST]}" style="width:auto;padding:6px 10px">
-    ${past?`<button class="btn small" id="pfNow">Revenir à la dernière séance (${dfr(D[LAST])})</button><span class="pill">Vue historique : séance du ${dfr(D[pfIdx])}</span>`:''}<span class="muted" style="font-size:13px">· capital de départ ${dt(t.K)}</span></div>
+    ${past?`<button class="btn small" id="pfNow">Revenir à la dernière séance (${dfr(D[LAST])})</button><span class="pill">Vue historique : séance du ${dfr(D[pfIdx])}</span>`:''}<span class="muted" style="font-size:13px">· capital de départ ${dt(t.K)}</span><button class="btn small primary" id="diagBtn" style="margin-left:auto">Diagnostic de mon portefeuille</button></div>
+  <div class="card" id="diagBox" style="display:none;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Diagnostic de mon portefeuille</h3><button class="btn small" id="diagClose">Fermer</button></div><div id="diagBody" style="margin-top:10px"></div></div>
   <div class="grid g4">
     <div class="card kpi"><div class="l">Valeur totale</div><div class="v num">${dt(t.tot)}</div></div>
     <div class="card kpi"><div class="l">Titres</div><div class="v num">${dt(t.inv)}</div></div>
@@ -909,7 +962,7 @@ function pagePortefeuille(){
     <div class="card kpi"><div class="l">Gain / perte</div><div class="v num ${cls(t.gain)}">${pct(t.perf)}</div><div class="d num ${cls(t.gain)}">${t.gain>=0?'+':''}${dt(t.gain)}</div></div>
   </div>
   <div class="card" style="margin-top:14px"><h3>Positions</h3>${t.ps.length?`<div class="tw"><table><thead><tr><th>Valeur</th><th>Quantité</th><th>PRU</th><th>Cours</th><th>Var. jour</th><th>Montant</th><th>% PF</th><th>+/- value</th><th>Lecture technique</th><th></th></tr></thead><tbody>
-    ${t.ps.map(x=>`<tr><td><a href="#action/${encodeURIComponent(x.n)}">${esc(x.n)}</a></td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.pru)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td><td class="num">${dt(x.val)}</td><td class="num">${pct(x.val/t.tot,false)}</td><td class="num ${cls(x.pv)}">${x.pv>=0?'+':''}${F3.format(x.pv)} (${pct(x.pvp)})</td><td style="text-align:right">${past?'<span class="muted">–</span>':pfReading(x.n)}</td><td style="white-space:nowrap"><button class="btn small" data-news="${esc(x.n)}">Actualités</button>${past?'':` <button class="btn small sell" data-sell="${esc(x.n)}">Vendre</button>`}</td></tr>`).join('')}
+    ${t.ps.map(x=>`<tr><td><a href="#action/${encodeURIComponent(x.n)}">${esc(x.n)}</a></td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.pru)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td><td class="num">${dt(x.val)}</td><td class="num">${pct(x.val/t.tot,false)}</td><td class="num ${cls(x.pv)}">${x.pv>=0?'+':''}${F3.format(x.pv)} (${pct(x.pvp)})</td><td style="text-align:right">${past?'<span class="muted">–</span>':pfReading(x.n)}</td><td style="white-space:nowrap"><button class="btn small" data-fichestock="${esc(x.n)}" title="Mes fiches mémo et la lecture technique au jour de chaque opération">${a.tx.some(o=>o.n===x.n&&o.memo)?'📝 ':''}Fiche mémo</button> <button class="btn small" data-news="${esc(x.n)}">Actualités</button>${past?'':` <button class="btn small sell" data-sell="${esc(x.n)}">Vendre</button>`}</td></tr>`).join('')}
   </tbody></table></div>`:`<div class="empty">${past?'Aucune position à cette date.':'Aucune position. Va dans l’onglet Marché pour acheter ta première valeur.'}</div>`}</div>
   <div class="card" style="margin-top:14px"><h3>Frais de simulation</h3>
     <div class="muted" style="font-size:13px;margin-bottom:6px">Indique les conditions de ton intermédiaire en bourse : elles s'appliquent à chaque achat et à chaque vente que tu passes dans l'application.</div>
@@ -925,6 +978,9 @@ function pagePortefeuille(){
   <div style="margin-top:14px;text-align:right"><button class="btn small" id="reset">Réinitialiser mon portefeuille</button></div>`;
   V().querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>openOrder(b.dataset.sell,'V'));
   V().querySelectorAll('[data-news]').forEach(b=>b.onclick=()=>openNews(b.dataset.news));
+  V().querySelectorAll('[data-fichestock]').forEach(b=>b.onclick=()=>ficheOfStock(acct(),b.dataset.fichestock));
+  $('hStmt').onclick=e=>{const b=e.target.closest('[data-fiche]');if(!b)return;const a2=acct(),k=+b.dataset.fiche,x=a2.tx[k];if(x)openFiche(`Fiche mémo · ${x.s==='A'?'achat':'vente'} ${x.n}`,[[x,k]],true)};
+  $('diagBtn').onclick=()=>{$('diagBody').innerHTML=diagHTML(acct());$('diagBox').style.display='';$('diagBox').scrollIntoView({behavior:'smooth',block:'start'})};$('diagClose').onclick=()=>$('diagBox').style.display='none';
   $('hStmt').innerHTML=statementHTML(a,hFilter);$('hFilter').onchange=e=>{hFilter=e.target.value;$('hStmt').innerHTML=statementHTML(acct(),hFilter)};
   $('hMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{hMode=b.dataset.m;$('hMode').querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));$('hStmt').innerHTML=statementHTML(acct(),hFilter)});
   $('pfDate').onchange=e=>{const v=e.target.value;if(!v)return;let i=LAST;while(i>0&&D[i]>v)i--;pfIdx=i;pagePortefeuille()};if($('pfNow'))$('pfNow').onclick=()=>{pfIdx=LAST;pagePortefeuille()};
@@ -1001,6 +1057,7 @@ function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><
 function clients(){migrateExpiry();const u=users();return Object.entries(u).filter(([e,a])=>a.role!=='admin').map(([e,a])=>{const t=totals(a),us=usage(a);return{e,a,t,us}})}
 let aSort={k:'created',d:-1};
 function pageAdmin(){
+  clearInterval(adminTimer);if(ONLINE)adminTimer=setInterval(async()=>{if(!location.hash.startsWith('#admin')||document.visibilityState!=='visible'){if(!location.hash.startsWith('#admin'))clearInterval(adminTimer);return}flushSync();if(await pullAccounts())pageAdmin()},60000);
   const cs=clients(),wk=Date.now()-7*864e5;
   const n7=cs.filter(c=>c.a.createdAt&&Date.parse(c.a.createdAt)>=wk).length;
   const nBlk=cs.filter(c=>c.a.blocked).length,nExp=cs.filter(c=>!c.a.blocked&&daysLeft(c.a)<=0).length,nSoon=cs.filter(c=>!c.a.blocked&&daysLeft(c.a)>0&&daysLeft(c.a)<=5).length;
@@ -1038,8 +1095,8 @@ function pageAdmin(){
   </div>
   <div class="card" style="margin-top:14px;padding:12px 8px">
     <div class="toolbar" style="justify-content:space-between;padding:0 8px"><h3 style="margin:0">Clients</h3><div style="display:flex;gap:8px"><button class="btn small" id="aRefresh">Actualiser</button><button class="btn small" id="csv">Exporter en CSV</button></div></div>
-    ${cs.length?`<div class="tw"><table><thead><tr>${th('name','Client')}${th('acc','Accès')}<th>Actions</th><th>Téléphone</th><th>Ville</th>${th('created','Inscrit le')}${th('n','Connexions')}${th('tot','Durée totale')}${th('last','Dernière connexion')}${th('val','Portefeuille')}${th('perf','Perf.')}<th>Lettre</th></tr></thead><tbody>
-    ${rows.map(c=>`<tr class="click" data-client="${esc(c.e)}"><td><b>${esc(fullName(c.a))}</b><br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td>${accBadge(c.a)}</td><td style="white-space:nowrap">${accButtons(c.e,c.a)}</td><td>${fmtPhone(c.a.phone)}</td><td>${esc(c.a.city||'–')}</td><td>${fdt(c.a.createdAt)}</td><td class="num">${c.us.n}</td><td class="num">${fmtDur(c.us.tot)}</td><td>${fdt(c.us.last)}</td><td class="num">${dt(c.t.tot)}</td><td class="num ${cls(c.t.perf)}">${pct(c.t.perf)}</td><td>${c.a.newsletter?'Oui':'Non'}</td></tr>`).join('')}
+    ${cs.length?`<div class="tw"><table><thead><tr>${th('name','Client')}<th>Statut</th>${th('acc','Accès')}<th>Actions</th><th>Téléphone</th><th>Ville</th>${th('created','Inscrit le')}${th('n','Connexions')}${th('tot','Durée totale')}${th('last','Dernière connexion')}${th('val','Portefeuille')}${th('perf','Perf.')}<th>Lettre</th></tr></thead><tbody>
+    ${rows.map(c=>`<tr class="click" data-client="${esc(c.e)}"><td><b>${esc(fullName(c.a))}</b><br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td style="white-space:nowrap">${onlinePill(c.a)}</td><td>${accBadge(c.a)}</td><td style="white-space:nowrap">${accButtons(c.e,c.a)}</td><td>${fmtPhone(c.a.phone)}</td><td>${esc(c.a.city||'–')}</td><td>${fdt(c.a.createdAt)}</td><td class="num">${c.us.n}</td><td class="num">${fmtDur(c.us.tot)}</td><td>${fdt(c.us.last)}</td><td class="num">${dt(c.t.tot)}</td><td class="num ${cls(c.t.perf)}">${pct(c.t.perf)}</td><td>${c.a.newsletter?'Oui':'Non'}</td></tr>`).join('')}
     </tbody></table></div>`:'<div class="empty">Aucun client inscrit pour le moment.</div>'}
   </div>`;
   V().querySelectorAll('th.sort').forEach(h=>h.onclick=()=>{const k=h.dataset.k;aSort=aSort.k===k?{k,d:-aSort.d}:{k,d:k==='name'?1:-1};pageAdmin()});
@@ -1069,7 +1126,7 @@ function pageClient(em){
   V().innerHTML=`<div class="toolbar"><a href="#admin" class="btn small" style="text-decoration:none">← Retour à la liste</a></div>
   <h2>${esc(fullName(a))}</h2><div class="sub">${esc(em)} · inscrit le ${fdt(a.createdAt)}</div>
   <div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-    <div><b>Accès :</b> ${accBadge(a)} <span class="muted" style="font-size:13px">${a.expires?`jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`:''}${a.blocked?' · bloqué manuellement':''}</span></div>
+    <div><b>Statut :</b> ${onlinePill(a)} &nbsp; <b>Accès :</b> ${accBadge(a)} <span class="muted" style="font-size:13px">${a.expires?`jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`:''}${a.blocked?' · bloqué manuellement':''}</span></div>
     <div>${accButtons(em,a)}</div></div>
   <div class="grid g4">
     <div class="card kpi"><div class="l">Portefeuille</div><div class="v num">${dt(t.tot)}</div><div class="d num ${cls(t.gain)}">${t.gain>=0?'+':''}${dt(t.gain)} (${pct(t.perf)})</div></div>
@@ -1084,8 +1141,9 @@ function pageClient(em){
       <div>Liquidités</div><div>${dt(a.cash)}</div><div>Opérations</div><div>${a.tx.length}</div></div></div>
     <div class="card"><h3>Dernières sessions</h3>${(a.sessions||[]).length?`<table><thead><tr><th>Début</th><th>Durée</th></tr></thead><tbody>${[...a.sessions].reverse().slice(0,10).map(s=>`<tr><td>${fdt(new Date(s.s).toISOString())}</td><td class="num">${fmtDur(s.e-s.s)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucune connexion.</div>'}</div>
   </div>
-  <div class="card" style="margin-top:14px"><h3>Positions</h3>${t.ps.length?`<div class="tw"><table><thead><tr><th>Valeur</th><th>Quantité</th><th>PRU</th><th>Cours</th><th>Montant</th><th>% PF</th><th>+/- value</th></tr></thead><tbody>${t.ps.map(x=>`<tr><td>${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.pru)}</td><td class="num">${px(x.c)}</td><td class="num">${dt(x.val)}</td><td class="num">${pct(x.val/t.tot,false)}</td><td class="num ${cls(x.pv)}">${x.pv>=0?'+':''}${F3.format(x.pv)} (${pct(x.pvp)})</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucune position.</div>'}</div>
-  <div class="card" style="margin-top:14px"><h3>Historique des opérations</h3>${a.tx.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Sens</th><th>Valeur</th><th>Quantité</th><th>Cours</th><th>Montant</th></tr></thead><tbody>${[...a.tx].reverse().map(x=>`<tr><td>${dfr(x.d)}</td><td style="text-align:right"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span></td><td style="text-align:right">${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.p)}</td><td class="num">${F3.format(x.s==='A'?-(x.q*x.p+x.f):x.q*x.p-x.f)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucune opération.</div>'}</div>`;
+  <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Positions</h3><div>Valeur du portefeuille titres : <b class="num">${dt(t.inv)}</b> <span class="muted" style="font-size:13px">· liquidités ${dt(t.cash)} · total ${dt(t.tot)}</span></div></div>${t.ps.length?`<div class="tw" style="margin-top:8px"><table><thead><tr><th>Valeur</th><th>Quantité</th><th>PRU</th><th>Cours</th><th>Montant</th><th>% PF</th><th>+/- value</th></tr></thead><tbody>${t.ps.map(x=>`<tr><td>${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.pru)}</td><td class="num">${px(x.c)}</td><td class="num">${dt(x.val)}</td><td class="num">${pct(x.val/t.tot,false)}</td><td class="num ${cls(x.pv)}">${x.pv>=0?'+':''}${F3.format(x.pv)} (${pct(x.pvp)})</td></tr>`).join('')}</tbody><tfoot><tr style="font-weight:700"><td>Total titres</td><td></td><td></td><td></td><td class="num">${dt(t.inv)}</td><td class="num">${pct(t.inv/t.tot,false)}</td><td></td></tr></tfoot></table></div>`:'<div class="empty">Aucune position.</div>'}</div>
+  <div class="card" style="margin-top:14px"><h3>Diagnostic du portefeuille</h3>${diagHTML(a)}</div>
+  <div class="card" style="margin-top:14px"><h3>Historique des opérations</h3>${a.tx.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Sens</th><th>Valeur</th><th>Quantité</th><th>Cours</th><th>Montant</th></tr></thead><tbody>${[...a.tx].reverse().map(x=>`<tr><td>${dfr(x.d)}</td><td style="text-align:right"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span></td><td style="text-align:right">${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.p)}</td><td class="num">${F3.format(x.s==='A'?-(x.q*x.p+x.f):x.q*x.p-x.f)}</td></tr>${x.memo?`<tr class="fee"><td></td><td colspan="5" style="text-align:left" class="muted">📝 ${esc(x.memo)}</td></tr>`:''}`).join('')}</tbody></table></div>`:'<div class="empty">Aucune opération.</div>'}</div>`;
   bindAccButtons(()=>pageClient(em));
 }
 
