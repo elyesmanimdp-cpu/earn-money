@@ -676,7 +676,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';cle
    Pages
    ========================================================= */
 const V=()=>$('view');
-let MKT=null;function market(){return MKT||(MKT=TRADABLE.map(snap).filter(Boolean))}
+let MKT=null;function market(){return MKT||(MKT=TRADABLE.map(n=>snap(n)).filter(Boolean))}
 
 function pageAccueil(){
   const a=acct(),t=totals(a),idx=snap('TUNINDEX'),m=market().filter(x=>x.date===D[LAST]);
