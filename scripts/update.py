@@ -1,0 +1,126 @@
+"""Earn Money (EM) - mise à jour quotidienne des cours de la Bourse de Tunis.
+
+1. Lit la page « Cotations de A à Z » (dernière séance) ;
+2. ajoute la séance du jour à data/raw.json (sauf week-end, jour férié ou séance déjà présente) ;
+3. reconstruit index.html à partir de data/template.html.
+
+Usage : python scripts/update.py [--build-only] [--date AAAA-MM-JJ]
+"""
+import datetime as dt, html, json, os, re, sys, urllib.request
+from html.parser import HTMLParser
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW = os.path.join(ROOT, 'data', 'raw.json')
+TPL = os.path.join(ROOT, 'data', 'template.html')
+OUT = os.path.join(ROOT, 'index.html')
+URL = 'https://www.ilboursa.com/marches/aaz'
+
+# mnémonique -> nom utilisé dans l'application
+M = {'DH':'Delice Holding','LNDOR':'LAND`OR','PGH':'POULINA G H','SFBT':'SFBT','AMV':'Maghrebia Vie','ASSMA':'ASSURANCES MAGHREBIA','AST':'ASTREE','BHASS':'BH ASSURANCE','BNASS':'BNA ASSURANCES','STAR':'STAR','TRE':'TUNIS RE','ASSAD':'ASSAD','STIP':'STIP',
+ 'AB':'AMEN BANK','ATB':'ATB','TJARI':'ATTIJARI BANK','BH':'BH','BIAT':'BIAT','BNA':'BNA','BT':'BT','BTE':'BTE','STB':'STB','UBCI':'UBCI','UIB':'UIB','WIFAK':'WIFACK INTERNATIONAL BANK',
+ 'CC':'Carthage Cement','SCB':'CIMENTS DE BIZERTE','SOKNA':'ESSOUKNA','MPBS':'MPBS','SMD':'SANIMED','SIMPA':'SIMPAR','SITS':'SITS','SOMOC':'SOMOCER','SOTEM':'SOTEMAIL','OTH':'ONE TECH HOLDING','SIAME':'SIAME','SOTUV':'SOTUVER',
+ 'AL':'AIR LIQUIDE TUNISIE','ALKIM':'ALKIMIA','ICF':'I.C.F.','ARTES':'ARTES','CELL':'CELLCOM','CITY':'CITY CARS','NAKL':'ENNAKL AUTOMOBILES','MAG':'MAGASIN GENERAL','MNP':'MONOPRIX','SMART':'SMART TUNISIE','MGR':'SOTUMAG','STA':'STA','UADH':'UADH',
+ 'STPAP':'SOTIPAPIER','TPR':'TPR','STPIL':'SOTRAPIL','SAM':'SAM','ECYCL':'EURO-CYCLES','NBL':'NEW BODY LINE','PLAST':'OFFICEPLAST','SAH':'SAH LILAS','SIPHA':'SIPHAT','UMED':'UNIMED',
+ 'ATL':'ATL','TJL':'ATTIJARI LEASING','BL':'BEST LEASE','BHL':'BH LEASING','CIL':'CIL','HL':'HANNIBAL LEASE','PLTU':'PLACEM. DE TUNISIE','SPDIT':'SPDIT SICAF','TINV':'TUNINVEST-SICAR','TLS':'TUNISIE LEASING ET FACTORING',
+ 'AETEC':'AETECH','TLNET':'TELNET HOLDING','SOTET':'SOTETEL','TGH':'TAWASOL GH','TAIR':'TUNISAIR','PX1':'TUNINDEX'}
+INDICES = {'TUNINDEX', 'TUNINDEX 20'}
+
+
+class Quotes(HTMLParser):
+    """Lit le tableau id="tabQuotes" : Nom, Ouverture, +Haut, +Bas, Volume (titres), Volume (DT), Dernier, Variation."""
+    def __init__(self):
+        super().__init__(); self.inside = False; self.depth = 0; self.row = None; self.cell = None; self.code = None; self.rows = []
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'table' and a.get('id') == 'tabQuotes': self.inside = True; self.depth = 1; return
+        if not self.inside: return
+        if tag == 'table': self.depth += 1
+        elif tag == 'tr': self.row = []; self.code = None
+        elif tag in ('td', 'th') and self.row is not None: self.cell = ''
+        elif tag == 'a' and self.row is not None and 'cotation_' in (a.get('href') or ''):
+            self.code = a['href'].split('cotation_')[-1].split('?')[0].split('/')[0]
+    def handle_endtag(self, tag):
+        if not self.inside: return
+        if tag == 'table':
+            self.depth -= 1
+            if self.depth == 0: self.inside = False
+        elif tag in ('td', 'th') and self.cell is not None and self.row is not None:
+            self.row.append(html.unescape(self.cell).strip()); self.cell = None
+        elif tag == 'tr' and self.row is not None:
+            if self.code and len(self.row) >= 7: self.rows.append((self.code, self.row))
+            self.row = None
+    def handle_data(self, d):
+        if self.cell is not None: self.cell += d
+
+
+def num(s):
+    s = re.sub(r'[\s  ]', '', s).replace(',', '.').replace('%', '')
+    try: return float(s)
+    except ValueError: return None
+
+
+def fetch():
+    req = urllib.request.Request(URL, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+                                               'Accept-Language': 'fr-FR,fr;q=0.9'})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read().decode('utf-8', 'replace')
+
+
+def session(page):
+    p = Quotes(); p.feed(page)
+    out = {}
+    for code, cells in p.rows:
+        name = M.get(code)
+        if not name: continue
+        o, h, l, v, c = num(cells[1]), num(cells[2]), num(cells[3]), num(cells[4]), num(cells[6])
+        if c is None or c <= 0: continue
+        out[name] = {'c': c, 'h': h or c, 'l': l or c, 'v': v or 0.0}
+    return out
+
+
+def add_day(raw, day, q):
+    dates, st = raw['dates'], raw['stocks']
+    if day in dates:
+        print('Séance', day, 'déjà présente.'); return False
+    if day < dates[-1]:
+        print('Date', day, 'antérieure à la dernière séance', dates[-1]); return False
+    traded = [n for n, x in q.items() if n not in INDICES]
+    if len(traded) < 30:
+        raise SystemExit(f'Seulement {len(traded)} valeurs lues : la page a peut-être changé. Mise à jour annulée.')
+    # jour férié / pas de séance : la page montre encore la séance précédente
+    same = sum(1 for n in traded if n in st and st[n]['c'][-1] == q[n]['c'] and st[n]['v'][-1] == q[n]['v'])
+    if same >= 0.9 * len(traded):
+        print('Les cours sont identiques à la séance du', dates[-1], ': pas de nouvelle séance.'); return False
+    dates.append(day)
+    for name, s in st.items():
+        x = q.get(name)
+        prev = s['c'][-1]
+        if x and (x['v'] > 0 or name in INDICES):
+            s['c'].append(x['c']); s['h'].append(max(x['h'], x['c'])); s['l'].append(min(x['l'], x['c'])); s['v'].append(x['v'])
+        else:  # pas d'échange : on reprend le dernier cours, volume nul
+            s['c'].append(prev); s['h'].append(prev); s['l'].append(prev); s['v'].append(0.0)
+    print('Séance', day, 'ajoutée :', len(traded), 'valeurs lues,', sum(1 for n in traded if q[n]['v'] > 0), 'échangées.')
+    return True
+
+
+def build(raw):
+    t = open(TPL, encoding='utf-8').read()
+    page = t.replace('/*DATA*/', 'const DATA=' + json.dumps({'dates': raw['dates'], 'stocks': raw['stocks']}, separators=(',', ':'), ensure_ascii=False) + ';')
+    open(OUT, 'w', encoding='utf-8').write(page)
+    print('index.html reconstruit :', len(page), 'caractères, dernière séance', raw['dates'][-1])
+
+
+def main():
+    raw = json.load(open(RAW, encoding='utf-8'))
+    if '--build-only' not in sys.argv:
+        day = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()  # heure de Tunis
+        if '--date' in sys.argv: day = dt.date.fromisoformat(sys.argv[sys.argv.index('--date') + 1])
+        if day.weekday() >= 5:
+            print('Week-end : pas de séance.')
+        elif add_day(raw, day.isoformat(), session(fetch())):
+            json.dump(raw, open(RAW, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
+    build(raw)
+
+
+if __name__ == '__main__':
+    main()
