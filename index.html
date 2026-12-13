@@ -139,6 +139,11 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
   .modal .card{max-height:90vh;overflow-y:auto}
 }
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;font-size:14px;display:none;z-index:20;max-width:calc(100% - 32px)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip span{opacity:.6;font-size:12px}.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}.chip.on span{opacity:.85}
+.blogo{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:#fff;border:1px solid var(--line);margin-right:8px;vertical-align:middle;font-size:9px;font-weight:700;color:var(--brand);overflow:hidden}
+.blogo img{width:18px;height:18px;object-fit:contain}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -702,17 +707,40 @@ function newsLinks(n){const nom=NOM_COMPLET[n]||n;const q=encodeURIComponent;con
 function openNews(n){const box=$('newsModal');$('nTitle').textContent='Actualités · '+n;
   $('nBody').innerHTML=newsLinks(n).map(([t,d,u])=>`<a class="lesson" href="${u}" target="_blank" rel="noopener noreferrer" style="margin-bottom:8px"><span class="num-badge">↗</span><span><b>${t}</b><br><span class="muted" style="font-size:12px">${d}</span></span></a>`).join('');box.classList.add('on')}
 let mSort={k:'name',d:1},mQ='';
+/* Secteurs d'activité (pour le filtre du Marché) */
+const SECTEURS={'Banques':['AMEN BANK','ATB','ATTIJARI BANK','BH','BIAT','BNA','BT','BTE','STB','UBCI','UIB','WIFACK INTERNATIONAL BANK'],
+ 'Leasing':['ATL','ATTIJARI LEASING','BEST LEASE','BH LEASING','CIL','HANNIBAL LEASE','TUNISIE LEASING ET FACTORING'],
+ 'Assurances':['ASSURANCES MAGHREBIA','ASTREE','BH ASSURANCE','BNA ASSURANCES','Maghrebia Vie','STAR','TUNIS RE'],
+ 'Sociétés d\'investissement':['PLACEM. DE TUNISIE','SICAV OPP','SICAV PRO','SPDIT SICAF','TUNINVEST-SICAR'],
+ 'Agroalimentaire':['Delice Holding','LAND`OR','POULINA G H','SFBT'],
+ 'Distribution':['MAGASIN GENERAL','MONOPRIX','SOTUMAG'],
+ 'Automobile':['ARTES','CITY CARS','ENNAKL AUTOMOBILES','STA','UADH'],
+ 'Matériaux de construction':['CIMENTS DE BIZERTE','Carthage Cement','MPBS','SANIMED','SOMOCER','SOTEMAIL'],
+ 'Industrie':['AIR LIQUIDE TUNISIE','ALKIMIA','ASSAD','EURO-CYCLES','I.C.F.','NEW BODY LINE','OFFICEPLAST','SAH LILAS','SAM','SIAME','SITEX','SOTIPAPIER','SOTUVER','STIP','TPR'],
+ 'Technologies et télécoms':['AETECH','CELLCOM','ONE TECH HOLDING','SMART TUNISIE','SOTETEL','TELNET HOLDING'],
+ 'Santé':['SIPHAT','UNIMED'],
+ 'Immobilier':['ESSOUKNA','SIMPAR','SITS','TAWASOL GH'],
+ 'Transport et services':['SOTRAPIL','TUNISAIR']};
+const SECTEUR_DE={};Object.entries(SECTEURS).forEach(([k,l])=>l.forEach(n=>SECTEUR_DE[n]=k));
+const secteur=n=>SECTEUR_DE[n]||'Autres';
+/* Logos des banques : icône officielle du site de chaque banque, initiales si l'image ne charge pas */
+const BANK_SITE={'AMEN BANK':'amenbank.com.tn','ATB':'atb.tn','ATTIJARI BANK':'attijaribank.com.tn','BH':'bhbank.tn','BIAT':'biat.com.tn','BNA':'bna.tn','BT':'bt.com.tn','BTE':'bte.com.tn','STB':'stb.com.tn','UBCI':'ubci.tn','UIB':'uib.com.tn','WIFACK INTERNATIONAL BANK':'wifakbank.com'};
+function logo(n){const site=BANK_SITE[n];if(!site)return'';const w=n.replace(/[^A-Z ]/g,'').split(' ').filter(Boolean);const ini=esc(w.length===1?w[0].slice(0,3):w.map(x=>x[0]).join('').slice(0,3));
+  return `<span class="blogo"><img src="https://www.google.com/s2/favicons?domain=${site}&sz=64" alt="" loading="lazy" onerror="this.parentNode.textContent='${ini}'"></span>`}
+let mSec='Tous';
 function pageMarche(){
   V().innerHTML=`<h2>Marché</h2><div class="sub">${TRADABLE.length} valeurs · clôture du ${dfr(D[LAST])} · clique sur une ligne pour l'analyser</div>
   <div class="toolbar"><input type="text" id="q" placeholder="Rechercher une valeur…" value="${esc(mQ)}"></div>
+  <div class="chips" id="secChips">${['Tous',...Object.keys(SECTEURS),...(TRADABLE.some(n=>secteur(n)==='Autres')?['Autres']:[])].map(k=>{const nb=k==='Tous'?TRADABLE.length:TRADABLE.filter(n=>secteur(n)===k).length;return nb?`<button type="button" class="chip${mSec===k?' on':''}" data-sec="${esc(k)}">${esc(k)} <span>${nb}</span></button>`:''}).join('')}</div>
   <div class="card" style="padding:6px 8px"><div class="tw"><table><thead><tr>
    ${[['name','Valeur'],['c','Cours'],['day','Var. jour'],['ytd','Perf. '+D[LAST].slice(0,4)],['v','Volume'],['rsi','RSI 14'],['score','Lecture']].map(([k,l])=>`<th class="sort" data-k="${k}">${l}${mSort.k===k?(mSort.d>0?' ▲':' ▼'):''}</th>`).join('')}<th>Actualités</th>
   </tr></thead><tbody id="mBody"></tbody></table></div></div>`;
-  const draw=()=>{const q=mQ.toLowerCase();const rows=market().map(x=>({...x,score:reading(x).score,rd:reading(x)})).filter(x=>x.name.toLowerCase().includes(q));
+  const draw=()=>{const q=mQ.toLowerCase();const rows=market().map(x=>({...x,score:reading(x).score,rd:reading(x)})).filter(x=>x.name.toLowerCase().includes(q)&&(mSec==='Tous'||secteur(x.name)===mSec));
     rows.sort((a,b)=>{const k=mSort.k;if(k==='name')return a.name.localeCompare(b.name,'fr')*mSort.d;return((a[k]??-1e9)-(b[k]??-1e9))*mSort.d});
-    $('mBody').innerHTML=rows.map(x=>`<tr class="click" data-go="${esc(x.name)}"><td>${esc(x.name)}${x.illiquid?' <span class="pill" title="Peu liquide">peu liquide</span>':''}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td><td class="num ${cls(x.ytd)}">${pct(x.ytd)}</td><td class="num">${vol(x.v)}</td><td class="num">${x.rsi==null?'–':F1.format(x.rsi)}</td><td><span class="pill ${x.rd.c}">${x.rd.label}</span></td><td><button class="btn small" data-news="${esc(x.name)}">Actualités</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Aucun résultat.</td></tr>';
+    $('mBody').innerHTML=rows.map(x=>`<tr class="click" data-go="${esc(x.name)}"><td>${logo(x.name)}${esc(x.name)}${mSec==='Tous'?`<div class="muted" style="font-size:11px">${esc(secteur(x.name))}</div>`:''}${x.illiquid?' <span class="pill" title="Peu liquide">peu liquide</span>':''}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td><td class="num ${cls(x.ytd)}">${pct(x.ytd)}</td><td class="num">${vol(x.v)}</td><td class="num">${x.rsi==null?'–':F1.format(x.rsi)}</td><td><span class="pill ${x.rd.c}">${x.rd.label}</span></td><td><button class="btn small" data-news="${esc(x.name)}">Actualités</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Aucun résultat.</td></tr>';
     $('mBody').querySelectorAll('[data-news]').forEach(b=>b.onclick=e=>{e.stopPropagation();openNews(b.dataset.news)})};
   draw();$('q').oninput=e=>{mQ=e.target.value;draw()};
+  V().querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{mSec=b.dataset.sec;V().querySelectorAll('[data-sec]').forEach(c=>c.classList.toggle('on',c===b));draw()});
   V().querySelectorAll('th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.k;mSort=mSort.k===k?{k,d:-mSort.d}:{k,d:k==='name'?1:-1};pageMarche()});
 }
 
