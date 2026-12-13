@@ -78,6 +78,18 @@ def session(page):
     return out
 
 
+def session_rows(rows):
+    """rows : [[mnémonique, ouverture, plus haut, plus bas, volume, dernier], ...] (lus depuis la page dans Chrome)"""
+    out = {}
+    for r in rows:
+        name = M.get(str(r[0]))
+        if not name: continue
+        h, l, v, c = (num(str(x)) for x in r[2:6])
+        if c is None or c <= 0: continue
+        out[name] = {'c': c, 'h': h or c, 'l': l or c, 'v': v or 0.0}
+    return out
+
+
 def add_day(raw, day, q):
     dates, st = raw['dates'], raw['stocks']
     if day in dates:
@@ -117,6 +129,14 @@ def main():
         for n in ('BIAT', 'SFBT', 'TUNINDEX'): print(' ', n, q.get(n))
         if len(q) < 30: raise SystemExit('Lecture insuffisante.')
         return
+    jour = os.path.join(ROOT, 'data', 'jour.json')
+    if '--jour' in sys.argv:  # séance envoyée par la tâche programmée sur le PC
+        if os.path.exists(jour):
+            j = json.load(open(jour, encoding='utf-8'))
+            if add_day(raw, j['date'], session_rows(j['rows'])):
+                json.dump(raw, open(RAW, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
+            os.remove(jour)
+        build(raw); return
     if '--build-only' not in sys.argv:
         day = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()  # heure de Tunis
         if '--date' in sys.argv: day = dt.date.fromisoformat(sys.argv[sys.argv.index('--date') + 1])
