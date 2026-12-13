@@ -1,0 +1,185 @@
+"""Earn Money (EM) - envoi de la lettre de clôture par e-mail (Mailjet).
+
+Chaque matin de bourse, envoie à chaque abonné (lettre de clôture demandée, accès actif)
+le résumé de la dernière séance et l'état de son portefeuille fictif.
+
+Secrets GitHub lus dans l'environnement :
+  MJ_APIKEY_PUBLIC, MJ_APIKEY_PRIVATE, SUPABASE_SECRET_KEY,
+  MAIL_FROM (adresse d'expédition validée dans Mailjet), ADMIN_EMAIL (adresse de l'administrateur).
+Usage : python scripts/lettre.py [--test]   (--test : envoi uniquement à l'administrateur)
+"""
+import base64, datetime as dt, html, json, os, sys, urllib.error, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SB_URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co'
+SITE = 'https://elyesmanimdp-cpu.github.io/earn-money/'
+SENDER_NAME = 'Earn Money'
+CAPITAL = 40000.0
+INDICES = {'TUNINDEX', 'TUNINDEX 20'}
+
+
+def env(k):
+    v = os.environ.get(k, '').strip()
+    if not v:
+        raise SystemExit(f'Secret {k} manquant dans GitHub (Settings > Secrets and variables > Actions).')
+    return v
+
+
+def fr(x, d=3):
+    return f'{x:,.{d}f}'.replace(',', ' ').replace('.', ',')
+
+
+def pct(x):
+    return ('+' if x >= 0 else '') + fr(100 * x, 2) + ' %'
+
+
+def color(x):
+    return '#0a7a3e' if x > 0 else '#c0392b' if x < 0 else '#555'
+
+
+def accounts():
+    key = env('SUPABASE_SECRET_KEY')
+    req = urllib.request.Request(SB_URL + '/rest/v1/accounts?select=email,data',
+                                 headers={'apikey': key, 'Accept': 'application/json'})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read().decode())
+
+
+def market(raw):
+    D, st = raw['dates'], raw['stocks']
+    i = len(D) - 1
+    rows = []
+    for n, s in st.items():
+        if n in INDICES:
+            continue
+        c, p, v = s['c'][i], s['c'][i - 1], s['v'][i]
+        if c is None or p in (None, 0):
+            continue
+        rows.append({'n': n, 'c': c, 'ch': c / p - 1, 'v': v or 0, 'cap': (v or 0) * c})
+    traded = [r for r in rows if r['v'] > 0]
+    ti = st['TUNINDEX']['c']
+    return {
+        'date': D[i], 'i': i, 'idx': ti[i], 'idxch': ti[i] / ti[i - 1] - 1,
+        'up': sum(1 for r in traded if r['ch'] > 0), 'down': sum(1 for r in traded if r['ch'] < 0),
+        'cap': sum(r['cap'] for r in traded),
+        'top': sorted(traded, key=lambda r: -r['ch'])[:5],
+        'flop': sorted(traded, key=lambda r: r['ch'])[:5],
+    }
+
+
+def portfolio(a, raw, i):
+    st = raw['stocks']
+    pos = {}
+    for t in a.get('tx', []) or []:
+        p = pos.setdefault(t.get('n'), {'q': 0, 'cost': 0.0})
+        q, px = t.get('q') or 0, t.get('p') or 0
+        if t.get('s') == 'A':
+            p['cost'] += q * px + (t.get('f') or 0)
+            p['q'] += q
+        else:
+            pru = p['cost'] / p['q'] if p['q'] else 0
+            p['cost'] -= pru * q
+            p['q'] -= q
+    lines = []
+    for n, p in pos.items():
+        if p['q'] <= 0 or n not in st:
+            continue
+        c = st[n]['c'][i]
+        if c is None:
+            continue
+        prev = st[n]['c'][i - 1] or c
+        val = p['q'] * c
+        lines.append({'n': n, 'c': c, 'day': c / prev - 1 if prev else 0, 'val': val, 'pv': val - p['cost']})
+    inv = sum(l['val'] for l in lines)
+    cash = float(a.get('cash') if a.get('cash') is not None else CAPITAL)
+    tot = inv + cash
+    cap = float(a.get('capital') or CAPITAL)
+    return {'lines': sorted(lines, key=lambda l: -l['val']), 'inv': inv, 'cash': cash, 'tot': tot,
+            'perf': tot / cap - 1 if cap else 0, 'gain': tot - cap}
+
+
+def tr(cells):
+    return '<tr>' + ''.join(f'<td style="padding:6px 8px;border-bottom:1px solid #eee;{s}">{v}</td>' for v, s in cells) + '</tr>'
+
+
+def letter(name, m, pf):
+    d = dt.date.fromisoformat(m['date'])
+    jours = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
+    mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+    ds = f'{jours[d.weekday()]} {d.day} {mois[d.month - 1]} {d.year}'
+    R = 'text-align:right'
+    mv = lambda rows: ''.join(tr([(html.escape(r['n']), ''), (fr(r['c']), R), (pct(r['ch']), f'{R};color:{color(r["ch"])}')]) for r in rows)
+    if pf['lines']:
+        pfh = ('<table style="width:100%;border-collapse:collapse;font-size:14px">'
+               + tr([('<b>Valeur</b>', ''), ('<b>Cours</b>', R), ('<b>Séance</b>', R), ('<b>Montant</b>', R), ('<b>+/- value</b>', R)])
+               + ''.join(tr([(html.escape(l['n']), ''), (fr(l['c']), R), (pct(l['day']), f'{R};color:{color(l["day"])}'),
+                             (fr(l['val']), R), (('+' if l['pv'] >= 0 else '') + fr(l['pv']), f'{R};color:{color(l["pv"])}')])
+                         for l in pf['lines'])
+               + '</table>')
+    else:
+        pfh = '<p style="color:#555">Aucune position pour le moment. Rendez-vous dans l\'onglet Marché pour passer votre premier ordre.</p>'
+    return f'''<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:auto;color:#1b1b1b">
+<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px">EM · Earn Money</b><br><span style="opacity:.85">Lettre de clôture · séance du {ds}</span></div>
+<div style="border:1px solid #e5e5e5;border-top:0;padding:18px 20px;border-radius:0 0 10px 10px">
+<p>Bonjour {html.escape(name)},</p>
+<p>Le <b>TUNINDEX</b> a clôturé à <b>{fr(m['idx'], 2)}</b> points (<span style="color:{color(m['idxch'])}"><b>{pct(m['idxch'])}</b></span>).
+{m['up']} valeurs en hausse, {m['down']} en baisse, {fr(m['cap'], 0)} DT échangés.</p>
+<h3 style="margin:18px 0 6px">Votre portefeuille fictif</h3>
+<p style="margin:0 0 8px">Valeur totale <b>{fr(pf['tot'])} DT</b> · titres {fr(pf['inv'])} DT · liquidités {fr(pf['cash'])} DT<br>
+Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['perf'])}</b> ({'+' if pf['gain'] >= 0 else ''}{fr(pf['gain'])} DT)</p>
+{pfh}
+<h3 style="margin:18px 0 6px">Plus fortes hausses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['top'])}</table>
+<h3 style="margin:18px 0 6px">Plus fortes baisses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['flop'])}</table>
+<p style="margin-top:20px"><a href="{SITE}" style="background:#0f4c3a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Ouvrir Earn Money</a></p>
+<p style="font-size:12px;color:#777;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez cette lettre parce que vous l'avez demandée dans « Mon compte » ; décochez la case pour ne plus la recevoir.</p>
+</div></div>'''
+
+
+def send(messages):
+    auth = base64.b64encode(f"{env('MJ_APIKEY_PUBLIC')}:{env('MJ_APIKEY_PRIVATE')}".encode()).decode()
+    for k in range(0, len(messages), 50):
+        body = json.dumps({'Messages': messages[k:k + 50]}).encode()
+        req = urllib.request.Request('https://api.mailjet.com/v3.1/send', data=body,
+                                     headers={'Authorization': 'Basic ' + auth, 'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                res = json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            raise SystemExit("Mailjet a refusé l'envoi : " + e.read().decode()[:500])
+        ok = sum(1 for msg in res.get('Messages', []) if msg.get('Status') == 'success')
+        print(f'  lot {k // 50 + 1} : {ok}/{len(res.get("Messages", []))} envoyés')
+
+
+def main():
+    test = '--test' in sys.argv
+    sender = {'Email': env('MAIL_FROM'), 'Name': SENDER_NAME}
+    admin = env('ADMIN_EMAIL').lower()
+    raw = json.load(open(os.path.join(ROOT, 'data', 'raw.json'), encoding='utf-8'))
+    m = market(raw)
+    today = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()
+    age = (today - dt.date.fromisoformat(m['date'])).days
+    if not test and age > 4:
+        raise SystemExit(f"Dernière séance enregistrée : {m['date']} ({age} jours). Cours pas à jour : lettre non envoyée.")
+    now = dt.datetime.utcnow().isoformat()
+    msgs = []
+    for r in accounts():
+        em, a = (r.get('email') or '').lower(), r.get('data') or {}
+        is_admin = em == admin
+        if test and not is_admin:
+            continue
+        if not test and not is_admin:
+            if not a.get('newsletter') or a.get('blocked'):
+                continue
+            if (a.get('expires') or '') < now:
+                continue
+        name = (a.get('prenom') or a.get('name') or 'cher client').strip()
+        msgs.append({'From': sender, 'To': [{'Email': em, 'Name': name}],
+                     'Subject': f"Earn Money · Lettre de clôture du {dt.date.fromisoformat(m['date']).strftime('%d/%m/%Y')}" + (' (test)' if test else ''),
+                     'HTMLPart': letter(name, m, portfolio(a, raw, m['i']))})
+    print(len(msgs), 'lettre(s) à envoyer, séance du', m['date'])
+    if msgs:
+        send(msgs)
+
+
+if __name__ == '__main__':
+    main()
