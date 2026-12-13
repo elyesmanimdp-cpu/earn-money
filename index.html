@@ -725,7 +725,8 @@ const SECTEUR_DE={};Object.entries(SECTEURS).forEach(([k,l])=>l.forEach(n=>SECTE
 const secteur=n=>SECTEUR_DE[n]||'Autres';
 /* Logos des banques : icône officielle du site de chaque banque, initiales si l'image ne charge pas */
 const BANK_SITE={'AMEN BANK':'amenbank.com.tn','ATB':'atb.tn','ATTIJARI BANK':'attijaribank.com.tn','BH':'bhbank.tn','BIAT':'biat.com.tn','BNA':'bna.tn','BT':'bt.com.tn','BTE':'bte.com.tn','STB':'stb.com.tn','UBCI':'ubci.tn','UIB':'uib.com.tn','WIFACK INTERNATIONAL BANK':'wifakbank.com'};
-function logo(n){const site=BANK_SITE[n];if(!site)return'';const w=n.replace(/[^A-Z ]/g,'').split(' ').filter(Boolean);const ini=esc(w.length===1?w[0].slice(0,3):w.map(x=>x[0]).join('').slice(0,3));
+const LOGOS_ACTIFS=false; // logos des banques désactivés pour le moment
+function logo(n){const site=LOGOS_ACTIFS&&BANK_SITE[n];if(!site)return'';const w=n.replace(/[^A-Z ]/g,'').split(' ').filter(Boolean);const ini=esc(w.length===1?w[0].slice(0,3):w.map(x=>x[0]).join('').slice(0,3));
   return `<span class="blogo"><img src="https://www.google.com/s2/favicons?domain=${site}&sz=64" alt="" loading="lazy" onerror="this.parentNode.textContent='${ini}'"></span>`}
 let mSec='Tous';
 function pageMarche(){
