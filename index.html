@@ -140,6 +140,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
 }
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;font-size:14px;display:none;z-index:20;max-width:calc(100% - 32px)}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 
@@ -179,10 +180,10 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
       <div class="err" id="rErr"></div>
       <div id="rDone" style="display:none;font-size:14px;margin:10px 0;padding:10px 12px;background:var(--soft);border-left:3px solid var(--brand);border-radius:6px"></div>
       <div style="display:flex;gap:10px"><button type="button" class="btn" id="rCancel" style="flex:1">Retour</button><button type="button" class="btn primary" id="rOk" style="flex:1">Envoyer le lien</button></div>
-      <div class="note">Version d'essai : l'envoi d'e-mails sera actif avec la mise en ligne. En attendant, ta demande est transmise à l'administrateur, qui te communiquera un mot de passe provisoire. Contact : 23 868 993.</div>
+      <div class="note" id="forgotNote">Version d'essai : l'envoi d'e-mails sera actif avec la mise en ligne. En attendant, ta demande est transmise à l'administrateur, qui te communiquera un mot de passe provisoire. Contact : 23 868 993.</div>
     </div>
     <div class="switch" id="authSwitch">Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button></div>
-    <div class="note">Version d'essai : les comptes sont enregistrés uniquement dans ce navigateur, sur cet ordinateur. Chaque nouveau compte reçoit un capital fictif de 10 000 DT.</div>
+    <div class="note" id="authNote">Version d'essai : les comptes sont enregistrés uniquement dans ce navigateur, sur cet ordinateur. Chaque nouveau compte reçoit un capital fictif de 10 000 DT.</div>
     <datalist id="villes"><option value="Tunis"><option value="Ariana"><option value="Ben Arous"><option value="La Manouba"><option value="Nabeul"><option value="Zaghouan"><option value="Bizerte"><option value="Béja"><option value="Jendouba"><option value="Le Kef"><option value="Siliana"><option value="Sousse"><option value="Monastir"><option value="Mahdia"><option value="Sfax"><option value="Kairouan"><option value="Kasserine"><option value="Sidi Bouzid"><option value="Gabès"><option value="Médenine"><option value="Tataouine"><option value="Gafsa"><option value="Tozeur"><option value="Kébili"><option value="La Marsa"><option value="Carthage"><option value="Hammamet"><option value="Djerba"></datalist>
   </div>
 </section>
@@ -319,7 +320,8 @@ function snap(name){
 /* Lecture technique : règles inspirées de l'onglet « Décision HA », enrichies
    (supports / résistances, croisements de moyennes, divergences, volume, stop indicatif) */
 /* Fondamentaux saisis par l'administrateur à partir des états financiers : bénéfice par action (BPA) et dividende par action (DPA) */
-function fundAll(){return store.get('sb_fund',{})||{}}
+function fundAll(){return ONLINE?fundMem:(store.get('sb_fund',{})||{})}
+function saveFund(all){if(!ONLINE){store.set('sb_fund',all);return}fundMem=all;if(sb)sb.from('settings').upsert({key:'fund',value:all}).then(r=>{if(r.error){console.warn(r.error);toast('Enregistrement impossible sur le serveur.')}})}
 function fundOf(n,c){const f=fundAll()[n];if(!f)return null;const bpa=+f.bpa,dpa=+f.dpa;return{...f,per:bpa>0?c/bpa:null,rdt:dpa>0?dpa/c:null}}
 function levels(name,i){
   const s=S(name),c=s.c[i],H=k=>s.h[k]??s.c[k],L=k=>s.l[k]??s.c[k];
@@ -460,8 +462,48 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 };
 let memUsers=null;
-function users(){const u=store.get('sb_users',null);return u||memUsers||{}}
-function saveUsers(u){memUsers=u;store.set('sb_users',u)}
+/* ---------- Mode en ligne (Supabase) ----------
+   En ligne : comptes, portefeuilles et fondamentaux sont gardés sur le serveur Supabase.
+   Fichier ouvert en local : l'ancien mode d'essai (navigateur seul) reste utilisé. */
+const SB_URL='https://ddlpozknvfrmnzvoloqv.supabase.co',SB_KEY='sb_publishable_gbGcuHVJLrwxa7GAizv9bg_iXs0eIsN';
+const ONLINE=/^https?:$/.test(location.protocol);
+const sbStore={getItem(k){try{return localStorage.getItem(k)??sessionStorage.getItem(k)}catch(e){return null}},
+  setItem(k,v){try{if(store.get('sb_keep',true)){localStorage.setItem(k,v);sessionStorage.removeItem(k)}else{sessionStorage.setItem(k,v);localStorage.removeItem(k)}}catch(e){}},
+  removeItem(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
+const sb=ONLINE&&window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{storage:sbStore,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+let synced={},syncT=null,fundMem={};
+const cleanAcc=a=>{const x={...a};delete x.pass;delete x.mustChange;delete x.resetReq;return x};
+function users(){if(ONLINE)return memUsers||{};const u=store.get('sb_users',null);return u||memUsers||{}}
+function saveUsers(u){memUsers=u;if(!ONLINE){store.set('sb_users',u);return}clearTimeout(syncT);syncT=setTimeout(pushAccounts,800)}
+async function pushAccounts(){if(!sb||!ME||!memUsers)return;const adm=isAdmin(),me=ME,mu=memUsers;
+  for(const[em,a]of Object.entries(mu)){const js=JSON.stringify(cleanAcc(a));if(synced[em]===js)continue;
+    if(em===me){const{error}=await sb.from('accounts').update({data:cleanAcc(a)}).eq('email',em);if(error){console.warn(error);continue}}
+    else if(adm){ // l'admin ne modifie que la période d'accès et le statut ; le reste vient de la version du client
+      const{data:f,error:e1}=await sb.from('accounts').select('data').eq('email',em).single();if(e1){console.warn(e1);continue}
+      const d=f.data||{};d.expires=a.expires;if(a.blocked)d.blocked=true;else delete d.blocked;
+      const{error}=await sb.from('accounts').update({data:d}).eq('email',em);if(error){console.warn(error);continue}
+      mu[em]={...d};}
+    else continue;
+    synced[em]=JSON.stringify(cleanAcc(mu[em]))}}
+function flushSync(){if(ONLINE&&syncT){clearTimeout(syncT);syncT=null;pushAccounts()}}
+async function pullAccounts(){if(!sb)return;const{data,error}=await sb.from('accounts').select('email,data');if(error){console.warn(error);return false}
+  const u={};synced={};(data||[]).forEach(r=>{u[r.email]=r.data||{};synced[r.email]=JSON.stringify(cleanAcc(u[r.email]))});
+  if(ME&&memUsers&&memUsers[ME]&&!u[ME])u[ME]=memUsers[ME];memUsers=u;
+  const fr=await sb.from('settings').select('value').eq('key','fund').maybeSingle();fundMem=(fr.data&&fr.data.value)||{};return true}
+function newAccount(em,extra){const adm=normEmail(em)===ADMIN_EMAIL;return{prenom:adm?'Administrateur':'',nom:'',name:adm?'Administrateur':'',phone:'',address:'',city:'',newsletter:false,role:adm?'admin':'client',
+  createdAt:new Date().toISOString(),expires:adm?undefined:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],...(extra||{})}}
+async function openOnline(user){ // après connexion Supabase : charge les comptes, crée la fiche si besoin
+  const em=normEmail(user.email);ME=em;if(!(await pullAccounts()))throw new Error('load');
+  if(!memUsers[em]){let pend=null;try{pend=(store.get('sb_pending',{})||{})[em]||null}catch(e){}
+    const a=newAccount(em,pend);const{data,error}=await sb.from('accounts').insert({email:em,user_id:user.id,data:cleanAcc(a)}).select('data').single();if(error)throw error;
+    memUsers[em]=data.data;synced[em]=JSON.stringify(cleanAcc(data.data));try{const p=store.get('sb_pending',{})||{};delete p[em];store.set('sb_pending',p)}catch(e){}}
+  return memUsers[em]}
+function showRecovery(){const box=document.createElement('div');box.className='modal';box.style.display='flex';
+  box.innerHTML=`<div class="card" style="max-width:380px;width:100%"><h3 style="margin-top:0">Nouveau mot de passe</h3><label for="rcNew">Nouveau mot de passe</label><input id="rcNew" type="password" autocomplete="new-password"><label for="rcNew2">Confirme le nouveau mot de passe</label><input id="rcNew2" type="password" autocomplete="new-password"><div class="err" id="rcErr"></div><button class="btn primary" id="rcOk" style="width:100%;margin-top:8px">Enregistrer</button></div>`;
+  document.body.appendChild(box);box.querySelector('#rcOk').onclick=async()=>{const n=box.querySelector('#rcNew').value,e=m=>box.querySelector('#rcErr').textContent=m;
+    if(n.length<6)return e('Au moins 6 caractères.');if(n!==box.querySelector('#rcNew2').value)return e('Les deux mots de passe ne sont pas identiques.');
+    const{error}=await sb.auth.updateUser({password:n});if(error)return e('Le lien a expiré. Refais une demande « mot de passe oublié ».');box.remove();toast('Mot de passe changé. Tu es connecté.');
+    try{history.replaceState(null,'',location.pathname)}catch(_){}const{data}=await sb.auth.getUser();if(data&&data.user&&!ME){try{await openOnline(data.user);const st=accessState(acct());if(!st.ok){await sb.auth.signOut();ME=null;$('authErr').textContent=accessMsg(st);return}enter()}catch(_){}}}}
 async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('statbourse|'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const ch of s)h=(h*33^ch.charCodeAt(0))>>>0;return'f'+h.toString(16)}}
 let ME=null; // e-mail de l'utilisateur connecté
 const acct=()=>users()[ME];
@@ -477,7 +519,7 @@ const ADMIN_PF=[{d:'2026-07-24',n:'BNA',s:'A',q:95,p:26.4,f:0},{d:'2026-07-24',n
 const ADMIN_PF_CASH=46.361;
 function importAdminPF(){const a=acct();if(!a||!isAdmin()||a.pfImported==='v5')return;const cost=ADMIN_PF.reduce((s,x)=>s+(x.s==='A'?x.q*x.p+x.f:-(x.q*x.p-x.f)),0);
   a.tx=ADMIN_PF.map(x=>({...x}));a.cash=ADMIN_PF_CASH;a.capital=+(cost+ADMIN_PF_CASH).toFixed(3);a.pfImported='v5';saveAcct(a)}
-async function seedAdmin(){const u=users();
+async function seedAdmin(){if(ONLINE)return;const u=users();
   // un compte déjà créé avec l'adresse admin devient administrateur (mot de passe et portefeuille conservés)
   // (comparaison tolérante : espaces, caractères invisibles, majuscules)
   let ch=false;Object.keys(u).forEach(k=>{if(normEmail(k)===ADMIN_EMAIL&&u[k].role!=='admin'){u[k].role='admin';ch=true}});if(ch)saveUsers(u);
@@ -519,11 +561,13 @@ $('toSignup').onclick=()=>setMode(true);
 $('toForgot').onclick=()=>{$('forgot').style.display='block';$('authForm').style.display='none';$('toForgot').parentElement.style.display='none';$('rEmail').value=$('fEmail').value;$('rErr').textContent='';$('rDone').style.display='none';$('rOk').style.display='';$('rEmail').focus()};
 const closeForgot=()=>{$('forgot').style.display='none';$('authForm').style.display='';$('toForgot').parentElement.style.display=''};
 $('rCancel').onclick=closeForgot;
-$('rOk').onclick=()=>{const em=$('rEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('rErr').textContent='Indique une adresse e-mail valide.';return}$('rErr').textContent='';
+$('rOk').onclick=async()=>{const em=$('rEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('rErr').textContent='Indique une adresse e-mail valide.';return}$('rErr').textContent='';
   // même message que le compte existe ou non, pour ne pas révéler quelles adresses sont inscrites
-  const u=users();if(u[em]&&u[em].role!=='admin'){u[em].resetReq=new Date().toISOString();saveUsers(u)}
-  $('rDone').innerHTML=`Si un compte existe pour <b>${esc(em)}</b>, un e-mail contenant un lien de réinitialisation va lui être envoyé. Ouvre ce lien pour choisir ton nouveau mot de passe.<br><span class="muted" style="font-size:12px">Version d'essai : la demande a été transmise à l'administrateur.</span>`;$('rDone').style.display='block';$('rOk').style.display='none'};
-$('authForm').onsubmit=async e=>{e.preventDefault();await seedAdmin();const em=$('fEmail').value.trim().toLowerCase(),pw=$('fPass').value;
+  if(ONLINE){if(!sb){$('rErr').textContent='Connexion au serveur impossible. Vérifie ta connexion Internet.';return}$('rOk').disabled=true;const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$('rOk').disabled=false;
+    if(error&&/rate|limit|seconds/i.test(error.message||'')){$('rErr').textContent='Trop de demandes. Réessaie dans quelques minutes.';return}}
+  else{const u=users();if(u[em]&&u[em].role!=='admin'){u[em].resetReq=new Date().toISOString();saveUsers(u)}}
+  $('rDone').innerHTML=`Si un compte existe pour <b>${esc(em)}</b>, un e-mail contenant un lien de réinitialisation va lui être envoyé. Ouvre ce lien pour choisir ton nouveau mot de passe.${ONLINE?' Pense à regarder dans les courriers indésirables.':'<br><span class="muted" style="font-size:12px">Version d\'essai : la demande a été transmise à l\'administrateur.</span>'}`;$('rDone').style.display='block';$('rOk').style.display='none'};
+$('authForm').onsubmit=async e=>{e.preventDefault();if(ONLINE)return onlineSubmit();await seedAdmin();const em=$('fEmail').value.trim().toLowerCase(),pw=$('fPass').value;
   const u=users();const err=m=>{$('authErr').textContent=m};
   const h=await hash(pw);
   if(signup){const fi=$('fFirst').value.trim(),la=$('fLast').value.trim(),ph=normPhone($('fPhone').value),ad=$('fAddr').value.trim(),ci=$('fCity').value.trim();
@@ -537,7 +581,24 @@ $('authForm').onsubmit=async e=>{e.preventDefault();await seedAdmin();const em=$
   else{if(!u[em]||u[em].pass!==h){$('authErr').textContent='Adresse e-mail ou mot de passe incorrect.';return}
     ensureExpiry(u[em]);const st=accessState(u[em]);if(!st.ok){saveUsers(u);$('authErr').textContent=accessMsg(st);return}}
   ME=em;try{sessionStorage.setItem('sb_me',em)}catch(e){}store.set('sb_last',em);store.set('sb_remember',$('fRemember').checked?em:null);enter()};
-$('logout').onclick=()=>{touch();clearInterval(hb);ME=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
+async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)return err('Connexion au serveur impossible. Vérifie ta connexion Internet puis recharge la page.');
+  const em=normEmail($('fEmail').value),pw=$('fPass').value;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return err('Indique une adresse e-mail valide.');
+  const btn=$('authBtn');btn.disabled=true;err('');store.set('sb_keep',signup?true:$('fRemember').checked);
+  try{let user;
+    if(signup){const fi=$('fFirst').value.trim(),la=$('fLast').value.trim(),ph=normPhone($('fPhone').value),ad=$('fAddr').value.trim(),ci=$('fCity').value.trim();
+      if(!fi||!la)return err('Indique ton prénom et ton nom.');if(ph.length!==8)return err('Le numéro de téléphone doit contenir 8 chiffres.');
+      if(!ad)return err('Indique ton adresse.');if(!ci)return err('Indique ta ville.');if(pw.length<6)return err('Le mot de passe doit contenir au moins 6 caractères.');
+      const pend=store.get('sb_pending',{})||{};pend[em]={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked};store.set('sb_pending',pend);
+      const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+      if(error)return err(/already|registered|exists/i.test(error.message)?'Un compte existe déjà avec cette adresse.':/password/i.test(error.message)?'Mot de passe trop faible : au moins 6 caractères.':'Inscription impossible : '+error.message);
+      if(!data.session)return err('Compte créé. Ouvre le lien reçu par e-mail pour confirmer ton adresse, puis connecte-toi.');user=data.user}
+    else{const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
+      if(error)return err(/confirm/i.test(error.message)?'Adresse e-mail pas encore confirmée : ouvre le lien reçu par e-mail.':'Adresse e-mail ou mot de passe incorrect.');user=data.user}
+    const a=await openOnline(user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut();ME=null;memUsers=null;return err(accessMsg(st))}
+    store.set('sb_last',em);enter()}
+  catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
+  finally{btn.disabled=false}}
+$('logout').onclick=()=>{touch();flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut(),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 
 function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.textContent=d>0?`Accès : ${d} jour${d>1?'s':''} restant${d>1?'s':''}`:'Accès expiré';el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
 function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';showDays();importAdminPF();startSession();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
@@ -736,8 +797,8 @@ function pageAction(name){
   ]})};
   draw();window._redraw=draw;glossify(document.querySelector('.reading'));
   $('btRun').onclick=()=>{$('btBox').innerHTML='<div class="muted">Calcul en cours…</div>';setTimeout(()=>{$('btBox').innerHTML=btHTML(backtest(name))},30)};
-  if($('fdSave'))$('fdSave').onclick=()=>{const bpa=$('fdBpa').value,dpa=$('fdDpa').value;if(bpa===''){toast('Indique au moins le bénéfice par action.');return}const all=fundAll();all[name]={bpa:+bpa,dpa:dpa===''?0:+dpa,annee:$('fdAn').value.trim()};store.set('sb_fund',all);toast('Fondamentaux enregistrés pour '+name+'.');route()};
-  if($('fdDel'))$('fdDel').onclick=()=>{const all=fundAll();delete all[name];store.set('sb_fund',all);toast('Fondamentaux effacés.');route()};
+  if($('fdSave'))$('fdSave').onclick=()=>{const bpa=$('fdBpa').value,dpa=$('fdDpa').value;if(bpa===''){toast('Indique au moins le bénéfice par action.');return}const all=fundAll();all[name]={bpa:+bpa,dpa:dpa===''?0:+dpa,annee:$('fdAn').value.trim()};saveFund(all);toast('Fondamentaux enregistrés pour '+name+'.');route()};
+  if($('fdDel'))$('fdDel').onclick=()=>{const all=fundAll();delete all[name];saveFund(all);toast('Fondamentaux effacés.');route()};
   let hn=30;const hist=()=>{const rows=[];for(let i=LAST;i>=0&&rows.length<hn;i--){if(s.c[i]==null)continue;const pi=lastIdx(s.c,i-1);const d=pi>=0?s.c[i]/s.c[pi]-1:null;
       rows.push(`<tr><td>${dfr(D[i])}</td><td class="num">${px(s.c[i])}</td><td class="num ${cls(d)}">${pct(d)}</td><td class="num">${px(s.h[i])}</td><td class="num">${px(s.l[i])}</td><td class="num">${vol(s.v[i])}</td></tr>`)}
     $('hBody').innerHTML=rows.join('');$('hInfo').textContent=`${rows.length} dernières séances`;$('hMore').style.display=rows.length<hn?'none':''};
@@ -850,8 +911,11 @@ function pageCompte(){
     if(!fi)return e('Indique ton prénom.');if(a.role!=='admin'){if(!la)return e('Indique ton nom.');if(ph.length!==8)return e('Le numéro de téléphone doit contenir 8 chiffres.');if(!ad||!ci)return e('Indique ton adresse et ta ville.')}
     const x=acct();Object.assign(x,{prenom:fi,nom:la,name:(fi+' '+la).trim(),phone:ph,address:ad,city:ci,newsletter:$('cNews').checked});saveAcct(x);$('uName').textContent=fullName(x);toast('Fiche enregistrée.');e('')};
   $('pSave').onclick=async()=>{const e=m=>$('pErr').textContent=m;const x=acct();
-    if(await hash($('pOld').value)!==x.pass)return e('Le mot de passe actuel est incorrect.');
-    const n=$('pNew').value;if(n.length<6)return e('Le nouveau mot de passe doit contenir au moins 6 caractères.');if(n!==$('pNew2').value)return e('Les deux nouveaux mots de passe ne sont pas identiques.');
+    const n=$('pNew').value;
+    if(ONLINE){if(n.length<6)return e('Le nouveau mot de passe doit contenir au moins 6 caractères.');if(n!==$('pNew2').value)return e('Les deux nouveaux mots de passe ne sont pas identiques.');
+      const ck=await sb.auth.signInWithPassword({email:ME,password:$('pOld').value});if(ck.error)return e('Le mot de passe actuel est incorrect.');
+      const{error}=await sb.auth.updateUser({password:n});if(error)return e('Changement impossible : '+error.message);toast('Mot de passe changé.');route();return}
+    if(await hash($('pOld').value)!==x.pass)return e('Le mot de passe actuel est incorrect.');if(n.length<6)return e('Le nouveau mot de passe doit contenir au moins 6 caractères.');if(n!==$('pNew2').value)return e('Les deux nouveaux mots de passe ne sont pas identiques.');
     if(n===ADMIN_PASS_INITIAL)return e('Choisis un mot de passe différent du mot de passe provisoire.');
     x.pass=await hash(n);const first=x.mustChange;delete x.mustChange;saveAcct(x);toast('Mot de passe changé.');location.hash=first?(x.role==='admin'?'#admin':'#accueil'):'#compte';if(!first)route()};
 }
@@ -899,7 +963,7 @@ function pageAdmin(){
   const th=(k,l)=>`<th class="sort" data-k="${k}">${l}${aSort.k===k?(aSort.d>0?' ▲':' ▼'):''}</th>`;
   V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div>
   ${(()=>{const rq=cs.filter(c=>c.a.resetReq);return rq.length?`<div class="card" style="margin-bottom:14px;border-color:var(--accent)"><h3>Demandes de mot de passe oublié (${rq.length})</h3><table><tbody>${rq.map(c=>`<tr><td>${esc(fullName(c.a))}<br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td>${fmtPhone(c.a.phone)}</td><td>demandé le ${fdt(c.a.resetReq)}</td><td style="text-align:right"><button class="btn small primary" data-acc="pw" data-em="${esc(c.e)}">Créer un mot de passe provisoire</button></td></tr>`).join('')}</tbody></table><div class="muted" style="font-size:12px;margin-top:6px">Vérifie l'identité du client, par exemple en l'appelant à son numéro, avant de lui communiquer le mot de passe provisoire.</div></div>`:''})()}
-  <div class="card" style="margin-bottom:14px;font-size:13px" class="muted">Version d'essai : seuls les comptes créés dans ce navigateur apparaissent ici. Une fois l'application en ligne, cet espace affichera tous les clients inscrits.</div>
+  <div class="card" id="adminNote" style="margin-bottom:14px;font-size:13px;${ONLINE?'display:none':''}" class="muted">Version d'essai : seuls les comptes créés dans ce navigateur apparaissent ici. Une fois l'application en ligne, cet espace affichera tous les clients inscrits.</div>
   <div class="grid g4">
     <div class="card kpi"><div class="l">Clients inscrits</div><div class="v num">${cs.length}</div><div class="d muted">dont ${n7} ces 7 derniers jours · ${cs.length-nBlk-nExp} actif(s), ${nExp} expiré(s), ${nBlk} bloqué(s)${nSoon?` · <span class="down">${nSoon} expire(nt) dans 5 jours ou moins</span>`:''}</div></div>
     <div class="card kpi"><div class="l">Connexions (7 j)</div><div class="v num">${s7.length}</div><div class="d muted">${act7} client(s) actif(s) · ${allS.length} au total</div></div>
@@ -926,16 +990,17 @@ function pageAdmin(){
   V().querySelectorAll('th.sort').forEach(h=>h.onclick=()=>{const k=h.dataset.k;aSort=aSort.k===k?{k,d:-aSort.d}:{k,d:k==='name'?1:-1};pageAdmin()});
   V().querySelectorAll('[data-client]').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-acc],select'))return;location.hash='#client/'+encodeURIComponent(r.dataset.client)});
   bindAccButtons(pageAdmin);
-  $('aRefresh').onclick=()=>{pageAdmin();toast('Liste actualisée.')};
+  $('aRefresh').onclick=async()=>{if(ONLINE){flushSync();await pullAccounts()}pageAdmin();toast('Liste actualisée.')};
   $('csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const head=['Prénom','Nom','E-mail','Téléphone','Adresse','Ville','Inscrit le','Connexions','Durée totale (min)','Dernière connexion','Valeur portefeuille (DT)','Performance (%)','Lettre','Accès jusqu\'au','Statut'];
     const lines=cs.map(c=>[c.a.prenom??c.a.name,c.a.nom,c.e,c.a.phone,c.a.address,c.a.city,fdt(c.a.createdAt),c.us.n,Math.round(c.us.tot/60000),fdt(c.us.last),c.t.tot.toFixed(3).replace('.',','),(c.t.perf*100).toFixed(2).replace('.',','),c.a.newsletter?'Oui':'Non',c.a.expires?new Date(c.a.expires).toLocaleDateString('fr-FR'):'',c.a.blocked?'Bloqué':daysLeft(c.a)>0?'Actif':'Expiré'].map(q).join(';'));
     const blob=new Blob(['﻿'+[head.map(q).join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'});const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='clients Earn Money.csv';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),2000)};
 }
 function accBadge(a){if(a.blocked)return'<span class="pill down">Bloqué</span>';const d=daysLeft(a);return d>0?`<span class="pill ${d<=5?'down':'up'}">${d} j restant${d>1?'s':''}</span>`:'<span class="pill down">Expiré</span>'}
-function accButtons(em,a){return`<select data-per="${esc(em)}" style="width:auto;padding:5px 8px;font-size:13px" title="Durée à ajouter"><option value="30">1 mois</option><option value="60">2 mois</option><option value="90">3 mois</option></select> <button class="btn small" data-acc="add" data-em="${esc(em)}">Prolonger</button> <button class="btn small ${a.blocked?'':'sell'}" data-acc="${a.blocked?'unblock':'block'}" data-em="${esc(em)}">${a.blocked?'Débloquer':'Bloquer'}</button> <button class="btn small" data-acc="pw" data-em="${esc(em)}" title="Créer un mot de passe provisoire">Mot de passe</button>`}
+function accButtons(em,a){return`<select data-per="${esc(em)}" style="width:auto;padding:5px 8px;font-size:13px" title="Durée à ajouter"><option value="30">1 mois</option><option value="60">2 mois</option><option value="90">3 mois</option></select> <button class="btn small" data-acc="add" data-em="${esc(em)}">Prolonger</button> <button class="btn small ${a.blocked?'':'sell'}" data-acc="${a.blocked?'unblock':'block'}" data-em="${esc(em)}">${a.blocked?'Débloquer':'Bloquer'}</button> <button class="btn small" data-acc="pw" data-em="${esc(em)}" title="${ONLINE?'Envoyer un lien de réinitialisation par e-mail':'Créer un mot de passe provisoire'}">Mot de passe</button>`}
 function bindAccButtons(refresh){V().querySelectorAll('[data-acc]').forEach(b=>b.onclick=e=>{e.stopPropagation();const u=users(),a=u[b.dataset.em];if(!a)return;ensureExpiry(a);
   if(b.dataset.acc==='add'){const sel=[...V().querySelectorAll('select[data-per]')].find(s=>s.dataset.per===b.dataset.em);const j=+(sel?sel.value:30);
     const base=Math.max(Date.now(),Date.parse(a.expires));a.expires=new Date(base+j*DAY).toISOString();toast(`Accès de ${fullName(a)} prolongé de ${j/30} mois, jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}.`)}
+  else if(b.dataset.acc==='pw'&&ONLINE){if(!sb)return;sb.auth.resetPasswordForEmail(b.dataset.em,{redirectTo:location.origin+location.pathname}).then(r=>toast(r.error?'Envoi impossible pour le moment, réessaie plus tard.':`Lien de réinitialisation envoyé à ${b.dataset.em}.`));return}
   else if(b.dataset.acc==='pw'){const tmp='SB'+Math.random().toString(36).slice(2,8);hash(tmp).then(h=>{a.pass=h;a.mustChange=true;delete a.resetReq;saveUsers(u);refresh();
       const box=document.createElement('div');box.className='card';box.style.cssText='position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:40;max-width:420px;border-color:var(--brand)';
       box.innerHTML=`<b>Mot de passe provisoire pour ${esc(fullName(a))}</b><div style="font-size:24px;font-weight:700;margin:8px 0;letter-spacing:.05em">${tmp}</div><div class="muted" style="font-size:13px">Communique-le au client. Il devra choisir un nouveau mot de passe à sa prochaine connexion.</div><button class="btn primary small" style="margin-top:10px">J'ai noté</button>`;
@@ -1214,7 +1279,21 @@ window.addEventListener('storage',e=>{if(e.key==='sb_users'&&ME&&/^#(admin|clien
 document.addEventListener('click',e=>{if(e.target.closest('[data-news]'))return;const r=e.target.closest('[data-go]');if(r)location.hash='#action/'+encodeURIComponent(r.dataset.go)});
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(location.hash.startsWith('#action')&&window._redraw)window._redraw();else if(location.hash==='#accueil')route()},200)});
 
-(async function init(){await seedAdmin();migrateExpiry();let me=null;try{me=sessionStorage.getItem('sb_me')}catch(e){}me=me||store.get('sb_remember',null);
+async function initOnline(){
+  $('authNote').textContent='Chaque nouveau compte reçoit un capital fictif de 10 000 DT pour s\'entraîner, avec les vrais cours de la Bourse de Tunis.';
+  $('forgotNote').textContent='Tu vas recevoir un e-mail avec un lien pour choisir un nouveau mot de passe. Besoin d\'aide : '+CONTACT_TEL+'.';
+  const last=store.get('sb_last','');if(last)$('fEmail').value=last;
+  if(!sb){$('authErr').textContent='Connexion au serveur impossible. Vérifie ta connexion Internet puis recharge la page.';return}
+  const recov=/type=recovery/.test(location.hash);
+  let rcShown=false;const rc=()=>{if(rcShown)return;rcShown=true;showRecovery()};
+  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(rc,0)});
+  const{data}=await sb.auth.getSession();
+  if(recov){if(data&&data.session)rc();else $('authErr').textContent='Ce lien a expiré. Refais une demande « mot de passe oublié ».';return}const ses=data&&data.session;
+  if(ses){try{const a=await openOnline(ses.user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut();ME=null;memUsers=null;$('authErr').textContent=accessMsg(st);return}enter()}
+    catch(x){console.warn(x);ME=null;$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}
+  else if(last)$('fPass').focus()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSync()});
+(async function init(){if(ONLINE)return initOnline();await seedAdmin();migrateExpiry();let me=null;try{me=sessionStorage.getItem('sb_me')}catch(e){}me=me||store.get('sb_remember',null);
   const last=store.get('sb_last','');if(last){$('fEmail').value=last}
   if(me&&users()[me]&&!accessState(users()[me]).ok){$('authErr').textContent=accessMsg(accessState(users()[me]));store.set('sb_remember',null);try{sessionStorage.removeItem('sb_me')}catch(e){};me=null}
   if(me&&users()[me]){ME=me;enter()}else if(last)$('fPass').focus()})();
