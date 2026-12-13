@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '30 15 * * 1-5'   # 16 h 30 heure de Tunis, du lundi au vendredi
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'Tester seulement la lecture des cours (rien n est publie)'
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -17,7 +22,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tester:
+    if: github.event_name == 'workflow_dispatch' && inputs.test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tester la lecture des cours
+        run: python scripts/update.py --check
+
   publier:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test) }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
