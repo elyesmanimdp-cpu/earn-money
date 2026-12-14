@@ -112,14 +112,16 @@ def letter(name, m, pf):
     mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
     ds = f'{jours[d.weekday()]} {d.day} {mois[d.month - 1]} {d.year}'
     R = 'text-align:right'
-    mv = lambda rows: ''.join(tr([(html.escape(r['n']), ''), (fr(r['c']), R), (pct(r['ch']), f'{R};color:{color(r["ch"])}')]) for r in rows)
+    mv = lambda rows: ''.join(tr([(html.escape(r['n']), ''), (fr(r['c']), R + ';white-space:nowrap'), (pct(r['ch']), f'{R};white-space:nowrap;color:{color(r["ch"])}')]) for r in rows)
     if pf['lines']:
+        NW = 'text-align:right;white-space:nowrap;vertical-align:top'
         pfh = ('<table style="width:100%;border-collapse:collapse;font-size:14px">'
-               + tr([('<b>Valeur</b>', ''), ('<b>Cours</b>', R), ('<b>Séance</b>', R), ('<b>Montant</b>', R), ('<b>+/- value</b>', R)])
-               + ''.join(tr([(html.escape(l['n']), ''), (fr(l['c']), R), (pct(l['day']), f'{R};color:{color(l["day"])}'),
-                             (fr(l['val']), R), (('+' if l['pv'] >= 0 else '') + fr(l['pv']), f'{R};color:{color(l["pv"])}')])
+               + tr([('<b>Valeur</b>', ''), ('<b>Montant</b>', NW), ('<b>+/- value</b>', NW)])
+               + ''.join(tr([(f'<b>{html.escape(l["n"])}</b><br><span style="font-size:12px;color:#666;white-space:nowrap">cours {fr(l["c"])} · <span style="color:{color(l["day"])}">{pct(l["day"])}</span></span>', ''),
+                             (fr(l['val'], 0) + ' DT', NW),
+                             (('+' if l['pv'] >= 0 else '') + fr(l['pv'], 0) + ' DT', f'{NW};color:{color(l["pv"])}')])
                          for l in pf['lines'])
-               + '</table>')
+               + '</table><p style="font-size:12px;color:#777;margin:4px 0 0">Montant et +/- value arrondis au dinar.</p>')
     else:
         pfh = '<p style="color:#555">Aucune position pour le moment. Rendez-vous dans l\'onglet Marché pour passer votre premier ordre.</p>'
     return f'''<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:auto;color:#1b1b1b">
@@ -129,8 +131,8 @@ def letter(name, m, pf):
 <p>Le <b>TUNINDEX</b> a clôturé à <b>{fr(m['idx'], 2)}</b> points (<span style="color:{color(m['idxch'])}"><b>{pct(m['idxch'])}</b></span>).
 {m['up']} valeurs en hausse, {m['down']} en baisse, {fr(m['cap'], 0)} DT échangés.</p>
 <h3 style="margin:18px 0 6px">Votre portefeuille fictif</h3>
-<p style="margin:0 0 8px">Valeur totale <b>{fr(pf['tot'])} DT</b> · titres {fr(pf['inv'])} DT · liquidités {fr(pf['cash'])} DT<br>
-Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['perf'])}</b> ({'+' if pf['gain'] >= 0 else ''}{fr(pf['gain'])} DT)</p>
+<p style="margin:0 0 8px">Valeur totale <b style="white-space:nowrap">{fr(pf['tot'])} DT</b><br>Titres <span style="white-space:nowrap">{fr(pf['inv'])} DT</span> · liquidités <span style="white-space:nowrap">{fr(pf['cash'])} DT</span><br>
+Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['perf'])}</b> <span style="white-space:nowrap">({'+' if pf['gain'] >= 0 else ''}{fr(pf['gain'], 0)} DT)</span></p>
 {pfh}
 <h3 style="margin:18px 0 6px">Plus fortes hausses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['top'])}</table>
 <h3 style="margin:18px 0 6px">Plus fortes baisses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['flop'])}</table>
@@ -163,11 +165,11 @@ def main():
     sender = {'Email': (os.environ.get('MAIL_FROM') or admin).strip(), 'Name': SENDER_NAME}
     raw = json.load(open(os.path.join(ROOT, 'data', 'raw.json'), encoding='utf-8'))
     m = market(raw)
-    today = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()
+    today = (dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) + dt.timedelta(hours=1)).date()
     age = (today - dt.date.fromisoformat(m['date'])).days
     if not test and age > 4:
         raise SystemExit(f"Dernière séance enregistrée : {m['date']} ({age} jours). Cours pas à jour : lettre non envoyée.")
-    now = dt.datetime.utcnow().isoformat()
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat()
     msgs = []
     for r in accs:
         em, a = (r.get('email') or '').lower(), r.get('data') or {}
