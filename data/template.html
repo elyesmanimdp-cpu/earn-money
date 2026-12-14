@@ -334,8 +334,10 @@ function snap(name,at=LAST){
 /* Lecture technique : règles inspirées de l'onglet « Décision HA », enrichies
    (supports / résistances, croisements de moyennes, divergences, volume, stop indicatif) */
 /* Fondamentaux saisis par l'administrateur à partir des états financiers : bénéfice par action (BPA) et dividende par action (DPA) */
-function fundAll(){return ONLINE?fundMem:(store.get('sb_fund',{})||{})}
-function saveFund(all){if(!ONLINE){store.set('sb_fund',all);return}fundMem=all;if(sb)sb.from('settings').upsert({key:'fund',value:all}).then(r=>{if(r.error){console.warn(r.error);toast('Enregistrement impossible sur le serveur.')}})}
+function fundManual(){return ONLINE?fundMem:(store.get('sb_fund',{})||{})}
+/* Fondamentaux : chiffres lus automatiquement sur ilboursa (DATA.fund), remplacés par une saisie de l'administrateur pour un exercice au moins aussi récent */
+function fundAll(){const auto=(typeof DATA!=='undefined'&&DATA.fund)||{},man=fundManual()||{},out={...auto};for(const k in man){const a=auto[k],m=man[k];if(m&&(!a||String(m.annee||'')>=String(a.annee||'')))out[k]=m}return out}
+function saveFund(all){all=Object.fromEntries(Object.entries(all).filter(([k,v])=>v&&v.source!=='ilboursa'));if(!ONLINE){store.set('sb_fund',all);return}fundMem=all;if(sb)sb.from('settings').upsert({key:'fund',value:all}).then(r=>{if(r.error){console.warn(r.error);toast('Enregistrement impossible sur le serveur.')}})}
 function fundOf(n,c){const f=fundAll()[n];if(!f)return null;const bpa=+f.bpa,dpa=+f.dpa;return{...f,per:bpa>0?c/bpa:null,rdt:dpa>0?dpa/c:null}}
 function levels(name,i){
   const s=S(name),c=s.c[i],H=k=>s.h[k]??s.c[k],L=k=>s.l[k]??s.c[k];
@@ -834,7 +836,7 @@ function pageAction(name){
         <div>OBV (variation 20 j)</div><div class="${cls(x.obv!=null&&x.obv20!=null?x.obv-x.obv20:0)}">${x.obv!=null&&x.obv20!=null?(x.obv-x.obv20>0?'+':'')+F0.format(x.obv-x.obv20):'–'}</div>
         <div>ATR 14</div><div>${x.atr?px(x.atr)+' ('+pct(x.atr/x.c,false)+')':'–'}</div>
       </div></div>
-      <div class="card" id="fundCard"><h3>Fondamentaux (PER et dividende)</h3>${(()=>{const f=r.fd;return f?`<div class="ind num"><div>Bénéfice par action (BPA)</div><div>${px(+f.bpa)} DT</div><div>PER</div><div>${f.per==null?'–':F1.format(f.per)}</div><div>Dividende par action</div><div>${f.dpa?px(+f.dpa)+' DT':'–'}</div><div>Rendement du dividende</div><div>${f.rdt==null?'–':pct(f.rdt,false)}</div></div><div class="muted" style="font-size:12px;margin-top:6px">Exercice ${esc(f.annee||'–')} · saisi par l'administrateur</div>`:'<div class="muted" style="font-size:13px">Pas encore renseignés pour cette valeur.</div>'})()}
+      <div class="card" id="fundCard"><h3>Fondamentaux (PER et dividende)</h3>${(()=>{const f=r.fd;return f?`<div class="ind num"><div>Bénéfice par action (BPA)</div><div>${px(+f.bpa)} DT</div><div>PER</div><div>${f.per==null?'–':F1.format(f.per)}</div><div>Dividende par action</div><div>${f.dpa?px(+f.dpa)+' DT':'–'}</div><div>Rendement du dividende</div><div>${f.rdt==null?'–':pct(f.rdt,false)}</div></div><div class="muted" style="font-size:12px;margin-top:6px">Exercice ${esc(f.annee||'–')} · ${f.source==='ilboursa'?'source : ilboursa (mise à jour automatique)':'saisi par l\'administrateur'}</div>`:'<div class="muted" style="font-size:13px">Pas encore renseignés pour cette valeur.</div>'})()}
         ${isAdmin()&&tradable?`<details style="margin-top:10px" ${r.fd?'':'open'}><summary style="cursor:pointer;font-size:13px;color:var(--brand);font-weight:600">${r.fd?'Modifier les fondamentaux (admin)':'Saisir les fondamentaux (admin)'}</summary>
           <div class="grid g2" style="gap:8px"><div><label for="fdBpa">BPA (DT)</label><input id="fdBpa" type="number" step="0.001" value="${r.fd?r.fd.bpa:''}"></div><div><label for="fdDpa">Dividende par action (DT)</label><input id="fdDpa" type="number" step="0.001" value="${r.fd?r.fd.dpa||'':''}"></div></div>
           <label for="fdAn">Exercice</label><input id="fdAn" type="text" value="${r.fd?esc(r.fd.annee||''):'2025'}" style="max-width:120px">

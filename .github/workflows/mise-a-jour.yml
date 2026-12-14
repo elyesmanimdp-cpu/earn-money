@@ -46,6 +46,10 @@ jobs:
         with:
           python-version: '3.12'
 
+      # Fondamentaux (BPA, dividende) lus sur ilboursa par la tache du PC
+      - name: Mettre a jour les fondamentaux
+        run: python scripts/fondamentaux.py
+
       - name: Ajouter la seance envoyee et reconstruire le site
         run: python scripts/update.py --jour
 
@@ -55,7 +59,9 @@ jobs:
           git config user.name "EM mise a jour"
           git config user.email "actions@users.noreply.github.com"
           git add -A data
-          if git diff --cached --quiet -- data/raw.json; then echo "nouvelle=0" >> "$GITHUB_OUTPUT"; else echo "nouvelle=1" >> "$GITHUB_OUTPUT"; fi
+          # nouvelle seance = la derniere date des cours a change (un changement des fondamentaux seuls n'envoie pas de lettre)
+          NOUV=$(python3 -c "import json,subprocess;a=json.loads(subprocess.check_output(['git','show','HEAD:data/raw.json']))['dates'][-1];b=json.load(open('data/raw.json'))['dates'][-1];print(1 if a!=b else 0)")
+          echo "nouvelle=$NOUV" >> "$GITHUB_OUTPUT"
           git diff --cached --quiet || (git commit -m "Cours du $(TZ=Africa/Tunis date +%d/%m/%Y)" && git push)
 
       - name: Preparer le site
