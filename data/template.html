@@ -171,7 +171,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
         <input id="fAddr" type="text" autocomplete="street-address" placeholder="Rue, numéro">
         <label for="fCity">Ville</label>
         <input id="fCity" type="text" list="villes" autocomplete="address-level2" placeholder="ex. Tunis">
-        <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fNews" checked style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture chaque jour de bourse à 17 h (récap de la séance et de mes actions)</label>
+        <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fNews" checked style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture chaque soir de bourse (récap de la séance et de mes actions)</label>
       </div>
       <label for="fEmail">Adresse e-mail</label>
       <input id="fEmail" type="email" required autocomplete="email">
@@ -1012,8 +1012,8 @@ function pageCompte(){
       <label for="cPhone">Téléphone</label><input id="cPhone" type="tel" value="${esc(a.phone||'')}">
       <label for="cAddr">Adresse</label><input id="cAddr" type="text" value="${esc(a.address||'')}">
       <label for="cCity">Ville</label><input id="cCity" type="text" list="villes" value="${esc(a.city||'')}">
-      <div class="note" style="margin-top:14px">📧 Lettre de clôture : envoi automatique par e-mail du lundi au vendredi à 17 h, après la clôture de la Bourse.</div>
-      <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:8px;cursor:pointer"><input type="checkbox" id="cNews" ${a.newsletter?'checked':''} style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture par e-mail (chaque jour de bourse à 17 h)</label>
+      <div class="note" style="margin-top:14px">📧 Lettre de clôture : envoi automatique par e-mail chaque jour de bourse, en soirée, dès que les cours de clôture sont mis à jour.</div>
+      <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:8px;cursor:pointer"><input type="checkbox" id="cNews" ${a.newsletter?'checked':''} style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture par e-mail (chaque soir de bourse, après la mise à jour des cours)</label>
       <div class="err" id="cErr"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="cSave" ${a.mustChange?'disabled style="opacity:.5"':''}>Enregistrer</button><a class="btn" href="#lettre" style="text-decoration:none">Aperçu de ma lettre</a></div>
     </div>
@@ -1059,7 +1059,7 @@ function letterHTML(a){
     <p class="muted" style="font-size:12px;margin-top:20px;border-top:1px solid var(--line);padding-top:10px">Simulateur de formation : argent fictif, cours réels. Les lectures techniques sont pédagogiques et ne constituent pas un conseil en investissement. Vous pouvez vous désabonner dans « Mon compte ».</p>
    </div></div>`;
 }
-function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><div class="sub">Aperçu de la lettre envoyée par e-mail à ${esc(ME)} chaque jour de bourse à 17 h ${a.newsletter?'':'(tu n’es pas abonné : coche la case dans Mon compte)'}.</div>${letterHTML(a)}`}
+function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><div class="sub">Aperçu de la lettre envoyée par e-mail à ${esc(ME)} chaque soir de bourse, après la mise à jour des cours ${a.newsletter?'':'(tu n’es pas abonné : coche la case dans Mon compte)'}.</div>${letterHTML(a)}`}
 
 /* ---------- Espace administrateur ---------- */
 function clients(){migrateExpiry();const u=users();return Object.entries(u).filter(([e,a])=>a.role!=='admin').map(([e,a])=>{const t=totals(a),us=usage(a);return{e,a,t,us}})}
@@ -1088,7 +1088,7 @@ function pageAdmin(){
     <div class="card kpi"><div class="l">Clients inscrits</div><div class="v num">${cs.length}</div><div class="d muted">dont ${n7} ces 7 derniers jours · ${cs.length-nBlk-nExp} actif(s), ${nExp} expiré(s), ${nBlk} bloqué(s)${nSoon?` · <span class="down">${nSoon} expire(nt) dans 5 jours ou moins</span>`:''}</div></div>
     <div class="card kpi"><div class="l">Connexions (7 j)</div><div class="v num">${s7.length}</div><div class="d muted">${act7} client(s) actif(s) · ${allS.length} au total</div></div>
     <div class="card kpi"><div class="l">Durée moyenne d'une session</div><div class="v num">${fmtDur(avgS)}</div><div class="d muted">temps total : ${fmtDur(allS.reduce((x,s)=>x+(s.e-s.s),0))}</div></div>
-    <div class="card kpi"><div class="l">Abonnés à la lettre</div><div class="v num">${subs}</div><div class="d muted">${cs.length?pct(subs/cs.length,false):'–'} des clients · envoi à 17 h, lun.–ven.</div></div>
+    <div class="card kpi"><div class="l">Abonnés à la lettre</div><div class="v num">${subs}</div><div class="d muted">${cs.length?pct(subs/cs.length,false):'–'} des clients · envoi après la mise à jour des cours</div></div>
   </div>
   <div class="grid g32" style="margin-top:14px">
     <div class="card"><h3>30 derniers jours</h3><div class="legend"><span><i style="background:var(--c2)"></i>Inscriptions</span><span><i style="background:var(--c1)"></i>Connexions</span></div>

@@ -1,9 +1,9 @@
 name: Lettre de cloture
 
+# Envoi automatique : fait par "Mise a jour et publication" des qu'une nouvelle seance est ajoutee.
+# Ce workflow sert a l'envoi manuel (test = administrateur seulement, tous = tous les abonnes).
+
 on:
-  schedule:
-    - cron: '0 16 * * 1-5'  # 17h00 heure de Tunis (UTC+1), du lundi au vendredi, apres la cloture
-    - cron: '0 19 14 12 *'  # exceptionnel : lundi 14/12/2026, envoi reporte a 20h00 (heure de Tunis)
   workflow_dispatch:
     inputs:
       envoi:
@@ -28,15 +28,6 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: |
-          JOUR=$(TZ=Africa/Tunis date +%F)
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            if [ "$JOUR" = "2026-12-14" ] && [ "${{ github.event.schedule }}" = "0 16 * * 1-5" ]; then
-              echo "Envoi de 17h annule pour aujourd'hui (reporte a 20h)."; exit 0
-            fi
-            if [ "${{ github.event.schedule }}" = "0 19 14 12 *" ] && [ "$JOUR" != "2026-12-14" ]; then
-              echo "Envoi exceptionnel hors date : ignore."; exit 0
-            fi
-          fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.envoi }}" = "test" ]; then
             python scripts/lettre.py --test
           else
