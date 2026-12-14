@@ -2,7 +2,7 @@ name: Lettre de cloture
 
 on:
   schedule:
-    - cron: '0 7 * * 2-6'   # 8h00 heure de Tunis, du mardi au samedi (seances du lundi au vendredi)
+    - cron: '0 16 * * 1-5'  # 17h00 heure de Tunis (UTC+1), du lundi au vendredi, apres la cloture
   workflow_dispatch:
     inputs:
       envoi:

@@ -1,6 +1,6 @@
 """Earn Money (EM) - envoi de la lettre de clôture par e-mail (Mailjet).
 
-Chaque matin de bourse, envoie à chaque abonné (lettre de clôture demandée, accès actif)
+Chaque jour de bourse à 17 h (heure de Tunis), envoie à chaque abonné (lettre de clôture demandée, accès actif)
 le résumé de la dernière séance et l'état de son portefeuille fictif.
 
 Secrets GitHub lus dans l'environnement :
