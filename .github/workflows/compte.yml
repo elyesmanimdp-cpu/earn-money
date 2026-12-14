@@ -1,0 +1,42 @@
+name: Corriger un compte client
+
+# Lance a la main (onglet Actions) : corrige l'adresse de connexion d'un client puis lui renvoie la lettre.
+on:
+  workflow_dispatch:
+    inputs:
+      ancien:
+        description: 'Adresse actuelle (erronee)'
+        required: true
+      nouveau:
+        description: 'Bonne adresse'
+        required: true
+      lettre:
+        description: 'Renvoyer la lettre de cloture a ce client'
+        type: boolean
+        default: true
+
+jobs:
+  corriger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Masquer les adresses dans le journal
+        run: |
+          echo "::add-mask::${{ inputs.ancien }}"
+          echo "::add-mask::${{ inputs.nouveau }}"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Corriger l'adresse de connexion
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python scripts/compte.py "${{ inputs.ancien }}" "${{ inputs.nouveau }}"
+      - name: Renvoyer la lettre
+        if: ${{ inputs.lettre }}
+        env:
+          MJ_APIKEY_PUBLIC: ${{ secrets.MJ_APIKEY_PUBLIC }}
+          MJ_APIKEY_PRIVATE: ${{ secrets.MJ_APIKEY_PRIVATE }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: python scripts/lettre.py --seul "${{ inputs.nouveau }}" --ancien "${{ inputs.ancien }}"

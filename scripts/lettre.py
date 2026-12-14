@@ -161,6 +161,9 @@ def send(messages):
 
 def main():
     test = '--test' in sys.argv
+    # --seul ADRESSE [--ancien ADRESSE] : renvoi a un seul client (compte trouve sous l'une ou l'autre adresse)
+    seul = sys.argv[sys.argv.index('--seul') + 1].strip().lower() if '--seul' in sys.argv else ''
+    ancien = sys.argv[sys.argv.index('--ancien') + 1].strip().lower() if '--ancien' in sys.argv else ''
     accs = accounts()
     admin = (os.environ.get('ADMIN_EMAIL') or next((r['email'] for r in accs if (r.get('data') or {}).get('role') == 'admin'), '')).strip().lower()
     if not admin:
@@ -177,9 +180,13 @@ def main():
     for r in accs:
         em, a = (r.get('email') or '').lower(), r.get('data') or {}
         is_admin = em == admin
-        if test and not is_admin:
+        if seul:
+            if em not in (seul, ancien):
+                continue
+            em = seul
+        elif test and not is_admin:
             continue
-        if not test and not is_admin:
+        if not test and not seul and not is_admin:
             if not a.get('newsletter') or a.get('blocked'):
                 continue
             if (a.get('expires') or '') < now:
@@ -188,6 +195,8 @@ def main():
         msgs.append({'From': sender, 'To': [{'Email': em, 'Name': name}],
                      'Subject': f"Earn Money · Lettre de clôture du {dt.date.fromisoformat(m['date']).strftime('%d/%m/%Y')}" + (' (test)' if test else ''),
                      'HTMLPart': letter(name, m, portfolio(a, raw, m['i']))})
+    if seul:
+        msgs = msgs[:1]
     print(len(msgs), 'lettre(s) à envoyer, séance du', m['date'])
     if msgs:
         send(msgs)
