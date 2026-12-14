@@ -5,7 +5,7 @@ le résumé de la dernière séance et l'état de son portefeuille fictif.
 
 Secrets GitHub lus dans l'environnement :
   MJ_APIKEY_PUBLIC, MJ_APIKEY_PRIVATE, SUPABASE_SECRET_KEY,
-  MAIL_FROM (adresse d'expédition validée dans Mailjet), ADMIN_EMAIL (adresse de l'administrateur).
+  MAIL_FROM et ADMIN_EMAIL sont facultatifs : par défaut, l'adresse du compte administrateur.
 Usage : python scripts/lettre.py [--test]   (--test : envoi uniquement à l'administrateur)
 """
 import base64, datetime as dt, html, json, os, sys, urllib.error, urllib.request
@@ -152,8 +152,11 @@ def send(messages):
 
 def main():
     test = '--test' in sys.argv
-    sender = {'Email': env('MAIL_FROM'), 'Name': SENDER_NAME}
-    admin = env('ADMIN_EMAIL').lower()
+    accs = accounts()
+    admin = (os.environ.get('ADMIN_EMAIL') or next((r['email'] for r in accs if (r.get('data') or {}).get('role') == 'admin'), '')).strip().lower()
+    if not admin:
+        raise SystemExit("Aucun compte administrateur trouvé dans la base.")
+    sender = {'Email': (os.environ.get('MAIL_FROM') or admin).strip(), 'Name': SENDER_NAME}
     raw = json.load(open(os.path.join(ROOT, 'data', 'raw.json'), encoding='utf-8'))
     m = market(raw)
     today = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()
@@ -162,7 +165,7 @@ def main():
         raise SystemExit(f"Dernière séance enregistrée : {m['date']} ({age} jours). Cours pas à jour : lettre non envoyée.")
     now = dt.datetime.utcnow().isoformat()
     msgs = []
-    for r in accounts():
+    for r in accs:
         em, a = (r.get('email') or '').lower(), r.get('data') or {}
         is_admin = em == admin
         if test and not is_admin:
