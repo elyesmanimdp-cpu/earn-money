@@ -16,6 +16,7 @@ SITE = 'https://elyesmanimdp-cpu.github.io/earn-money/'
 SENDER_NAME = 'Earn Money'
 CAPITAL = 40000.0
 INDICES = {'TUNINDEX', 'TUNINDEX 20'}
+UA = 'EarnMoney-lettre/1.0 (+https://github.com/elyesmanimdp-cpu/earn-money)'
 
 
 def env(k):
@@ -40,9 +41,12 @@ def color(x):
 def accounts():
     key = env('SUPABASE_SECRET_KEY')
     req = urllib.request.Request(SB_URL + '/rest/v1/accounts?select=email,data',
-                                 headers={'apikey': key, 'Accept': 'application/json'})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read().decode())
+                                 headers={'apikey': key, 'Accept': 'application/json', 'User-Agent': UA})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f'Supabase a refusé la lecture des comptes (HTTP {e.code}) : ' + e.read().decode(errors='replace')[:400])
 
 
 def market(raw):
@@ -140,7 +144,7 @@ def send(messages):
     for k in range(0, len(messages), 50):
         body = json.dumps({'Messages': messages[k:k + 50]}).encode()
         req = urllib.request.Request('https://api.mailjet.com/v3.1/send', data=body,
-                                     headers={'Authorization': 'Basic ' + auth, 'Content-Type': 'application/json'})
+                                     headers={'Authorization': 'Basic ' + auth, 'Content-Type': 'application/json', 'User-Agent': UA})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 res = json.loads(r.read().decode())
