@@ -844,7 +844,7 @@ function pageAction(name){
   </div>
   <div class="card" style="margin-top:14px">
     <div class="toolbar" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Historique des cours</h3><span class="muted" style="font-size:13px" id="hInfo"></span></div>
-    <div class="tw"><table><thead><tr><th>Date</th><th>Clôture</th><th>Variation</th><th>Plus haut</th><th>Plus bas</th><th>Volume</th></tr></thead><tbody id="hBody"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Date</th><th>Clôture</th><th>Variation</th><th>Plus haut</th><th>Plus bas</th><th>Volume</th><th>Lecture</th></tr></thead><tbody id="hBody"></tbody></table></div>
     <div style="text-align:center;margin-top:10px"><button class="btn small" id="hMore">Afficher plus</button></div>
   </div>
   <div class="disclaimer">Lecture pédagogique fondée sur l'analyse technique, à confronter à l'analyse fondamentale. Ce n'est pas un conseil en investissement.</div>`;
@@ -860,9 +860,11 @@ function pageAction(name){
   $('btRun').onclick=()=>{$('btBox').innerHTML='<div class="muted">Calcul en cours…</div>';setTimeout(()=>{$('btBox').innerHTML=btHTML(backtest(name))},30)};
   if($('fdSave'))$('fdSave').onclick=()=>{const bpa=$('fdBpa').value,dpa=$('fdDpa').value;if(bpa===''){toast('Indique au moins le bénéfice par action.');return}const all=fundAll();all[name]={bpa:+bpa,dpa:dpa===''?0:+dpa,annee:$('fdAn').value.trim()};saveFund(all);toast('Fondamentaux enregistrés pour '+name+'.');route()};
   if($('fdDel'))$('fdDel').onclick=()=>{const all=fundAll();delete all[name];saveFund(all);toast('Fondamentaux effacés.');route()};
-  let hn=30;const hist=()=>{const rows=[];for(let i=LAST;i>=0&&rows.length<hn;i--){if(s.c[i]==null)continue;const pi=lastIdx(s.c,i-1);const d=pi>=0?s.c[i]/s.c[pi]-1:null;
-      rows.push(`<tr><td>${dfr(D[i])}</td><td class="num">${px(s.c[i])}</td><td class="num ${cls(d)}">${pct(d)}</td><td class="num">${px(s.h[i])}</td><td class="num">${px(s.l[i])}</td><td class="num">${vol(s.v[i])}</td></tr>`)}
-    $('hBody').innerHTML=rows.join('');$('hInfo').textContent=`${rows.length} dernières séances`;$('hMore').style.display=rows.length<hn?'none':''};
+  let hn=30;const myA=acct(),myOps={};(myA&&myA.tx||[]).forEach((x,k)=>{if(x.n===name)(myOps[x.d]=myOps[x.d]||[]).push([x,k])});
+  const hist=()=>{const rows=[];for(let i=LAST;i>=0&&rows.length<hn;i--){if(s.c[i]==null)continue;const pi=lastIdx(s.c,i-1);const d=pi>=0?s.c[i]/s.c[pi]-1:null;
+      const ops=myOps[D[i]];const opCell=ops?' '+ops.map(([x])=>`<button class="pill ${x.s==='A'?'up':'down'}" data-hfiche="${D[i]}" title="Ouvrir la fiche mémo" style="cursor:pointer;border:0;font:inherit;font-size:12px">📝 Fiche ${x.s==='A'?'achat':'vente'}</button>`).join(' '):'';const opRow='';
+      rows.push(`<tr><td>${dfr(D[i])}${opCell}</td><td class="num">${px(s.c[i])}</td><td class="num ${cls(d)}">${pct(d)}</td><td class="num">${px(s.h[i])}</td><td class="num">${px(s.l[i])}</td><td class="num">${vol(s.v[i])}</td><td style="text-align:center"><button class="btn small" data-hlect="${D[i]}">Lecture technique</button></td></tr>`+opRow)}
+    $('hBody').innerHTML=rows.join('');$('hBody').querySelectorAll('[data-hlect]').forEach(b=>b.onclick=()=>openLecture(name,b.dataset.hlect));$('hBody').querySelectorAll('[data-hfiche]').forEach(b=>b.onclick=()=>openFiche('Fiche mémo · '+name+' · '+dfr(b.dataset.hfiche),myOps[b.dataset.hfiche],true));$('hInfo').textContent=`${rows.length} dernières séances`;$('hMore').style.display=rows.length<hn?'none':''};
   hist();$('hMore').onclick=()=>{hn+=60;hist()};
   $('per').querySelectorAll('button').forEach(b=>b.onclick=()=>{per=+b.dataset.v;$('per').querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));draw()});
   $('pick').onchange=e=>location.hash='#action/'+encodeURIComponent(e.target.value);
@@ -890,7 +892,12 @@ function ficheOpHTML(x,k,editable){const r=readingAt(x.n,x.d);const lab=r?(r.con
    ${r?`<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55">${r.pts.map(([c,t])=>`<li class="${c==='muted'?'muted':''}"${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}</li>`).join('')}</ul>`:'<div class="muted">Historique insuffisant à cette date.</div>'}
   </div>`}
 function openFiche(title,list,editable){$('fTitle').textContent=title;$('fBody').innerHTML=list.length?list.map(([x,k])=>ficheOpHTML(x,k,editable)).join(''):'<div class="empty">Aucune opération.</div>';
-  $('fBody').querySelectorAll('[data-memosave]').forEach(b=>b.onclick=()=>{const k=+b.dataset.memosave,a=acct(),t=$('fBody').querySelector(`[data-memo="${k}"]`).value.trim().slice(0,1000);if(!a.tx[k])return;if(t)a.tx[k].memo=t;else delete a.tx[k].memo;saveAcct(a);toast('Fiche mémo enregistrée.');if(location.hash.startsWith('#portefeuille'))pagePortefeuille()});
+  $('fBody').querySelectorAll('[data-memosave]').forEach(b=>b.onclick=()=>{const k=+b.dataset.memosave,a=acct(),t=$('fBody').querySelector(`[data-memo="${k}"]`).value.trim().slice(0,1000);if(!a.tx[k])return;if(t)a.tx[k].memo=t;else delete a.tx[k].memo;saveAcct(a);toast('Fiche mémo enregistrée.');if(location.hash.startsWith('#portefeuille'))pagePortefeuille();else if(location.hash.startsWith('#action'))route()});
+  $('ficheModal').classList.add('on')}
+function openLecture(n,d){const r=readingAt(n,d);$('fTitle').textContent='Lecture technique · '+n+' · '+dfr(d);
+  $('fBody').innerHTML=`<div class="card" style="margin:10px 0;padding:12px 14px"><div><b>Lecture technique du ${dfr(d)}</b> ${r?`<span class="pill ${r.c}">${r.concl}</span> <span class="muted" style="font-size:12px">score ${r.score>0?'+':''}${r.score}</span>`:''}</div>
+   ${r?`<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55">${r.pts.map(([c,t])=>`<li class="${c==='muted'?'muted':''}"${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}</li>`).join('')}</ul>`:'<div class="muted">Historique insuffisant à cette date.</div>'}</div>
+   <div class="muted" style="font-size:12px">Lecture pédagogique calculée avec les cours connus à cette date. Ce n'est pas un conseil en investissement.</div>`;
   $('ficheModal').classList.add('on')}
 function ficheOfStock(a,n,editable=true){openFiche('Fiches mémo · '+n,a.tx.map((x,k)=>[x,k]).filter(([x])=>x.n===n).reverse(),editable)}
 /* ---------- Diagnostic du portefeuille : chaque achat et chaque vente a-t-il été fait au bon moment ? ---------- */
