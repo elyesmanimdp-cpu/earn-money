@@ -26,12 +26,15 @@ def env(k):
     return v
 
 
+NB = '\u00a0'  # espace insecable : un nombre ne se coupe jamais en deux
+
+
 def fr(x, d=3):
-    return f'{x:,.{d}f}'.replace(',', ' ').replace('.', ',')
+    return f'{x:,.{d}f}'.replace(',', NB).replace('.', ',')
 
 
 def pct(x):
-    return ('+' if x >= 0 else '') + fr(100 * x, 2) + ' %'
+    return ('+' if x >= 0 else '') + fr(100 * x, 2) + NB + '%'
 
 
 def color(x):
@@ -116,10 +119,10 @@ def letter(name, m, pf):
     if pf['lines']:
         NW = 'text-align:right;white-space:nowrap;vertical-align:top'
         pfh = ('<table style="width:100%;border-collapse:collapse;font-size:14px">'
-               + tr([('<b>Valeur</b>', ''), ('<b>Montant</b>', NW), ('<b>+/- value</b>', NW)])
+               + tr([('<b>Valeur</b>', ''), ('<b>Montant</b><br><span style="font-size:11px;color:#777">(DT)</span>', NW), ('<b>+/\u2011' + NB + 'value</b><br><span style="font-size:11px;color:#777">(DT)</span>', NW)])
                + ''.join(tr([(f'<b>{html.escape(l["n"])}</b><br><span style="font-size:12px;color:#666;white-space:nowrap">cours {fr(l["c"])} · <span style="color:{color(l["day"])}">{pct(l["day"])}</span></span>', ''),
-                             (fr(l['val'], 0) + ' DT', NW),
-                             (('+' if l['pv'] >= 0 else '') + fr(l['pv'], 0) + ' DT', f'{NW};color:{color(l["pv"])}')])
+                             (fr(l['val'], 0), NW),
+                             (('+' if l['pv'] >= 0 else '') + fr(l['pv'], 0), f'{NW};color:{color(l["pv"])}')])
                          for l in pf['lines'])
                + '</table><p style="font-size:12px;color:#777;margin:4px 0 0">Montant et +/- value arrondis au dinar.</p>')
     else:
@@ -129,10 +132,10 @@ def letter(name, m, pf):
 <div style="border:1px solid #e5e5e5;border-top:0;padding:18px 20px;border-radius:0 0 10px 10px">
 <p>Bonjour {html.escape(name)},</p>
 <p>Le <b>TUNINDEX</b> a clôturé à <b>{fr(m['idx'], 2)}</b> points (<span style="color:{color(m['idxch'])}"><b>{pct(m['idxch'])}</b></span>).
-{m['up']} valeurs en hausse, {m['down']} en baisse, {fr(m['cap'], 0)} DT échangés.</p>
+{m['up']} valeurs en hausse, {m['down']} en baisse, {fr(m['cap'], 0)}&nbsp;DT échangés.</p>
 <h3 style="margin:18px 0 6px">Votre portefeuille fictif</h3>
-<p style="margin:0 0 8px">Valeur totale <b style="white-space:nowrap">{fr(pf['tot'])} DT</b><br>Titres <span style="white-space:nowrap">{fr(pf['inv'])} DT</span> · liquidités <span style="white-space:nowrap">{fr(pf['cash'])} DT</span><br>
-Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['perf'])}</b> <span style="white-space:nowrap">({'+' if pf['gain'] >= 0 else ''}{fr(pf['gain'], 0)} DT)</span></p>
+<p style="margin:0 0 8px">Valeur totale <b style="white-space:nowrap">{fr(pf['tot'])}&nbsp;DT</b><br>Titres <span style="white-space:nowrap">{fr(pf['inv'])}&nbsp;DT</span> · liquidités <span style="white-space:nowrap">{fr(pf['cash'])}&nbsp;DT</span><br>
+Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['perf'])}</b> <span style="white-space:nowrap">({'+' if pf['gain'] >= 0 else ''}{fr(pf['gain'], 0)}&nbsp;DT)</span></p>
 {pfh}
 <h3 style="margin:18px 0 6px">Plus fortes hausses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['top'])}</table>
 <h3 style="margin:18px 0 6px">Plus fortes baisses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['flop'])}</table>
