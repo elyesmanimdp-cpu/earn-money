@@ -4,6 +4,9 @@ name: Lettre de cloture
 # Ce workflow sert a l'envoi manuel (test = administrateur seulement, tous = tous les abonnes).
 
 on:
+  push:
+    branches: [main]
+    paths: ['data/envoi-test.txt']   # modifier ce fichier = envoi d'essai a l'administrateur
   workflow_dispatch:
     inputs:
       envoi:
@@ -28,7 +31,7 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.envoi }}" = "test" ]; then
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.envoi }}" = "test" ]; then
             python scripts/lettre.py --test
           else
             python scripts/lettre.py
