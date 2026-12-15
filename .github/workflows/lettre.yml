@@ -23,6 +23,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Calculer les signaux du jour
+        run: |
+          python scripts/update.py --build-only
+          npm install --no-save --silent playwright-core@1.49.1
+          node scripts/signaux.js
       - name: Envoyer la lettre
         env:
           MJ_APIKEY_PUBLIC: ${{ secrets.MJ_APIKEY_PUBLIC }}

@@ -1,1 +1,4 @@
 __pycache__/
+signaux.json
+node_modules/
+package-lock.json

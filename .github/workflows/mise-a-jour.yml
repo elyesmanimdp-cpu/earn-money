@@ -76,6 +76,13 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
 
+      # Lecture technique du jour (meme code que la page Analyse) pour les alertes de la lettre
+      - name: Calculer les signaux du jour
+        if: ${{ !cancelled() && steps.save.outputs.nouvelle == '1' }}
+        run: |
+          npm install --no-save --silent playwright-core@1.49.1
+          node scripts/signaux.js
+
       # Une nouvelle seance vient d'etre ajoutee : envoi automatique de la lettre de cloture
       - name: Envoyer la lettre de cloture
         if: ${{ !cancelled() && steps.save.outputs.nouvelle == '1' }}

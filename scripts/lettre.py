@@ -101,15 +101,57 @@ def portfolio(a, raw, i):
     cash = float(a.get('cash') if a.get('cash') is not None else CAPITAL)
     tot = inv + cash
     cap = float(a.get('capital') or CAPITAL)
-    return {'lines': sorted(lines, key=lambda l: -l['val']), 'inv': inv, 'cash': cash, 'tot': tot,
+    return {'lines': sorted(lines, key=lambda l: -l['val']), 'inv': inv, 'cash': cash, 'tot': tot, 'tx': a.get('tx', []) or [],
             'perf': tot / cap - 1 if cap else 0, 'gain': tot - cap}
+
+
+def signaux(date):
+    """Lecture technique du jour calculée par scripts/signaux.js (même code que la page Analyse)."""
+    f = os.path.join(ROOT, 'signaux.json')
+    try:
+        s = json.load(open(f, encoding='utf-8'))
+        return s['rows'] if s.get('date') == date else {}
+    except Exception:
+        return {}
+
+
+RAS = 0.10  # retenue à la source sur les dividendes
+
+
+def alertes(pf, sig, raw, date):
+    """Bloc « Vos alertes du jour » : dividende détaché, titres à vendre, opportunités d'achat."""
+    held = {l['n'] for l in pf['lines']}
+    li = lambda icone, txt, sous='': (f'<tr><td style="padding:7px 8px;border-bottom:1px solid #eee;width:26px;vertical-align:top;font-size:16px">{icone}</td>'
+                                       f'<td style="padding:7px 8px;border-bottom:1px solid #eee;font-size:14px">{txt}'
+                                       + (f'<br><span style="font-size:12px;color:#666">{html.escape(sous)}</span>' if sous else '') + '</td></tr>')
+    rows = []
+    for n, evs in (raw.get('divh') or {}).items():
+        for e in evs:
+            if e.get('d') != date or e.get('m') is None:
+                continue
+            q = sum((t.get('q') or 0) * (1 if t.get('s') == 'A' else -1) for t in pf['tx'] if t.get('n') == n and (t.get('d') or '') < date)
+            if q > 0:
+                b = q * e['m']
+                rows.append(li('💰', f'<b>{html.escape(n)}</b> : dividende de {fr(e["m"])}&nbsp;DT par action détaché aujourd\'hui sur vos {fr(q, 0)} titres, '
+                                   f'soit <b style="color:#0a7a3e">{fr(b * (1 - RAS))}&nbsp;DT net</b> (retenue à la source 10&nbsp;%), crédités sur vos liquidités à votre prochaine connexion.'))
+    vente = sorted((n for n in held if (sig.get(n) or {}).get('concl') == 'Vente'), key=lambda n: sig[n]['score'])
+    for n in vente:
+        rows.append(li('<span style="color:#c0392b">▼</span>', f'<b>{html.escape(n)}</b> : la lecture technique conseille de <b>vendre</b> ce titre de votre portefeuille (score {sig[n]["score"]}) à {fr(sig[n]["c"])}&nbsp;DT.', sig[n].get('dn')))
+    achat = sorted((n for n, x in sig.items() if n not in held and x.get('concl') in ('Achat', 'Achat prudent')), key=lambda n: -sig[n]['score'])[:5]
+    for n in achat:
+        rows.append(li('<span style="color:#0a7a3e">▲</span>', f'<b>{html.escape(n)}</b> : opportunité d\'achat (<b>{sig[n]["concl"]}</b>, score +{sig[n]["score"]}) à {fr(sig[n]["c"])}&nbsp;DT.', sig[n].get('up')))
+    if not sig and not rows:
+        return ''
+    corps = (f'<table style="width:100%;border-collapse:collapse">{"".join(rows)}</table>' if rows
+             else '<p style="color:#555;margin:0">Aucune alerte aujourd\'hui : rien à vendre dans votre portefeuille et pas de nouvelle opportunité d\'achat.</p>')
+    return f'<h3 style="margin:18px 0 6px">🔔 Vos alertes du jour</h3>{corps}<p style="font-size:12px;color:#777;margin:4px 0 0">D\'après la lecture technique de la page Analyse. Simulateur pédagogique, pas un conseil en investissement.</p>'
 
 
 def tr(cells):
     return '<tr>' + ''.join(f'<td style="padding:6px 8px;border-bottom:1px solid #eee;{s}">{v}</td>' for v, s in cells) + '</tr>'
 
 
-def letter(name, m, pf):
+def letter(name, m, pf, al=''):
     d = dt.date.fromisoformat(m['date'])
     jours = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
     mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
@@ -137,6 +179,7 @@ def letter(name, m, pf):
 <p style="margin:0 0 8px">Valeur totale <b style="white-space:nowrap">{fr(pf['tot'])}&nbsp;DT</b><br>Titres <span style="white-space:nowrap">{fr(pf['inv'])}&nbsp;DT</span> · liquidités <span style="white-space:nowrap">{fr(pf['cash'])}&nbsp;DT</span><br>
 Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['perf'])}</b> <span style="white-space:nowrap">({'+' if pf['gain'] >= 0 else ''}{fr(pf['gain'], 0)}&nbsp;DT)</span></p>
 {pfh}
+{al}
 <h3 style="margin:18px 0 6px">Plus fortes hausses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['top'])}</table>
 <h3 style="margin:18px 0 6px">Plus fortes baisses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['flop'])}</table>
 <p style="margin-top:20px"><a href="{SITE}" style="background:#0f4c3a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Ouvrir Earn Money</a></p>
@@ -176,6 +219,8 @@ def main():
     if not test and age > 4:
         raise SystemExit(f"Dernière séance enregistrée : {m['date']} ({age} jours). Cours pas à jour : lettre non envoyée.")
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat()
+    sig = signaux(m['date'])
+    print('Signaux techniques :', len(sig), 'valeurs' if sig else '(absents : lettre sans alertes techniques)')
     msgs = []
     for r in accs:
         em, a = (r.get('email') or '').lower(), r.get('data') or {}
@@ -194,7 +239,7 @@ def main():
         name = (a.get('prenom') or a.get('name') or 'cher client').strip()
         msgs.append({'From': sender, 'To': [{'Email': em, 'Name': name}],
                      'Subject': f"Earn Money · Lettre de clôture du {dt.date.fromisoformat(m['date']).strftime('%d/%m/%Y')}" + (' (test)' if test else ''),
-                     'HTMLPart': letter(name, m, portfolio(a, raw, m['i']))})
+                     'HTMLPart': (lambda pf: letter(name, m, pf, alertes(pf, sig, raw, m['date'])))(portfolio(a, raw, m['i']))})
     if seul:
         msgs = msgs[:1]
     print(len(msgs), 'lettre(s) à envoyer, séance du', m['date'])
