@@ -130,10 +130,22 @@ def add_day(raw, day, q):
 
 
 def build(raw):
+    """index.html (code de l'application) + data.js (cours, mis en cache séparément par le navigateur)."""
+    import hashlib
+
+    def compact(a):  # 59.0 -> 59 : fichier plus léger et plus rapide à lire
+        return [int(v) if isinstance(v, float) and v.is_integer() else v for v in a]
+    stocks = {n: {k: compact(a) for k, a in s.items()} for n, s in raw['stocks'].items()}
+    data = 'const DATA=' + json.dumps({'dates': raw['dates'], 'stocks': stocks, 'fund': raw.get('fund', {}), 'div': raw.get('div', {}),
+                                       'divh': raw.get('divh', {})}, separators=(',', ':'), ensure_ascii=False) + ';'
+    open(os.path.join(ROOT, 'data.js'), 'w', encoding='utf-8').write(data)
+    v = hashlib.sha1(data.encode('utf-8')).hexdigest()[:10]
     t = open(TPL, encoding='utf-8').read()
-    page = t.replace('/*DATA*/', 'const DATA=' + json.dumps({'dates': raw['dates'], 'stocks': raw['stocks'], 'fund': raw.get('fund', {}), 'div': raw.get('div', {}), 'divh': raw.get('divh', {})}, separators=(',', ':'), ensure_ascii=False) + ';')
+    k = t.index('/*DATA*/')
+    s = t.rfind('<script', 0, k)
+    page = t[:s] + f'<script src="data.js?v={v}"></script>\n' + t[s:k] + t[k + len('/*DATA*/'):]
     open(OUT, 'w', encoding='utf-8').write(page)
-    print('index.html reconstruit :', len(page), 'caractères, dernière séance', raw['dates'][-1])
+    print('index.html reconstruit :', len(page), 'caractères ; data.js :', len(data), 'caractères, dernière séance', raw['dates'][-1])
 
 
 def main():
