@@ -367,6 +367,34 @@ function cycHTML(n){const y=cycles(n);if(!y)return '<h3>Cycles de hausse et de b
   ${row('Plus forte hausse sur une série · plus forte baisse sur une série',`<span class="up">${pct(y.maxAug)}</span> · <span class="down">${pct(y.maxBai)}</span>`)}
   ${row('Part des séances en baisse',pct(y.pBaisse,false))}</div>
   <div class="muted" style="font-size:12px;margin-top:6px">Calculé sur ${F0.format(y.seances)} séances, selon la méthode du fichier STAT BOURSE (ratio /MIN mesuré depuis la clôture de la veille du début de la série). Lecture pédagogique, pas un conseil.</div>`}
+/* Volume total du marché par séance (titres échangés, toutes valeurs cotées) : base de la part de volume (%VOL du fichier STAT BOURSE) */
+let _MKTV=null;function mktVol(i){if(!_MKTV){_MKTV=D.map((_,k)=>TRADABLE.reduce((s,n)=>s+((DATA.stocks[n].v[k])||0),0))}return _MKTV[i]||0}
+/* séance i d'une valeur : volume, part de marché, écarts plus haut / plus bas / clôture vs clôture de la veille */
+function seance(n,i){const S=DATA.stocks[n];if(!S||S.c[i]==null)return null;let j=i-1;while(j>=0&&S.c[j]==null)j--;if(j<0)return null;const pc=S.c[j],v=S.v[i]||0,h=S.h&&S.h[i]!=null?S.h[i]:S.c[i],l=S.l&&S.l[i]!=null?S.l[i]:S.c[i];
+  const M=mktVol(i);return{i,v,pv:M?v/M:0,hi:(h-pc)/pc,lo:(l-pc)/pc,cl:(S.c[i]-pc)/pc,h,l,c:S.c[i],pc}}
+/* moyennes sur les 20 séances précédentes (volume, part de volume, amplitude, écart type des variations sur 60) */
+function seanceRef(n,i){const a=[];for(let k=i-1;k>=0&&a.length<20;k--){const s=seance(n,k);if(s)a.push(s)}if(a.length<10)return null;const m=f=>a.reduce((s,x)=>s+f(x),0)/a.length;
+  const ch=[];for(let k=i-1;k>=0&&ch.length<60;k--){const s=seance(n,k);if(s&&s.v>0)ch.push(s.cl)}const mu=ch.reduce((s,x)=>s+x,0)/(ch.length||1);const sd=Math.sqrt(ch.reduce((s,x)=>s+(x-mu)**2,0)/(ch.length||1));
+  return{v:m(x=>x.v),pv:m(x=>x.pv),amp:m(x=>x.hi-x.lo),sd,zero:a.filter(x=>!x.v).length}}
+/* alertes de la séance i : pics de volume, mouvements anormaux, rejets en séance, reprise des échanges */
+function alertes(n,i){const s=seance(n,i),r=seanceRef(n,i);if(!s||!r||!s.v)return[];const out=[];const P=x=>pct(x);
+  if(r.pv>0&&s.pv>=3*r.pv&&s.v>=2*r.v)out.push({dir:s.cl>0?1:s.cl<0?-1:0,txt:`Pic de volume : ${F0.format(s.v)} titres, soit ${pct(s.pv,false)} du volume du marché (${F1.format(s.pv/r.pv)} fois sa part habituelle)${s.cl>0?', sur une hausse':s.cl<0?', sur une baisse':''}.`});
+  const seuil=Math.max(.03,2.5*r.sd);if(Math.abs(s.cl)>=seuil)out.push({dir:0,txt:`Variation anormale de ${P(s.cl)} (habituellement ± ${pct(r.sd,false)} par séance).`});
+  if(r.amp>0&&s.hi-s.lo>=2.5*r.amp&&s.hi-s.lo>=.03)out.push({dir:0,txt:`Séance très agitée : écart de ${pct(s.hi-s.lo,false)} entre le plus haut et le plus bas (${F1.format((s.hi-s.lo)/r.amp)} fois l'habitude).`});
+  const rg=s.h-s.l;if(rg>0&&s.hi>=.02&&(s.h-s.c)/rg>=.66)out.push({dir:-1,txt:`Rejet en séance : monté jusqu'à ${P(s.hi)} puis clôture à ${P(s.cl)}. Les vendeurs sont intervenus en haut.`});
+  if(rg>0&&s.lo<=-.02&&(s.c-s.l)/rg>=.66)out.push({dir:1,txt:`Rebond en séance : descendu jusqu'à ${P(s.lo)} puis clôture à ${P(s.cl)}. Les acheteurs sont intervenus en bas.`});
+  if(r.zero>=5)out.push({dir:0,txt:`Reprise des échanges après ${r.zero} séances sans transaction sur les 20 dernières.`});
+  return out}
+function volAmpHTML(n){const s=seance(n,LAST),r=seanceRef(n,LAST);if(!s)return'<h3>Volume et amplitude de la séance</h3><div class="muted" style="font-size:13px">Pas de cotation à la dernière séance.</div>';
+  const row=(a,b)=>`<div>${a}</div><div>${b}</div>`,col=x=>`<span class="${x>0?'up':x<0?'down':''}">${pct(x)}</span>`;
+  return`<h3>Volume et amplitude de la séance du ${dfr(D[LAST])}</h3><div class="ind num">
+  ${row('Volume échangé',`${F0.format(s.v)} titres${r?` · moyenne 20 séances ${F0.format(r.v)}`:''}`)}
+  ${row('Part du volume du marché (%VOL)',`${pct(s.pv,false)}${r?` · habituellement ${pct(r.pv,false)}`:''}`)}
+  ${row('Plus haut vs clôture de la veille',col(s.hi))}${row('Plus bas vs clôture de la veille',col(s.lo))}${row('Clôture vs clôture de la veille',col(s.cl))}
+  ${row('Amplitude de la séance (plus haut − plus bas)',`${pct(s.hi-s.lo,false)}${r?` · habituellement ${pct(r.amp,false)}`:''}`)}</div>
+  <div class="muted" style="font-size:12px;margin-top:6px">%VOL = titres échangés sur la valeur ÷ titres échangés sur tout le marché ce jour-là (méthode du fichier STAT BOURSE).</div>`}
+function alertesHTML(n){const L=[];for(let i=LAST;i>=Math.max(1,LAST-19);i--){alertes(n,i).forEach(a=>L.push([i,a]))}
+  return`<h3>Alertes et anomalies (20 dernières séances)</h3>${L.length?`<div style="font-size:13px;line-height:1.55">${L.map(([i,a])=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><span class="muted">${dfr(D[i])}</span> · <span class="${a.dir>0?'up':a.dir<0?'down':''}">${a.dir>0?'▲':a.dir<0?'▼':'●'}</span> ${a.txt}</div>`).join('')}</div>`:'<div class="muted" style="font-size:13px">Aucun pic ni mouvement anormal sur les 20 dernières séances.</div>'}`}
 function fundOf(n,c){const f=fundAll()[n];if(!f)return null;const bpa=+f.bpa,dpa=+f.dpa;return{...f,per:bpa>0?c/bpa:null,rdt:dpa>0?dpa/c:null}}
 function levels(name,i){
   const s=S(name),c=s.c[i],H=k=>s.h[k]??s.c[k],L=k=>s.l[k]??s.c[k];
@@ -443,6 +471,8 @@ function reading(x){
   // 6. Bollinger, ADX, cycle
   if(x.bu!=null){if(x.c>=x.bu)add('down','Cours sur ou au-dessus de la bande de Bollinger supérieure : mouvement étiré à la hausse.');else if(x.c<=x.bl)add('up','Cours sur ou sous la bande de Bollinger inférieure : mouvement étiré à la baisse.')}
   if(x.adx!=null){if(x.adx>=25)add('muted',`ADX à ${F1.format(x.adx)} : tendance marquée (${x.pdi>x.mdi?'acheteurs':'vendeurs'} dominants).`);else add('muted',`ADX à ${F1.format(x.adx)} : pas de tendance nette, les signaux de tendance sont moins fiables.`)}
+  // Alertes du jour (pic de part de volume, rejet ou rebond en séance, mouvement anormal)
+  {const scored=pts.some(q=>/volume fort/.test(q[1]));alertes(x.name,i).forEach(a=>{const d=/Pic de volume/.test(a.txt)&&scored?0:a.dir;add(a.dir>0?'up':a.dir<0?'down':'muted','Alerte : '+a.txt,d)})}
   // Cycles de hausse / baisse (méthode STAT BOURSE) comparés aux records de la valeur
   {const y=cycles(x.name,i);const k=y&&y.cur;
    if(k&&k.n){const H=k.t==='h',R=H?y.U:y.B,rec=H?y.maxAug:y.maxBai,txt=`${H?'Hausse':'Baisse'} depuis ${k.n} séance${k.n>1?'s':''} (record ${R.max}, moyenne ${F1.format(R.moy)}), ${pct(k.rMin)} depuis le début de la série (record ${pct(rec)})`;
@@ -877,6 +907,8 @@ function pageAction(name){
         <div>OBV (variation 20 j)</div><div class="${cls(x.obv!=null&&x.obv20!=null?x.obv-x.obv20:0)}">${x.obv!=null&&x.obv20!=null?(x.obv-x.obv20>0?'+':'')+F0.format(x.obv-x.obv20):'–'}</div>
         <div>ATR 14</div><div>${x.atr?px(x.atr)+' ('+pct(x.atr/x.c,false)+')':'–'}</div>
       </div></div>
+      <div class="card" id="volCard">${volAmpHTML(name)}</div>
+      <div class="card" id="alertCard">${alertesHTML(name)}</div>
       <div class="card" id="cycCard">${cycHTML(name)}</div>
       <div class="card" id="fundCard"><h3>Fondamentaux (PER et dividende)</h3>${(()=>{const f=r.fd;return f?`<div class="ind num"><div>Bénéfice par action (BPA)</div><div>${px(+f.bpa)} DT</div><div>PER</div><div>${f.per==null?'–':F1.format(f.per)}</div><div>Dividende par action</div><div>${f.dpa?px(+f.dpa)+' DT':'–'}</div><div>Rendement du dividende</div><div>${f.rdt==null?'–':pct(f.rdt,false)}</div>${(()=>{const v=divOf(name);return `<div>Prochain dividende</div><div>${v&&v.m!=null?px(+v.m)+' DT':'–'}</div><div>Date de détachement prévue</div><div>${v&&v.d?dfr(v.d):'non annoncée'}</div>`})()}</div><div class="muted" style="font-size:12px;margin-top:6px">Exercice ${esc(f.annee||'–')} · ${f.source==='ilboursa'?'source : ilboursa (mise à jour automatique)':'saisi par l\'administrateur'}</div>`:'<div class="muted" style="font-size:13px">Pas encore renseignés pour cette valeur.</div>'})()}
         ${isAdmin()&&tradable?`<details style="margin-top:10px" ${r.fd?'':'open'}><summary style="cursor:pointer;font-size:13px;color:var(--brand);font-weight:600">${r.fd?'Modifier les fondamentaux (admin)':'Saisir les fondamentaux (admin)'}</summary>
