@@ -215,6 +215,20 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   nav.tabs{grid-row:2;grid-column:1/-1;flex-wrap:wrap!important;overflow:visible!important;row-gap:2px;margin:0 -8px}
   nav.tabs a{padding:6px 10px;font-size:14px}
 }
+
+/* champs de date lisibles en mode sombre ; résultats de Mon labo en fiches sur téléphone */
+:root{color-scheme:light}
+@media (prefers-color-scheme: dark){:root{color-scheme:dark}}
+input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
+@media (max-width:700px){
+  .lbres thead{display:none}
+  .lbres,.lbres tbody{display:block;width:100%}
+  .lbres tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .lbres td{border:0!important;padding:0!important;text-align:left!important;min-width:0!important;font-size:13.5px}
+  .lbres td:first-child{grid-column:1/-1;font-size:13px;margin-bottom:4px;color:var(--ink)}
+  .lbres td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  .lbres td[colspan]{grid-column:1/-1}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1311,6 +1325,11 @@ async function fixEmail(old){const nv=(prompt("Nouvelle adresse e-mail du client
   if(!nv||nv===old)return;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nv)){toast('Adresse invalide.');return}
   const{error}=await sb.from('accounts').update({email:nv}).eq('email',old);if(error){console.warn(error);toast('Modification impossible : '+(error.message||''));return}
   const u=users();if(u[old]){u[nv]=u[old];delete u[old];memUsers=u}toast(`Fiche renommée : ${nv}.`);await pullAccounts();location.hash='#client/'+encodeURIComponent(nv)}
+function setCapital(em){const u=users(),a=u[em],inp=$('capNew');if(!a||!inp)return;const v=Math.round(+inp.value*1000)/1000;
+  if(!(v>=1000)){toast('Indique un capital d’au moins 1 000 DT.');return}const old=a.capital||CAPITAL_INITIAL,diff=v-old;if(!diff)return;
+  if(a.cash+diff<0){toast(`Impossible : il manquerait ${dt(-(a.cash+diff))} de liquidités. Le client doit d’abord vendre des titres.`);return}
+  a.capital=v;a.cash=+(a.cash+diff).toFixed(3);(a.capHist=a.capHist||[]).push({t:Date.now(),de:old,a:v});saveUsers(u);
+  toast(`Capital de ${fullName(a)} : ${F0.format(old)} → ${F0.format(v)} DT (liquidités ${diff>0?'+':''}${dt(diff)}).`);pageClient(em)}
 function pageClient(em){
   const a=users()[em];if(!a){location.hash='#admin';return}ensureExpiry(a);const t=totals(a),us=usage(a);
   V().innerHTML=`<div class="toolbar"><a href="#admin" class="btn small" style="text-decoration:none">← Retour à la liste</a>${ONLINE&&a.role!=='admin'?' <button class="btn small" id="emFix">Corriger l\'e-mail</button>':''}</div>
@@ -1318,6 +1337,9 @@ function pageClient(em){
   <div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
     <div><b>Statut :</b> ${onlinePill(a)} &nbsp; <b>Accès :</b> ${accBadge(a)} <span class="muted" style="font-size:13px">${a.expires?`jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`:''}${a.blocked?' · bloqué manuellement':''}</span></div>
     <div>${accButtons(em,a)}</div></div>
+  ${a.role==='admin'?'':`<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Capital de départ :</b> <span class="num">${dt(a.capital||CAPITAL_INITIAL)}</span>
+    <input type="number" id="capNew" min="1000" step="1000" placeholder="Nouveau capital (DT)" style="width:190px;padding:6px 8px"> <button class="btn small primary" id="capSet">Modifier le capital</button>
+    <span class="muted" style="font-size:12px;flex-basis:100%">La différence est ajoutée ou retirée des liquidités du client ; sa performance est recalculée sur le nouveau capital.${(a.capHist||[]).length?' Dernières modifications : '+a.capHist.slice(-3).map(h=>`${new Date(h.t).toLocaleDateString('fr-FR')} : ${F0.format(h.de)} → ${F0.format(h.a)} DT`).join(' · '):''}</span></div>`}
   <div class="grid g4">
     <div class="card kpi"><div class="l">Portefeuille</div><div class="v num">${dt(t.tot)}</div><div class="d num ${cls(t.gain)}">${t.gain>=0?'+':''}${dt(t.gain)} (${pct(t.perf)})</div></div>
     <div class="card kpi"><div class="l">Connexions</div><div class="v num">${us.n}</div><div class="d muted">${us.n7} ces 7 derniers jours</div></div>
@@ -1334,7 +1356,7 @@ function pageClient(em){
   <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Positions</h3><div>Valeur du portefeuille titres : <b class="num">${dt(t.inv)}</b> <span class="muted" style="font-size:13px">· liquidités ${dt(t.cash)} · total ${dt(t.tot)}</span></div></div>${t.ps.length?`<div class="tw" style="margin-top:8px"><table><thead><tr><th>Valeur</th><th>Quantité</th><th>PRU</th><th>Cours</th><th>Montant</th><th>% PF</th><th>+/- value</th></tr></thead><tbody>${t.ps.map(x=>`<tr><td>${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.pru)}</td><td class="num">${px(x.c)}</td><td class="num">${dt(x.val)}</td><td class="num">${pct(x.val/t.tot,false)}</td><td class="num ${cls(x.pv)}">${x.pv>=0?'+':''}${F3.format(x.pv)} (${pct(x.pvp)})</td></tr>`).join('')}</tbody><tfoot><tr style="font-weight:700"><td>Total titres</td><td></td><td></td><td></td><td class="num">${dt(t.inv)}</td><td class="num">${pct(t.inv/t.tot,false)}</td><td></td></tr></tfoot></table></div>`:'<div class="empty">Aucune position.</div>'}</div>
   <div class="card" style="margin-top:14px"><h3>Diagnostic du portefeuille</h3>${diagHTML(a)}</div>
   <div class="card" style="margin-top:14px"><h3>Historique des opérations</h3>${a.tx.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Sens</th><th>Valeur</th><th>Quantité</th><th>Cours</th><th>Montant</th></tr></thead><tbody>${[...a.tx].reverse().map(x=>`<tr><td>${dfr(x.d)}</td><td style="text-align:right"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span></td><td style="text-align:right">${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.p)}</td><td class="num">${F3.format(x.s==='A'?-(x.q*x.p+x.f):x.q*x.p-x.f)}</td></tr>${x.memo?`<tr class="fee"><td></td><td colspan="5" style="text-align:left" class="muted">📝 ${esc(x.memo)}</td></tr>`:''}`).join('')}${(a.divs||[]).slice().reverse().map(v=>`<tr><td>${dfr(v.d)}</td><td style="text-align:right"><span class="pill">💰 Dividende</span></td><td style="text-align:right">${esc(v.n)}</td><td class="num">${F0.format(v.q)}</td><td class="num">${F3.format(v.m)}</td><td class="num up">${F3.format(v.net)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucune opération.</div>'}</div>`;
-  bindAccButtons(()=>pageClient(em));if($('emFix'))$('emFix').onclick=()=>fixEmail(em);
+  bindAccButtons(()=>pageClient(em));if($('emFix'))$('emFix').onclick=()=>fixEmail(em);if($('capSet'))$('capSet').onclick=()=>setCapital(em);
 }
 
 
@@ -1651,8 +1673,8 @@ function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRES
   $('lbChart').onclick=()=>{labShow=!labShow;pageLabo()};
   const S=DATA.stocks[labName];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
   if(labPer>0){let n=0;A=b;while(A>0&&n<labPer-1){A--;if(S.c[A]!=null)n++}}else if(labPer===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}
-  const run=()=>{const rows=a.labo.map(r=>{const o=labRun(labName,A,b,r),kd=LAB_DATA[r.d][1];return`<tr><td style="text-align:left">${esc(labLabel(r))}</td><td class="num"><b>${labFmt(kd,o.res,r.o)}</b></td><td class="num">${F0.format(o.N)}</td><td class="num">${o.ref!=null?px(o.ref)+' DT':'–'}</td><td class="num ${o.ecart>0?'up':o.ecart<0?'down':''}">${o.ecart!=null?pct(o.ecart):'–'}</td></tr>`}).join('');
-    $('lbOut').innerHTML=`<h3>3. Résultats · ${esc(labName)} · du ${dfr(D[A])} au ${dfr(D[b])}</h3><div class="tblwrap" style="overflow-x:auto"><table><thead><tr><th style="text-align:left">Formule</th><th class="num">Résultat</th><th class="num">Séances</th><th class="num">Référence</th><th class="num">Écart</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="muted">Ajoute une formule.</td></tr>'}</tbody></table></div>
+  const run=()=>{const rows=a.labo.map(r=>{const o=labRun(labName,A,b,r),kd=LAB_DATA[r.d][1];return`<tr><td style="text-align:left">${esc(labLabel(r))}</td><td class="num" data-l="Résultat"><b>${labFmt(kd,o.res,r.o)}</b></td><td class="num" data-l="Séances">${F0.format(o.N)}</td><td class="num" data-l="Référence">${o.ref!=null?px(o.ref)+' DT':'–'}</td><td class="num ${o.ecart>0?'up':o.ecart<0?'down':''}" data-l="Écart">${o.ecart!=null?pct(o.ecart):'–'}</td></tr>`}).join('');
+    $('lbOut').innerHTML=`<h3>3. Résultats · ${esc(labName)} · du ${dfr(D[A])} au ${dfr(D[b])}</h3><div class="tblwrap" style="overflow-x:auto"><table class="lbres"><thead><tr><th style="text-align:left">Formule</th><th class="num">Résultat</th><th class="num">Séances</th><th class="num">Référence</th><th class="num">Écart</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="muted">Ajoute une formule.</td></tr>'}</tbody></table></div>
     <div class="muted" style="font-size:12px;margin-top:6px">Écart = (référence − résultat) ÷ résultat. Calculs pédagogiques sur les cours de clôture enregistrés, sans valeur de conseil.</div>
     ${(()=>{const L=a.labo.map((r,k)=>[k,labRead(labName,A,b,r,labRun(labName,A,b,r))]);if(!L.length)return'';const sc=L.reduce((s,[,x])=>s+x[2],0),nb=L.filter(([,x])=>x[2]).length;
       const g=sc>=2?['up','plutôt haussière']:sc<=-2?['down','plutôt baissière']:sc>0?['up','légèrement positive']:sc<0?['down','légèrement négative']:['muted','neutre'];
