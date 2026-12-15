@@ -205,6 +205,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
       <a href="#accueil" data-p="accueil">Accueil</a>
       <a href="#marche" data-p="marche">Marché</a>
       <a href="#action" data-p="action">Analyse</a>
+      <a href="#labo" data-p="labo">Mon labo</a>
       <a href="#apprendre" data-p="apprendre">Apprendre</a>
       <a href="#portefeuille" data-p="portefeuille">Portefeuille</a>
       <a href="#direct" data-p="direct" id="navDirect" style="display:none">Bourse en direct</a>
@@ -1420,6 +1421,76 @@ function glossify(root){if(!root)return;const seen=new Set();const walker=docume
   document.addEventListener('focusin',e=>{const t=e.target.closest('.term');if(t)show(t)});window.addEventListener('scroll',hide,{passive:true});})();
 
 let demoStock='BIAT',demoTimer=null;
+/* =========================================================
+   Mon labo : calculs personnalisés (donnée → filtre → opération → comparaison)
+   ========================================================= */
+const LAB_DATA={c:['Cours de clôture','px'],var:['Variation du jour','pct'],v:['Volume (titres)','int'],h:['Plus haut du jour','px'],l:['Plus bas du jour','px'],amp:['Amplitude du jour (haut − bas)','pct'],pv:['Part du volume du marché (%VOL)','pct']};
+const LAB_FILT={all:'Toutes les séances',pos:'Seulement les valeurs positives',neg:'Seulement les valeurs négatives',ech:'Seulement les jours avec échange'};
+const LAB_OP={sum:'Somme',mean:'Moyenne',max:'Maximum',min:'Minimum',count:'Nombre de séances',sd:'Écart type',med:'Médiane',first:'Première valeur',last:'Dernière valeur'};
+const LAB_CMP={none:'Aucune comparaison',last:'Dernier cours de la période',veille:'Cours de la veille (avant-dernière séance)',first:'Premier cours de la période'};
+const LAB_PRESETS=[
+ ['Variation sur la période',{d:'c',f:'all',o:'first',k:'last'}],
+ ['Somme des variations positives',{d:'var',f:'pos',o:'sum',k:'none'}],
+ ['Moyenne des variations positives',{d:'var',f:'pos',o:'mean',k:'none'}],
+ ['Moyenne des variations négatives',{d:'var',f:'neg',o:'mean',k:'none'}],
+ ['Nombre de séances en hausse',{d:'var',f:'pos',o:'count',k:'none'}],
+ ['Nombre de séances en baisse',{d:'var',f:'neg',o:'count',k:'none'}],
+ ['Cours de la veille vs plus haut de la période',{d:'h',f:'all',o:'max',k:'veille'}],
+ ['Cours de la veille vs plus bas de la période',{d:'l',f:'all',o:'min',k:'veille'}],
+ ['Dernier cours vs moyenne de la période',{d:'c',f:'all',o:'mean',k:'last'}],
+ ['Volatilité (écart type des variations)',{d:'var',f:'all',o:'sd',k:'none'}],
+ ['Volume moyen les jours d’échange',{d:'v',f:'ech',o:'mean',k:'none'}],
+ ['Part moyenne du volume du marché',{d:'pv',f:'all',o:'mean',k:'none'}],
+ ['Amplitude moyenne d’une séance',{d:'amp',f:'all',o:'mean',k:'none'}]];
+function labSeries(n,d){const S=DATA.stocks[n],out=new Array(D.length).fill(null);let pi=-1;
+  for(let i=0;i<D.length;i++){const c=S.c[i];if(c==null)continue;const pc=pi>=0?S.c[pi]:null,h=S.h&&S.h[i]!=null?S.h[i]:c,l=S.l&&S.l[i]!=null?S.l[i]:c;
+    out[i]=d==='c'?c:d==='h'?h:d==='l'?l:d==='v'?(S.v[i]||0):d==='var'?(pc?c/pc-1:null):d==='amp'?(pc?(h-l)/pc:null):d==='pv'?(mktVol(i)?(S.v[i]||0)/mktVol(i):0):null;pi=i}return out}
+function labFmt(kind,x,op){if(x==null||!isFinite(x))return'–';if(op==='count')return F0.format(x);return kind==='pct'?pct(x,op!=='sd'&&op!=='count'):kind==='int'?F0.format(x):px(x)+' DT'}
+function labRun(n,a,b,r){const S=DATA.stocks[n],ser=labSeries(n,r.d),vals=[];
+  for(let i=a;i<=b;i++){const x=ser[i];if(x==null)continue;if(r.f==='pos'&&!(x>0))continue;if(r.f==='neg'&&!(x<0))continue;if(r.f==='ech'&&!(S.v[i]>0))continue;vals.push(x)}
+  const N=vals.length;let res=null;if(N||r.o==='count'){const s=vals.reduce((p,x)=>p+x,0),m=N?s/N:null;
+    res=r.o==='sum'?s:r.o==='mean'?m:r.o==='max'?Math.max(...vals):r.o==='min'?Math.min(...vals):r.o==='count'?N:r.o==='first'?vals[0]:r.o==='last'?vals[N-1]:r.o==='sd'?Math.sqrt(vals.reduce((p,x)=>p+(x-m)**2,0)/N):r.o==='med'?[...vals].sort((x,y)=>x-y)[Math.floor(N/2)]:null}
+  let ref=null;if(r.k!=='none'){const idx=[];for(let i=a;i<=b;i++)if(S.c[i]!=null)idx.push(i);if(idx.length){const j=r.k==='last'?idx[idx.length-1]:r.k==='first'?idx[0]:idx[Math.max(0,idx.length-2)];ref=S.c[j]}}
+  return{res,N,ref,ecart:ref!=null&&res?(ref-res)/res:null}}
+function labLabel(r){return `${LAB_OP[r.o]} · ${LAB_DATA[r.d][0]}${r.f!=='all'?' · '+LAB_FILT[r.f].toLowerCase():''}${r.k!=='none'?' → comparé au '+LAB_CMP[r.k].toLowerCase():''}`}
+let labName=null,labPer=63,labShow=false;
+function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
+  if(!labName||!DATA.stocks[labName])labName=TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0];
+  const sel=(id,obj,v)=>`<select data-k="${id}" style="flex:1 1 150px;min-width:0;width:auto;padding:6px 8px">${Object.entries(obj).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${esc(Array.isArray(l)?l[0]:l)}</option>`).join('')}</select>`;
+  const pers=[[21,'1 mois'],[63,'3 mois'],[126,'6 mois'],[252,'1 an'],[-1,'Depuis le 1er janvier'],[0,'Tout l’historique']];
+  V().innerHTML=`<h2>Mon labo</h2><p class="muted" style="margin-top:-6px">Construis tes propres calculs : choisis une action et une période, assemble des formules (donnée, filtre, opération, comparaison), puis lance le calcul et affiche le graphique.</p>
+  <div class="card"><h3>1. Action et période</h3><div class="toolbar" style="gap:10px;flex-wrap:wrap">
+    <select id="lbName" style="max-width:300px">${[...TRADABLE,...INDICES].map(n=>`<option ${n===labName?'selected':''}>${esc(n)}</option>`).join('')}</select>
+    <div class="seg" id="lbPer">${pers.map(([k,l])=>`<button data-k="${k}" class="${k===labPer?'on':''}">${l}</button>`).join('')}</div></div></div>
+  <div class="card" style="margin-top:14px"><h3>2. Mes formules</h3>
+    <div id="lbRows">${a.labo.map((r,k)=>`<div data-row="${k}" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><b style="min-width:22px">${k+1}.</b>${sel('o',LAB_OP,r.o)}${sel('d',LAB_DATA,r.d)}${sel('f',LAB_FILT,r.f)}${sel('k',LAB_CMP,r.k)}<button class="btn small" data-del="${k}" title="Supprimer">✕</button></div>`).join('')||'<div class="muted">Aucune formule. Ajoutes-en une ci-dessous.</div>'}</div>
+    <div class="toolbar" style="gap:8px;margin-top:10px;flex-wrap:wrap"><select id="lbPreset" style="width:auto;padding:6px 8px"><option value="">+ Ajouter une formule préparée…</option>${LAB_PRESETS.map(([l],i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select>
+      <button class="btn small" id="lbAdd">+ Formule vide</button><button class="btn primary" id="lbRun">Calculer</button><button class="btn" id="lbChart">${labShow?'Masquer':'Afficher'} le graphique</button></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Exemple : « Moyenne · Variation du jour · seulement les valeurs positives » donne la hausse moyenne d’une séance haussière. « Maximum · Plus haut du jour → comparé au cours de la veille » donne l’écart entre la veille et le plus haut de la période.</div></div>
+  <div class="card" style="margin-top:14px" id="lbOut"></div>
+  <div class="card" style="margin-top:14px;${labShow?'':'display:none'}" id="lbChartBox"><h3>Graphique</h3><div id="lbCv"></div></div>`;
+  const save=()=>saveAcct(a);
+  $('lbName').onchange=e=>{labName=e.target.value;pageLabo()};
+  $('lbPer').querySelectorAll('button').forEach(b=>b.onclick=()=>{labPer=+b.dataset.k;pageLabo()});
+  $('lbRows').querySelectorAll('select').forEach(s=>s.onchange=()=>{const k=+s.closest('[data-row]').dataset.row;a.labo[k][s.dataset.k]=s.value;save();run()});
+  $('lbRows').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{a.labo.splice(+b.dataset.del,1);save();pageLabo()});
+  $('lbPreset').onchange=e=>{if(e.target.value==='')return;a.labo.push({...LAB_PRESETS[+e.target.value][1]});save();pageLabo()};
+  $('lbAdd').onclick=()=>{a.labo.push({d:'c',f:'all',o:'mean',k:'none'});save();pageLabo()};
+  $('lbChart').onclick=()=>{labShow=!labShow;pageLabo()};
+  const S=DATA.stocks[labName];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
+  if(labPer>0){let n=0;A=b;while(A>0&&n<labPer-1){A--;if(S.c[A]!=null)n++}}else if(labPer===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}
+  const run=()=>{const rows=a.labo.map(r=>{const o=labRun(labName,A,b,r),kd=LAB_DATA[r.d][1];return`<tr><td style="text-align:left">${esc(labLabel(r))}</td><td class="num"><b>${labFmt(kd,o.res,r.o)}</b></td><td class="num">${F0.format(o.N)}</td><td class="num">${o.ref!=null?px(o.ref)+' DT':'–'}</td><td class="num ${o.ecart>0?'up':o.ecart<0?'down':''}">${o.ecart!=null?pct(o.ecart):'–'}</td></tr>`}).join('');
+    $('lbOut').innerHTML=`<h3>3. Résultats · ${esc(labName)} · du ${dfr(D[A])} au ${dfr(D[b])}</h3><div class="tblwrap" style="overflow-x:auto"><table><thead><tr><th style="text-align:left">Formule</th><th class="num">Résultat</th><th class="num">Séances</th><th class="num">Référence</th><th class="num">Écart</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="muted">Ajoute une formule.</td></tr>'}</tbody></table></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Écart = (référence − résultat) ÷ résultat. Calculs pédagogiques sur les cours de clôture enregistrés, sans valeur de conseil.</div>`;
+    if(labShow)draw()};
+  const draw=()=>{const cols=['var(--c1)','var(--c2)','var(--c3)','#c0392b','#7d5ba6'];const kinds=[...new Set(a.labo.map(r=>r.d))];const panels=[];
+    const priceK=kinds.filter(k=>LAB_DATA[k][1]==='px');const lines=[{v:labSeries(labName,'c'),color:'var(--ink)',label:'Cours de clôture'}];
+    priceK.filter(k=>k!=='c').forEach((k,j)=>lines.push({v:labSeries(labName,k),color:cols[j%5],w:1,label:LAB_DATA[k][0]}));
+    a.labo.forEach((r,j)=>{if(LAB_DATA[r.d][1]!=='px'||['count'].includes(r.o))return;const o=labRun(labName,A,b,r);if(o.res==null)return;lines.push({v:D.map((_,i)=>i>=A&&i<=b?o.res:null),color:cols[(j+2)%5],dash:'4 3',w:1,label:`${j+1}. ${LAB_OP[r.o]} ${LAB_DATA[r.d][0].toLowerCase()}`})});
+    panels.push({h:220,title:'Cours',fmt:v=>px(v),lines});
+    kinds.filter(k=>LAB_DATA[k][1]!=='px').forEach((k,j)=>{const v=labSeries(labName,k);panels.push(k==='var'?{h:90,title:LAB_DATA[k][0],fmt:x=>pct(x),bars:v}:{h:90,title:LAB_DATA[k][0],fmt:x=>LAB_DATA[k][1]==='pct'?pct(x,false):F0.format(x),lines:[{v,color:cols[(j+1)%5],label:LAB_DATA[k][0]}]})});
+    try{chart($('lbCv'),{from:A,to:b,panels})}catch(e){console.warn(e);$('lbCv').innerHTML='<div class="muted">Graphique indisponible pour cette sélection.</div>'}};
+  $('lbRun').onclick=run;run()}
 function pageApprendre(id){
   clearInterval(demoTimer);const a=acct();a.learn=a.learn||{};
   const L=LESSONS.find(l=>l.id===id)||null;
@@ -1470,7 +1541,7 @@ function route(){if(!ME)return;migrateStamp();let [p,arg]=location.hash.slice(1)
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client')&&!isAdmin())page='accueil';
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));
-  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:pageAbonnements,direct:pageDirect,apprendre:()=>pageApprendre(arg),lettre:pageLettre,admin:pageAdmin,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
+  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:pageAbonnements,direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'?'admin':page)));
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
