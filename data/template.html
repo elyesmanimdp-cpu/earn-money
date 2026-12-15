@@ -182,6 +182,21 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .card{padding:13px;border-radius:11px}
   h3{font-size:14.5px}
 }
+
+/* Mon labo sur téléphone : périodes sur une ligne, formules empilées et lisibles */
+@media (max-width:700px){
+  #lbName{max-width:100%!important}
+  #lbPer{display:flex;width:100%;overflow-x:auto;scrollbar-width:none}
+  #lbPer::-webkit-scrollbar{display:none}
+  #lbPer button{flex:none;white-space:nowrap;padding:7px 11px;font-size:13px}
+  .lbrow{display:grid!important;grid-template-columns:22px 1fr 34px;gap:5px 6px;padding:8px 0!important}
+  .lbrow>b{grid-row:1;grid-column:1}
+  .lbrow select{font-size:14px;padding:6px 8px!important;width:100%!important}
+  .lbrow select[data-k=o]{grid-row:1;grid-column:2;font-weight:600}
+  .lbrow [data-del]{grid-row:1;grid-column:3;padding:5px 0!important}
+  .lbrow select[data-k=d],.lbrow select[data-k=f],.lbrow select[data-k=k]{grid-column:2/4}
+  #lbPreset{width:100%!important;font-size:14px}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1546,7 +1561,7 @@ function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRES
     <select id="lbName" style="max-width:300px">${[...TRADABLE,...INDICES].map(n=>`<option ${n===labName?'selected':''}>${esc(n)}</option>`).join('')}</select>
     <div class="seg" id="lbPer">${pers.map(([k,l])=>`<button data-k="${k}" class="${k===labPer?'on':''}">${l}</button>`).join('')}</div></div></div>
   <div class="card" style="margin-top:14px"><h3>2. Mes formules</h3>
-    <div id="lbRows">${a.labo.map((r,k)=>`<div data-row="${k}" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><b style="min-width:22px">${k+1}.</b>${sel('o',LAB_OP,r.o)}${sel('d',LAB_DATA,r.d)}${sel('f',LAB_FILT,r.f)}${sel('k',LAB_CMP,r.k)}<button class="btn small" data-del="${k}" title="Supprimer">✕</button></div>`).join('')||'<div class="muted">Aucune formule. Ajoutes-en une ci-dessous.</div>'}</div>
+    <div id="lbRows">${a.labo.map((r,k)=>`<div data-row="${k}" class="lbrow" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><b style="min-width:22px">${k+1}.</b>${sel('o',LAB_OP,r.o)}${sel('d',LAB_DATA,r.d)}${sel('f',LAB_FILT,r.f)}${sel('k',LAB_CMP,r.k)}<button class="btn small" data-del="${k}" title="Supprimer">✕</button></div>`).join('')||'<div class="muted">Aucune formule. Ajoutes-en une ci-dessous.</div>'}</div>
     <div class="toolbar" style="gap:8px;margin-top:10px;flex-wrap:wrap"><select id="lbPreset" style="width:auto;padding:6px 8px"><option value="">+ Ajouter une formule préparée…</option>${LAB_PRESETS.map(([l],i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select>
       <button class="btn small" id="lbAdd">+ Formule vide</button><button class="btn primary" id="lbRun">Calculer</button><button class="btn" id="lbChart">${labShow?'Masquer':'Afficher'} le graphique</button></div>
     <div class="muted" style="font-size:12px;margin-top:6px">Exemple : « Moyenne · Variation du jour · seulement les valeurs positives » donne la hausse moyenne d’une séance haussière. « Maximum · Plus haut du jour → comparé au cours de la veille » donne l’écart entre la veille et le plus haut de la période.</div></div>
