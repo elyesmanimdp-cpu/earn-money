@@ -135,11 +135,15 @@ def alertes(pf, sig, raw, date):
                 rows.append(li('💰', f'<b>{html.escape(n)}</b> : dividende de {fr(e["m"])}&nbsp;DT par action détaché aujourd\'hui sur vos {fr(q, 0)} titres, '
                                    f'soit <b style="color:#0a7a3e">{fr(b * (1 - RAS))}&nbsp;DT net</b> (retenue à la source 10&nbsp;%), crédités sur vos liquidités à votre prochaine connexion.'))
     vente = sorted((n for n in held if (sig.get(n) or {}).get('concl') == 'Vente'), key=lambda n: sig[n]['score'])
+    if vente:
+        rows.append('<tr><td colspan="2" style="padding:10px 8px 2px;font-size:12px;font-weight:bold;color:#777">À VENDRE DANS VOTRE PORTEFEUILLE</td></tr>')
     for n in vente:
-        rows.append(li('<span style="color:#c0392b">▼</span>', f'<b>{html.escape(n)}</b> : la lecture technique conseille de <b>vendre</b> ce titre de votre portefeuille (score {sig[n]["score"]}) à {fr(sig[n]["c"])}&nbsp;DT.', sig[n].get('dn')))
+        rows.append(li('<span style="color:#c0392b">▼</span>', f'<b>{html.escape(n)}</b> · Vente · <span style="white-space:nowrap">score {sig[n]["score"]}</span> · <span style="white-space:nowrap">{fr(sig[n]["c"])}&nbsp;DT</span>'))
     achat = sorted((n for n, x in sig.items() if n not in held and x.get('concl') in ('Achat', 'Achat prudent')), key=lambda n: -sig[n]['score'])[:5]
+    if achat:
+        rows.append('<tr><td colspan="2" style="padding:10px 8px 2px;font-size:12px;font-weight:bold;color:#777">OPPORTUNITÉS D\'ACHAT</td></tr>')
     for n in achat:
-        rows.append(li('<span style="color:#0a7a3e">▲</span>', f'<b>{html.escape(n)}</b> : opportunité d\'achat (<b>{sig[n]["concl"]}</b>, score +{sig[n]["score"]}) à {fr(sig[n]["c"])}&nbsp;DT.', sig[n].get('up')))
+        rows.append(li('<span style="color:#0a7a3e">▲</span>', f'<b>{html.escape(n)}</b> · {sig[n]["concl"]} · <span style="white-space:nowrap">score +{sig[n]["score"]}</span> · <span style="white-space:nowrap">{fr(sig[n]["c"])}&nbsp;DT</span>'))
     if not sig and not rows:
         return ''
     corps = (f'<table style="width:100%;border-collapse:collapse">{"".join(rows)}</table>' if rows
