@@ -156,6 +156,32 @@ nav.tabs a{padding:7px 8px;font-size:13.5px}
 @media(max-width:1180px){nav.tabs{flex-wrap:wrap;overflow:visible;row-gap:2px}}
 
 .alitem:hover{background:var(--soft)!important}
+
+/* ---------- téléphone : en-tête compact, menu sur une ligne qui défile, chiffres plus sobres ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.lgi{display:none;vertical-align:middle}.ds{display:none}
+@media (max-width:700px){
+  .top-in{display:grid!important;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;padding:8px 12px 0}
+  .logo{gap:8px}.logo-mark{width:30px;height:30px;border-radius:8px}
+  .user{justify-self:end;margin:0;gap:6px;font-size:12.5px}
+  .user .btn.small{padding:5px 8px}
+  .lgi{display:inline-block}.lgt{display:none}
+  .dl{display:none}.ds{display:inline}
+  #uDays{font-size:12px;padding:3px 9px}
+  nav.tabs{grid-column:1/-1;flex-wrap:nowrap!important;overflow-x:auto!important;margin:0 -12px;padding:2px 12px 6px;
+    -webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  nav.tabs a{padding:6px 10px;font-size:14px}
+  main{padding:12px 12px 50px}
+  h2{font-size:17px;margin-bottom:6px}
+  .sub{font-size:12.5px;margin:-2px 0 12px}
+  .g4{gap:8px}
+  .kpi .l{font-size:10.5px;letter-spacing:.03em;line-height:1.3}
+  .kpi .v{font-size:18px;margin-top:3px}
+  .g4 .kpi{padding:11px 12px}.g4 .kpi .v{font-size:17px}
+  .kpi .d{font-size:11.5px;line-height:1.35}
+  .card{padding:13px;border-radius:11px}
+  h3{font-size:14.5px}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -179,7 +205,7 @@ nav.tabs a{padding:7px 8px;font-size:13.5px}
         <input id="fAddr" type="text" autocomplete="street-address" placeholder="Rue, numéro">
         <label for="fCity">Ville</label>
         <input id="fCity" type="text" list="villes" autocomplete="address-level2" placeholder="ex. Tunis">
-        <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fNews" checked style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture chaque soir de bourse (récap de la séance et de mes actions)</label>
+        <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fNews" checked style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture chaque jour de bourse vers 16 h (récap de la séance et de mes actions)</label>
       </div>
       <label for="fEmail">Adresse e-mail</label>
       <input id="fEmail" type="email" required autocomplete="email">
@@ -221,7 +247,7 @@ nav.tabs a{padding:7px 8px;font-size:13.5px}
       <a href="#compte" data-p="compte">Mon compte</a>
       <a href="#admin" data-p="admin" id="navAdmin" style="display:none">Admin</a>
     </nav>
-    <div class="user"><button class="btn small" id="alertBtn" title="Alertes : opportunités d’achat et ventes conseillées" style="position:relative;padding:6px 9px"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="alertNb" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--down);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center"></span></button><span id="uDays" class="pill" style="display:none"></span><span id="uName"></span><button class="btn small" id="logout">Déconnexion</button></div>
+    <div class="user"><button class="btn small" id="alertBtn" title="Alertes : opportunités d’achat et ventes conseillées" style="position:relative;padding:6px 9px"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="alertNb" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--down);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center"></span></button><span id="uDays" class="pill" style="display:none"></span><span id="uName"></span><button class="btn small" id="logout" title="Déconnexion"><svg class="lgi" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lgt">Déconnexion</span></button></div>
   </div></header>
   <main id="view"></main>
 </div>
@@ -713,7 +739,7 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
   finally{btn.disabled=false}}
 $('logout').onclick=()=>{touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut(),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 
-function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.textContent=PLANS[planOf(a)].nom+' · '+(d>0?`${d} jour${d>1?'s':''} restant${d>1?'s':''}`:'accès expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
+function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.innerHTML=PLANS[planOf(a)].nom+' · '+(d>0?`${d}<span class="dl"> jour${d>1?'s':''} restant${d>1?'s':''}</span><span class="ds"> j</span>`:'expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
 function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display=isPro()?'':'none';showDays();importAdminPF();startSession();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
 
 /* =========================================================
@@ -1094,8 +1120,8 @@ function pageCompte(){
       <label for="cPhone">Téléphone</label><input id="cPhone" type="tel" value="${esc(a.phone||'')}">
       <label for="cAddr">Adresse</label><input id="cAddr" type="text" value="${esc(a.address||'')}">
       <label for="cCity">Ville</label><input id="cCity" type="text" list="villes" value="${esc(a.city||'')}">
-      <div class="note" style="margin-top:14px">📧 Lettre de clôture : envoi automatique par e-mail chaque jour de bourse, en soirée, dès que les cours de clôture sont mis à jour.</div>
-      <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:8px;cursor:pointer"><input type="checkbox" id="cNews" ${a.newsletter?'checked':''} style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture par e-mail (chaque soir de bourse, après la mise à jour des cours)</label>
+      <div class="note" style="margin-top:14px">📧 Lettre de clôture : envoi automatique par e-mail chaque jour de bourse vers 16 h, dès que les cours de clôture sont mis à jour.</div>
+      <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:8px;cursor:pointer"><input type="checkbox" id="cNews" ${a.newsletter?'checked':''} style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture par e-mail (chaque jour de bourse vers 16 h, après la mise à jour des cours)</label>
       <div class="err" id="cErr"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="cSave" ${a.mustChange?'disabled style="opacity:.5"':''}>Enregistrer</button><a class="btn" href="#lettre" style="text-decoration:none">Aperçu de ma lettre</a></div>
     </div>
@@ -1141,7 +1167,7 @@ function letterHTML(a){
     <p class="muted" style="font-size:12px;margin-top:20px;border-top:1px solid var(--line);padding-top:10px">Simulateur de formation : argent fictif, cours réels. Les lectures techniques sont pédagogiques et ne constituent pas un conseil en investissement. Vous pouvez vous désabonner dans « Mon compte ».</p>
    </div></div>`;
 }
-function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><div class="sub">Aperçu de la lettre envoyée par e-mail à ${esc(ME)} chaque soir de bourse, après la mise à jour des cours ${a.newsletter?'':'(tu n’es pas abonné : coche la case dans Mon compte)'}.</div>${letterHTML(a)}`}
+function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><div class="sub">Aperçu de la lettre envoyée par e-mail à ${esc(ME)} chaque jour de bourse vers 16 h, après la mise à jour des cours ${a.newsletter?'':'(tu n’es pas abonné : coche la case dans Mon compte)'}.</div>${letterHTML(a)}`}
 
 /* ---------- Espace administrateur ---------- */
 function clients(){migrateExpiry();const u=users();return Object.entries(u).filter(([e,a])=>a.role!=='admin').map(([e,a])=>{const t=totals(a),us=usage(a);return{e,a,t,us}})}
@@ -1505,7 +1531,7 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}const L=alertList
     ${L.sell.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">À VENDRE DANS MON PORTEFEUILLE</div>${L.sell.map(x=>item(x,'V')).join('')}`:''}
     ${L.buy.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">OPPORTUNITÉS D’ACHAT</div>${L.buy.map(x=>item(x,'A')).join('')}`:''}
     ${n?'':'<div class="muted" style="padding:16px 12px;font-size:13px">Aucune alerte aujourd’hui.</div>'}
-    <div class="muted" style="font-size:11px;padding:8px 12px 4px;border-top:1px solid var(--line);margin-top:6px">D’après la lecture technique de la page Analyse, recalculée chaque soir. Simulateur pédagogique, pas un conseil en investissement.</div>`;
+    <div class="muted" style="font-size:11px;padding:8px 12px 4px;border-top:1px solid var(--line);margin-top:6px">D’après la lecture technique de la page Analyse, recalculée chaque jour de bourse. Simulateur pédagogique, pas un conseil en investissement.</div>`;
   document.body.appendChild(p);p.querySelectorAll('.alitem').forEach(x=>x.onclick=()=>closeAlerts());setTimeout(()=>document.addEventListener('click',alertOutside,true),0);
   // tout est vu : le compteur repasse à zéro
   const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[LAST]));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
@@ -1603,7 +1629,7 @@ function route(){if(!ME)return;migrateStamp();setTimeout(alertBadge,0);if($('ale
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client')&&!isAdmin())page='accueil';
-  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));{const on=document.querySelector('nav.tabs a.on'),nv=on&&on.parentNode;if(on&&nv.scrollWidth>nv.clientWidth){const l=on.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=l-12}}
   ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:pageAbonnements,direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'?'admin':page)));
   window.scrollTo(0,0)}
