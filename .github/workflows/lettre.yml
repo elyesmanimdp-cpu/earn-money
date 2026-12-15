@@ -12,7 +12,7 @@ on:
       envoi:
         description: 'Destinataires'
         type: choice
-        options: [test, tous]
+        options: [test, tous, releve-test]
         default: test
 
 jobs:
@@ -36,7 +36,9 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.envoi }}" = "test" ]; then
+          if [ "${{ inputs.envoi }}" = "releve-test" ]; then
+            python scripts/releve.py
+          elif [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.envoi }}" = "test" ]; then
             python scripts/lettre.py --test
           else
             python scripts/lettre.py

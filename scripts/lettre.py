@@ -250,6 +250,15 @@ def main():
     print(len(msgs), 'lettre(s) à envoyer, séance du', m['date'])
     if msgs:
         send(msgs)
+    # Première séance d'un nouveau mois : relevé mensuel du mois écoulé, dans un e-mail séparé, aux mêmes destinataires
+    D = raw['dates']
+    if not test and not seul and msgs and len(D) > 1 and D[-1][:7] != D[-2][:7]:
+        import releve
+        dest = [x['To'][0]['Email'] for x in msgs]
+        rel = releve.messages(accs, raw, D[-2][:7], sender, dest)
+        print(len(rel), 'relevé(s) mensuel(s) de', releve.mois_nom(D[-2][:7]), 'à envoyer')
+        if rel:
+            send(rel)
 
 
 if __name__ == '__main__':
