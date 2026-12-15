@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html data.js _site/
-          cp pdftest.html _site/ 2>/dev/null || true
+          cp -r lib _site/ 2>/dev/null || true
           # generateur PDF (relevés mensuels) servi par le site lui-meme
           mkdir -p _site/lib
           curl -fsSL -o _site/lib/html2pdf.bundle.min.js https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js \

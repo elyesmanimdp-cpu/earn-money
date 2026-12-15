@@ -874,23 +874,18 @@ function monthStmtHTML(a,ym){
 let _h2p=null;
 function loadH2P(){return _h2p||(_h2p=new Promise((ok,ko)=>{if(window.html2pdf)return ok();const sc=document.createElement('script');sc.src='lib/html2pdf.bundle.min.js';sc.onload=()=>window.html2pdf?ok():ko();sc.onerror=ko;document.head.appendChild(sc)}).catch(e=>{_h2p=null;throw e}))}
 function stmtPrintNode(a,ym){const el=document.createElement('div');
-  el.style.cssText='position:fixed;left:-10000px;top:0;width:720px;background:#fff;color:#222;font:11.5px Arial,Helvetica,sans-serif;padding:4px;--ink:#222;--muted:#777;--line:#e2e2e2;--up:#0a7a3e;--down:#c0392b;--soft:#f4f4f4;--panel:#fff';
-  el.innerHTML=`<style>.pdfx table{width:100%;border-collapse:collapse}.pdfx td,.pdfx th{padding:3px 5px;border-bottom:1px solid #e2e2e2;text-align:right;white-space:nowrap;font-size:11px;color:#222}.pdfx th{color:#777;font-size:9.5px;text-transform:uppercase}
-   .pdfx .mst td:nth-child(2),.pdfx .mst th:nth-child(2){white-space:normal;text-align:left}.pdfx .up{color:#0a7a3e!important}.pdfx .down{color:#c0392b!important}.pdfx .muted,.pdfx .fee td{color:#777}.pdfx .tw{overflow:visible}.pdfx h3{margin:10px 0 4px;font-size:14px}</style>
-   <div class="pdfx"><div style="background:#0f5b4a;color:#fff;padding:10px 12px;border-radius:6px;margin-bottom:8px"><b style="font-size:17px">EM · Earn Money</b><br>Relevé mensuel · ${moisNom(ym)} · ${esc(fullName(a))}</div>${monthStmtHTML(a,ym)}</div>`;
-  document.body.appendChild(el);return el}
+  el.style.cssText='width:720px;background:#fff;color:#222;font:11.5px Arial,Helvetica,sans-serif;padding:4px;--ink:#222;--muted:#777;--line:#e2e2e2;--up:#0a7a3e;--down:#c0392b;--soft:#f4f4f4;--panel:#fff';
+  el.innerHTML=`<style>.pdfx table{width:100%;border-collapse:collapse}.pdfx td,.pdfx th{padding:.27em .45em;border-bottom:1px solid #e2e2e2;text-align:right;white-space:nowrap;font-size:.96em;color:#222}.pdfx th{color:#777;font-size:.83em;text-transform:uppercase}
+   .pdfx .mst td:nth-child(2),.pdfx .mst th:nth-child(2){white-space:normal;text-align:left}.pdfx .up{color:#0a7a3e!important}.pdfx .down{color:#c0392b!important}.pdfx .muted,.pdfx .fee td{color:#777}.pdfx .tw{overflow:visible}.pdfx h3{margin:.85em 0 .35em;font-size:1.22em}</style>
+   <div class="pdfx"><div style="background:#0f5b4a;color:#fff;padding:.85em 1em;border-radius:6px;margin-bottom:.7em"><b style="font-size:1.45em">EM · Earn Money</b><br>Relevé mensuel · ${moisNom(ym)} · ${esc(fullName(a))}</div>${monthStmtHTML(a,ym)}</div>`;
+  return el}   // html2pdf le copie dans sa propre zone de rendu
 async function downloadMonthStmt(ym){const a=acct(),btn=$('msOpen');
   try{if(btn){btn.disabled=true;btn.textContent='Préparation…'}await loadH2P();
-    const el=stmtPrintNode(a,ym);
-    try{const wk=html2pdf().set({html2canvas:{scale:2,backgroundColor:'#ffffff',windowWidth:740},jsPDF:{unit:'mm',format:'a4'}}).from(el);
-      const canvas=await wk.toCanvas().get('canvas'),pdf=await wk.toPdf().get('pdf');
-      while(pdf.getNumberOfPages()>1)pdf.deletePage(pdf.getNumberOfPages());pdf.setPage(1);pdf.setFillColor(255,255,255);pdf.rect(0,0,210,297,'F');   // page blanche réutilisée
-      const M=8,W=210-2*M,HP=297-2*M,imgH=canvas.height*W/canvas.width;
-      if(imgH<=HP/0.6){const k=Math.min(1,HP/imgH),w=W*k,h=imgH*k;pdf.addImage(canvas.toDataURL('image/jpeg',.95),'JPEG',M+(W-w)/2,M,w,h)}  // une page A4
-      else{const pxPage=Math.floor(canvas.width*HP/W);for(let y=0,n=0;y<canvas.height;y+=pxPage,n++){const c=document.createElement('canvas');c.width=canvas.width;c.height=Math.min(pxPage,canvas.height-y);
-        const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(canvas,0,-y);if(n)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.95),'JPEG',M,M,W,c.height*W/c.width)}}
-      pdf.save(`Releve-EarnMoney-${ym}.pdf`)}
-    finally{el.remove()}
+    // mesure (copie invisible) : s'il dépasse un peu une page A4, on réduit la taille du texte pour tout faire tenir sur une page
+    const m=stmtPrintNode(a,ym);m.style.cssText+=';position:absolute;left:-10000px;top:0;visibility:hidden';document.body.appendChild(m);const hmm=m.offsetHeight*194/720;m.remove();
+    const k=hmm>275&&hmm<=275/0.65?275/hmm:1,el=stmtPrintNode(a,ym);el.style.fontSize=(11.5*k).toFixed(2)+'px';
+    await html2pdf().set({margin:8,filename:`Releve-EarnMoney-${ym}.pdf`,html2canvas:{scale:2,scrollX:0,scrollY:0,windowWidth:Math.max(innerWidth,760)},
+      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:'tr'}}).from(el).save();
     toast('Relevé de '+moisNom(ym)+' téléchargé.')}
   catch(e){printMonthStmt(ym)}
   finally{if(btn){btn.disabled=false;btn.textContent='Télécharger le PDF'}}}
