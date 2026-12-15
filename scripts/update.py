@@ -114,6 +114,8 @@ def add_day(raw, day, q):
         return False
     rep = [n for n in traded if stale(n, q[n])]
     for n in rep: q[n] = {**q[n], 'v': 0.0}
+    if len(rep) >= 0.9 * len(traded):  # la page montre encore la séance précédente (lecture trop tôt, jour férié)
+        print('Presque toutes les transactions sont celles de la séance précédente : pas de nouvelle séance.'); return False
     if rep: print('Sans échange ce jour (dernière transaction répétée par la page) :', ', '.join(rep))
     dates.append(day)
     for name, s in st.items():

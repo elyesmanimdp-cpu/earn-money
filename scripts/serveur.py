@@ -211,8 +211,11 @@ def envoyer(fichiers, message):
 def main():
     test = '--test' in sys.argv
     jour = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()  # heure de Tunis
+    heure = (dt.datetime.utcnow() + dt.timedelta(hours=1)).hour
     if jour.weekday() >= 5 and not test:
         log('Week-end : pas de seance.'); return
+    if heure < 15 and not test and '--force' not in sys.argv:  # la seance du jour n'est pas encore cloturee
+        log('Trop tot (avant 15 h) : la page montre encore la seance precedente, rien n\'est envoye.'); return
     if not test and not os.path.exists(JETON):
         raise SystemExit('Fichier jeton.txt absent a cote du script : impossible d\'envoyer sur GitHub.')
     rows = cours()
