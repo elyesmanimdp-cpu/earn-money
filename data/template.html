@@ -773,7 +773,7 @@ function priceAt(n,idx){const s=S(n);const i=lastIdx(s.c,idx);const pi=lastIdx(s
 function positions(a,idx=LAST){const p={},lim=D[idx];a.tx.filter(t=>t.d<=lim).forEach(t=>{const x=p[t.n]||(p[t.n]={n:t.n,q:0,cost:0});
     if(t.s==='A'){x.cost+=t.q*t.p+t.f;x.q+=t.q}else{const pru=x.q?x.cost/x.q:0;x.cost-=pru*t.q;x.q-=t.q}});
   return Object.values(p).filter(x=>x.q>0).map(x=>{const s=priceAt(x.n,idx);const val=x.q*s.c;return{...x,pru:x.cost/x.q,c:s.c,day:s.day,val,pv:val-x.cost,pvp:x.cost?val/x.cost-1:0}}).sort((a,b)=>b.val-a.val)}
-function cashAt(a,idx=LAST){const lim=D[idx];return a.tx.filter(t=>t.d>lim).reduce((c,t)=>c+(t.s==='A'?t.q*t.p+t.f:-(t.q*t.p-t.f)),a.cash)}
+function cashAt(a,idx=LAST){const lim=D[idx];return (a.divs||[]).filter(v=>v.d>lim).reduce((c,v)=>c-v.net,a.tx.filter(t=>t.d>lim).reduce((c,t)=>c+(t.s==='A'?t.q*t.p+t.f:-(t.q*t.p-t.f)),a.cash))}
 function totals(a,idx=LAST){const ps=positions(a,idx);const inv=ps.reduce((s,x)=>s+x.val,0);const cash=cashAt(a,idx);const tot=cash+inv;const K=a.capital||CAPITAL_INITIAL;return{ps,inv,cash,tot,perf:tot/K-1,gain:tot-K,K}}
 /* frais de simulation propres à chaque utilisateur : commission en % du montant + droit de timbre fixe, compté une seule fois par jour d'opérations (achats et ventes confondus) */
 const TVA_DEFAUT=19;
@@ -784,6 +784,14 @@ function feeOf(a,amt,q){return q?feeParts(a,amt,stampDue(a)).f:0}
 function refees(x){let d=0;const seen=new Set();x.tx.forEach(o=>{const fp=feeParts(x,o.q*o.p,!seen.has(o.d));seen.add(o.d);d+=fp.f-(o.f||0);Object.assign(o,{f:fp.f,fc:fp.c,fv:fp.v,fs:fp.s})});
   if(x.pfImported){x.capital=+((x.capital||CAPITAL_INITIAL)+d).toFixed(3)}else{x.cash=+(x.cash-d).toFixed(3)}return d}
 /* comptes existants : passage du timbre « par ordre » au timbre « par jour d'opérations » (une seule fois) */
+/* Dividendes : le jour du détachement, chaque client qui détenait l'action la veille reçoit le dividende net
+   (montant par action × titres détenus, moins la retenue à la source de 10 %) dans ses liquidités. */
+const RAS_DIV=0.10;
+function creditDivs(){const x=acct();if(!x||!x.tx)return;const H=(typeof DATA!=='undefined'&&DATA.divh)||{};const paid=new Set(x.divPaid||[]);let ch=false;
+  for(const [n,evs] of Object.entries(H))for(const e of evs){if(!e.d||e.m==null||e.d>D[LAST])continue;const k=n+'|'+e.d;if(paid.has(k))continue;paid.add(k);ch=true;
+    const q=x.tx.filter(o=>o.n===n&&o.d<e.d).reduce((s,o)=>s+(o.s==='A'?o.q:-o.q),0);if(q<=0)continue;
+    const b=+(q*e.m).toFixed(3),r=+(b*RAS_DIV).toFixed(3),net=+(b-r).toFixed(3);(x.divs=x.divs||[]).push({n,d:e.d,q,m:+e.m,b,r,net});x.cash=+(x.cash+net).toFixed(3)}
+  if(ch){x.divPaid=[...paid];saveAcct(x)}}
 function migrateStamp(){const x=acct();if(!x||x.stampDay)return;x.stampDay=1;if((x.tx||[]).length&&(+x.stamp||0)>0)refees(x);saveAcct(x)}
 
 let OD=null;
@@ -1066,17 +1074,17 @@ function diagHTML(a){const ops=a.tx.map(diagOp);if(!ops.length)return'<div class
    <div class="tw"><table><thead><tr><th>Date</th><th style="text-align:left">Opération</th><th>Lecture du jour</th><th>Évolution ${H_DIAG} séances après</th><th>Verdict</th></tr></thead><tbody>
    ${[...ops].reverse().map(o=>`<tr><td>${dfr(o.x.d)}</td><td style="text-align:left"><span class="pill ${o.x.s==='A'?'up':'down'}">${o.x.s==='A'?'Achat':'Vente'}</span> ${F0.format(o.x.q)} ${esc(o.x.n)} à ${px(o.x.p)}</td><td>${o.r?`<span class="pill ${o.r.c}">${o.r.concl}</span>`:'–'}</td><td class="num ${o.recent?'':cls(o.ch)}">${o.recent?'<span class="muted">trop récente</span>':pct(o.ch)+(o.nb<H_DIAG?` <span class="muted">(${o.nb} séances)</span>`:'')}</td><td>${o.recent?'<span class="muted">À revoir plus tard</span>':`<span class="pill ${lab[o.v][0]}">${lab[o.v][1]}</span>`}</td></tr>`).join('')}</tbody></table></div>
    <div class="muted" style="font-size:12px;margin-top:8px">Méthode : un achat est jugé « au bon moment » si le cours a monté de plus de 2 % dans les ${H_DIAG} séances suivantes (environ un mois), « au mauvais moment » s'il a baissé de plus de 2 %. Pour une vente, c'est l'inverse : bien vendre, c'est vendre avant une baisse. Les opérations de moins de 5 séances sont trop récentes pour être jugées. C'est un outil d'apprentissage, pas un conseil en investissement.</div>`}
-function realized(txs){let q=0,cost=0,real=0,sold=0;txs.forEach(x=>{if(x.s==='A'){cost+=x.q*x.p+(x.f||0);q+=x.q}else{const pru=q?cost/q:0;real+=x.q*x.p-(x.f||0)-pru*x.q;cost-=pru*x.q;q-=x.q;sold+=x.q}});return{q,cost,real,sold}}
+function realized(txs){let q=0,cost=0,real=0,sold=0;txs.forEach(x=>{if(x.s==='D')return;if(x.s==='A'){cost+=x.q*x.p+(x.f||0);q+=x.q}else{const pru=q?cost/q:0;real+=x.q*x.p-(x.f||0)-pru*x.q;cost-=pru*x.q;q-=x.q;sold+=x.q}});return{q,cost,real,sold}}
 function statementHTML(a,filter){
-  const tx=[...a.tx].map((x,k)=>({...x,k})).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:x.k-y.k);if(!tx.length)return'<div class="empty">Aucune opération.</div>';
-  const gross=x=>x.q*x.p,net=x=>x.s==='A'?x.q*x.p+(x.f||0):x.q*x.p-(x.f||0);
+  const tx=[...a.tx.map((x,k)=>({...x,k})),...(a.divs||[]).map((v,k)=>({...v,s:'D',p:v.m,k:1e6+k}))].sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:x.k-y.k);if(!tx.length)return'<div class="empty">Aucune opération.</div>';
+  const gross=x=>x.s==='D'?x.b:x.q*x.p,net=x=>x.s==='D'?x.net:x.s==='A'?x.q*x.p+(x.f||0):x.q*x.p-(x.f||0);
   const feeLbl=x=>`Frais ${x.s==='A'?'achat':'vente'} ${esc(x.n)}${a.feeRate||a.stamp?` (commission ${F2.format(+a.feeRate||0)} % + timbre ${F3.format(+a.stamp||0)} DT)`:''}`;
   const parts=x=>{if(!(x.f>0))return[];if(x.fc==null&&x.fv==null&&x.fs==null)return[['Frais',x.f]];const r=[];
       if(x.fc>0)r.push([`Commission ${F2.format(+a.feeRate||0)} % HT`,x.fc]);if(x.fv>0)r.push([`TVA ${F0.format(a.vat==null?TVA_DEFAUT:+a.vat)} % sur commission`,x.fv]);if(x.fs>0)r.push(['Droit de timbre',x.fs]);return r};
-  const opRows=(x,solde)=>{const ps=parts(x);return`<tr><td>${dfr(x.d)}</td><td style="text-align:left"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span> ${F0.format(x.q)} ${esc(x.n)} à ${px(x.p)} <button class="btn small" data-fiche="${x.k}" title="${x.memo?esc(x.memo).slice(0,120):'Écrire une fiche et voir la lecture technique de ce jour'}" style="padding:2px 8px;font-size:12px${x.memo?';border-color:var(--brand)':''}">${x.memo?'📝 Fiche':'Fiche'}</button></td><td class="num down">${x.s==='A'?F3.format(gross(x)):''}</td><td class="num up">${x.s==='V'?F3.format(gross(x)):''}</td><td class="num">${solde!=null&&!ps.length?F3.format(solde):''}</td></tr>`+
+  const opRows=(x,solde)=>{if(x.s==='D')return`<tr><td>${dfr(x.d)}</td><td style="text-align:left"><span class="pill" style="background:rgba(212,160,23,.18)">💰 Dividende</span> ${esc(x.n)} : ${F0.format(x.q)} titres × ${F3.format(x.m)} DT</td><td></td><td class="num up">${F3.format(x.b)}</td><td></td></tr><tr class="fee"><td></td><td style="text-align:left;padding-left:22px" class="muted">↳ Retenue à la source 10 % · dividende ${esc(x.n)}</td><td class="num down">${F3.format(x.r)}</td><td></td><td class="num">${solde!=null?F3.format(solde):''}</td></tr>`;const ps=parts(x);return`<tr><td>${dfr(x.d)}</td><td style="text-align:left"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span> ${F0.format(x.q)} ${esc(x.n)} à ${px(x.p)} <button class="btn small" data-fiche="${x.k}" title="${x.memo?esc(x.memo).slice(0,120):'Écrire une fiche et voir la lecture technique de ce jour'}" style="padding:2px 8px;font-size:12px${x.memo?';border-color:var(--brand)':''}">${x.memo?'📝 Fiche':'Fiche'}</button></td><td class="num down">${x.s==='A'?F3.format(gross(x)):''}</td><td class="num up">${x.s==='V'?F3.format(gross(x)):''}</td><td class="num">${solde!=null&&!ps.length?F3.format(solde):''}</td></tr>`+
     ps.map(([l,m],k)=>`<tr class="fee"><td></td><td style="text-align:left;padding-left:22px" class="muted">↳ ${l} · ${x.s==='A'?'achat':'vente'} ${esc(x.n)}</td><td class="num down">${F3.format(m)}</td><td></td><td class="num">${solde!=null&&k===ps.length-1?F3.format(solde):''}</td></tr>`).join('')};
   let open=tx.reduce((c,x)=>c+(x.s==='A'?net(x):-net(x)),a.cash);
-  let TD=0,TC=0,TF=0,TR=0,TFC=0,TFV=0,TFS=0;tx.forEach(x=>{if(filter&&x.n!==filter)return;if(x.s==='A')TD+=gross(x);else TC+=gross(x);TF+=x.f||0;if(x.fc==null&&x.fv==null&&x.fs==null)TFS+=x.f||0;else{TFC+=x.fc||0;TFV+=x.fv||0;TFS+=x.fs||0}});
+  let TD=0,TC=0,TF=0,TR=0,TFC=0,TFV=0,TFS=0,TDV=0,TDB=0,TDR=0;tx.forEach(x=>{if(filter&&x.n!==filter)return;if(x.s==='D'){TDV+=x.net;TDB+=x.b;TDR+=x.r;return}if(x.s==='A')TD+=gross(x);else TC+=gross(x);TF+=x.f||0;if(x.fc==null&&x.fv==null&&x.fs==null)TFS+=x.f||0;else{TFC+=x.fc||0;TFV+=x.fv||0;TFS+=x.fs||0}});
   let body='';
   if(hMode==='chrono'){let solde=open;body+=filter?'':`<tr><td></td><td style="text-align:left" class="muted">Solde initial (liquidités de départ)</td><td></td><td></td><td class="num">${F3.format(open)}</td></tr>`;
     tx.forEach(x=>{solde+=x.s==='A'?-net(x):net(x);if(filter&&x.n!==filter)return;body+=opRows(x,filter?null:solde)});
@@ -1086,10 +1094,12 @@ function statementHTML(a,filter){
       body+=`<tr class="grp"><td colspan="5" style="text-align:left"><b>${esc(n)}</b></td></tr>`;
       [...g].reverse().forEach(x=>body+=opRows(x,null));
       body+=`<tr class="sub"><td></td><td style="text-align:left">Total ${esc(n)} (frais compris)</td><td class="num down">${F3.format(nd)}</td><td class="num up">${nc?F3.format(nc):''}</td><td></td></tr>`;
+      {const dv=g.filter(x=>x.s==='D').reduce((s,x)=>s+x.net,0);if(dv)body+=`<tr class="sub"><td></td><td style="text-align:left">💰 Dividendes reçus ${esc(n)} (net de retenue)</td><td></td><td class="num up">${F3.format(dv)}</td><td></td></tr>`}
       body+=`<tr class="sub"><td></td><td style="text-align:left">${r.sold?`<b>Gain / perte réalisé</b> sur ${F0.format(r.sold)} titre${r.sold>1?'s':''} vendu${r.sold>1?'s':''}`:'Aucune vente : pas encore de gain ou de perte réalisé'}${r.q>0?` · <span class="muted">${F0.format(r.q)} titre${r.q>1?'s':''} encore en portefeuille (coût ${F3.format(r.cost)} DT)</span>`:''}</td><td></td><td></td><td class="num ${cls(r.real)}"><b>${r.sold?(r.real>=0?'+':'')+F3.format(r.real):''}</b></td></tr>`})}
   return`<div class="tw"><table class="stmt"><thead><tr><th>Date</th><th style="text-align:left">Libellé</th><th>Débit (DT)</th><th>Crédit (DT)</th><th>${hMode==='chrono'&&!filter?'Solde (DT)':hMode==='valeur'?'Résultat (DT)':''}</th></tr></thead><tbody>${body}</tbody>
     <tfoot><tr style="font-weight:700"><td></td><td style="text-align:left">Totaux${filter?' '+esc(filter):''} (montants bruts)</td><td class="num down">${F3.format(TD)}</td><td class="num up">${F3.format(TC)}</td><td></td></tr>
     <tr><td></td><td style="text-align:left">Total des frais : commissions HT ${F3.format(TFC)} · TVA ${F3.format(TFV)} · timbres ${F3.format(TFS)}</td><td class="num down">${F3.format(TF)}</td><td></td><td></td></tr>
+    ${TDV?`<tr><td></td><td style="text-align:left">💰 Dividendes reçus : brut ${F3.format(TDB)} · retenue à la source 10 % ${F3.format(TDR)}</td><td></td><td class="num up">${F3.format(TDV)}</td><td></td></tr>`:''}
     <tr style="font-weight:700"><td></td><td style="text-align:left">Gain / perte réalisé${filter?'':' (toutes valeurs)'}</td><td></td><td></td><td class="num ${cls(TR)}">${TR>=0?'+':''}${F3.format(TR)}</td></tr>
     ${filter?'':`<tr style="font-weight:700"><td></td><td style="text-align:left">Solde global des liquidités</td><td></td><td></td><td class="num">${F3.format(a.cash)}</td></tr>`}</tfoot></table></div>`}
 function pagePortefeuille(){
@@ -1107,6 +1117,9 @@ function pagePortefeuille(){
   <div class="card" style="margin-top:14px"><h3>Positions</h3>${t.ps.length?`<div class="tw"><table><thead><tr><th>Valeur</th><th>Quantité</th><th>PRU</th><th>Cours</th><th>Var. jour</th><th>Montant</th><th>% PF</th><th>+/- value</th><th>Lecture technique</th><th></th></tr></thead><tbody>
     ${t.ps.map(x=>`<tr><td><a href="#action/${encodeURIComponent(x.n)}">${esc(x.n)}</a></td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.pru)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td><td class="num">${dt(x.val)}</td><td class="num">${pct(x.val/t.tot,false)}</td><td class="num ${cls(x.pv)}">${x.pv>=0?'+':''}${F3.format(x.pv)} (${pct(x.pvp)})</td><td style="text-align:right">${past?'<span class="muted">–</span>':pfReading(x.n)}</td><td style="white-space:nowrap"><button class="btn small" data-fichestock="${esc(x.n)}" title="Mes fiches mémo et la lecture technique au jour de chaque opération">${a.tx.some(o=>o.n===x.n&&o.memo)?'📝 ':''}Fiche mémo</button> <button class="btn small" data-news="${esc(x.n)}">Actualités</button>${past?'':` <button class="btn small sell" data-sell="${esc(x.n)}">Vendre</button>`}</td></tr>`).join('')}
   </tbody></table></div>`:`<div class="empty">${past?'Aucune position à cette date.':'Aucune position. Va dans l’onglet Marché pour acheter ta première valeur.'}</div>`}</div>
+  ${(a.divs||[]).length?`<div class="card" style="margin-top:14px"><h3>💰 Dividendes reçus</h3><div class="tw"><table><thead><tr><th>Détachement</th><th>Valeur</th><th>Titres</th><th>Par action</th><th>Brut</th><th>Retenue 10 %</th><th>Net crédité</th></tr></thead><tbody>
+    ${a.divs.slice().reverse().map(v=>`<tr><td>${dfr(v.d)}</td><td><a href="#action/${encodeURIComponent(v.n)}">${esc(v.n)}</a></td><td class="num">${F0.format(v.q)}</td><td class="num">${F3.format(v.m)}</td><td class="num">${dt(v.b)}</td><td class="num">${dt(v.r)}</td><td class="num up">${dt(v.net)}</td></tr>`).join('')}
+    </tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">Total net reçu : <b>${dt(a.divs.reduce((s,v)=>s+v.net,0))}</b>. Le dividende est versé le jour du détachement à qui détenait l'action la veille, après la retenue à la source de 10 %.</div></div>`:''}
   <div class="card" style="margin-top:14px"><h3>Frais de simulation</h3>
     <div class="muted" style="font-size:13px;margin-bottom:6px">Indique les conditions de ton intermédiaire en bourse : elles s'appliquent à chaque achat et à chaque vente que tu passes dans l'application.</div>
     <div class="toolbar" style="align-items:flex-end;margin:0">
@@ -1291,7 +1304,7 @@ function pageClient(em){
   </div>
   <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Positions</h3><div>Valeur du portefeuille titres : <b class="num">${dt(t.inv)}</b> <span class="muted" style="font-size:13px">· liquidités ${dt(t.cash)} · total ${dt(t.tot)}</span></div></div>${t.ps.length?`<div class="tw" style="margin-top:8px"><table><thead><tr><th>Valeur</th><th>Quantité</th><th>PRU</th><th>Cours</th><th>Montant</th><th>% PF</th><th>+/- value</th></tr></thead><tbody>${t.ps.map(x=>`<tr><td>${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.pru)}</td><td class="num">${px(x.c)}</td><td class="num">${dt(x.val)}</td><td class="num">${pct(x.val/t.tot,false)}</td><td class="num ${cls(x.pv)}">${x.pv>=0?'+':''}${F3.format(x.pv)} (${pct(x.pvp)})</td></tr>`).join('')}</tbody><tfoot><tr style="font-weight:700"><td>Total titres</td><td></td><td></td><td></td><td class="num">${dt(t.inv)}</td><td class="num">${pct(t.inv/t.tot,false)}</td><td></td></tr></tfoot></table></div>`:'<div class="empty">Aucune position.</div>'}</div>
   <div class="card" style="margin-top:14px"><h3>Diagnostic du portefeuille</h3>${diagHTML(a)}</div>
-  <div class="card" style="margin-top:14px"><h3>Historique des opérations</h3>${a.tx.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Sens</th><th>Valeur</th><th>Quantité</th><th>Cours</th><th>Montant</th></tr></thead><tbody>${[...a.tx].reverse().map(x=>`<tr><td>${dfr(x.d)}</td><td style="text-align:right"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span></td><td style="text-align:right">${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.p)}</td><td class="num">${F3.format(x.s==='A'?-(x.q*x.p+x.f):x.q*x.p-x.f)}</td></tr>${x.memo?`<tr class="fee"><td></td><td colspan="5" style="text-align:left" class="muted">📝 ${esc(x.memo)}</td></tr>`:''}`).join('')}</tbody></table></div>`:'<div class="empty">Aucune opération.</div>'}</div>`;
+  <div class="card" style="margin-top:14px"><h3>Historique des opérations</h3>${a.tx.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Sens</th><th>Valeur</th><th>Quantité</th><th>Cours</th><th>Montant</th></tr></thead><tbody>${[...a.tx].reverse().map(x=>`<tr><td>${dfr(x.d)}</td><td style="text-align:right"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span></td><td style="text-align:right">${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.p)}</td><td class="num">${F3.format(x.s==='A'?-(x.q*x.p+x.f):x.q*x.p-x.f)}</td></tr>${x.memo?`<tr class="fee"><td></td><td colspan="5" style="text-align:left" class="muted">📝 ${esc(x.memo)}</td></tr>`:''}`).join('')}${(a.divs||[]).slice().reverse().map(v=>`<tr><td>${dfr(v.d)}</td><td style="text-align:right"><span class="pill">💰 Dividende</span></td><td style="text-align:right">${esc(v.n)}</td><td class="num">${F0.format(v.q)}</td><td class="num">${F3.format(v.m)}</td><td class="num up">${F3.format(v.net)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucune opération.</div>'}</div>`;
   bindAccButtons(()=>pageClient(em));if($('emFix'))$('emFix').onclick=()=>fixEmail(em);
 }
 
@@ -1548,14 +1561,15 @@ function labRead(n,A,b,r,o){const P=x=>pct(x),Pa=x=>pct(Math.abs(x),false);if(o.
   const kd=LAB_DATA[r.d][1];return['muted',`${labLabel(r)} : ${labFmt(kd,o.res,r.o)}${o.ecart!=null?`, écart de ${P(o.ecart)} avec la référence`:''}.`,0]}
 /* Cloche d'alertes : opportunités d'achat (lecture technique du jour) et titres détenus à vendre */
 let _ALR=null;
-function alertList(){const a=acct();if(!a)return{buy:[],sell:[]};const key=LAST+'|'+(a.tx||[]).length;if(_ALR&&_ALR.key===key)return _ALR;
+function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[]};const key=LAST+'|'+(a.tx||[]).length+'|'+(a.divs||[]).length;if(_ALR&&_ALR.key===key)return _ALR;
   const held=positions(a).map(x=>x.n);const buy=[],sell=[];
   for(const n of TRADABLE){const r=readingAt(n,D[LAST]);if(!r)continue;const c=DATA.stocks[n].c[LAST];
     if(held.includes(n)){if(r.concl==='Vente')sell.push({n,r,c})}else if(r.concl==='Achat'||r.concl==='Achat prudent')buy.push({n,r,c})}
-  buy.sort((x,y)=>y.r.score-x.r.score);sell.sort((x,y)=>x.r.score-y.r.score);return _ALR={key,buy,sell}}
-const alertKey=(x,type)=>D[LAST]+'|'+type+'|'+x.n;
+  buy.sort((x,y)=>y.r.score-x.r.score);sell.sort((x,y)=>x.r.score-y.r.score);
+  const lim=D[Math.max(0,LAST-21)],div=(a.divs||[]).filter(v=>v.d>=lim).slice().reverse();return _ALR={key,buy,sell,div}}
+const alertKey=(x,type)=>type==='D'?'DIV|'+x.n+'|'+x.d:D[LAST]+'|'+type+'|'+x.n;
 function alertSeen(){const a=acct();return new Set((a&&a.alertSeen)||[])}
-function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length;
+function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length+L.div.filter(x=>!seen.has(alertKey(x,'D'))).length;
   b.textContent=n>99?'99+':n;b.style.display=n?'':'none';b.style.background='#d63031'}catch(e){console.warn(e)}}
 function closeAlerts(){const p=$('alertPanel');if(p)p.remove();document.removeEventListener('click',alertOutside,true)}
 function alertOutside(e){const p=$('alertPanel');if(p&&!p.contains(e.target)&&!$('alertBtn').contains(e.target))closeAlerts()}
@@ -1565,17 +1579,22 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}const L=alertList
       <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:${up?'rgba(22,121,74,.14)':'rgba(192,57,43,.14)'};color:${up?'var(--up)':'var(--down)'}">${up?'▲':'▼'}</div>
       <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : ${up?`opportunité d’achat (<b>${x.r.concl}</b>, score +${x.r.score})`:`la lecture conseille de <b>vendre</b> ce titre de ton portefeuille (score ${x.r.score})`} à ${px(x.c)} DT.<div class="muted" style="font-size:12px;margin-top:2px">${esc(why)}</div><div style="font-size:11px;margin-top:2px;color:${isNew?'#1877f2':'var(--muted)'}">${dfr(D[LAST])}${isNew?' · nouveau':''}</div></div>
       ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
+  const ditem=x=>{const isNew=!seen.has(alertKey(x,'D'));return`<a href="#portefeuille" class="alitem" style="display:flex;gap:10px;padding:10px 12px;text-decoration:none;color:var(--ink);border-radius:8px;${isNew?'background:rgba(24,119,242,.08)':''}">
+      <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(212,160,23,.18)">💰</div>
+      <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : dividende de <b>${F3.format(x.m)} DT</b> par action sur tes ${F0.format(x.q)} titres. <b class="up">${dt(x.net)}</b> net crédités sur tes liquidités.<div class="muted" style="font-size:12px;margin-top:2px">Brut ${dt(x.b)} · retenue à la source 10 % : ${dt(x.r)}</div><div style="font-size:11px;margin-top:2px;color:${isNew?'#1877f2':'var(--muted)'}">Détachement du ${dfr(x.d)}${isNew?' · nouveau':''}</div></div>
+      ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
   const r=$('alertBtn').getBoundingClientRect(),W=Math.min(380,innerWidth-16);const p=document.createElement('div');p.id='alertPanel';
   p.style.cssText=`position:fixed;top:${r.bottom+8}px;left:${Math.max(8,Math.min(r.right-W,innerWidth-W-8))}px;width:${W}px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:60;padding:8px`;
-  const n=L.sell.length+L.buy.length;
+  const n=L.sell.length+L.buy.length+L.div.length;
   p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px 8px"><b style="font-size:18px">Alertes</b><span class="muted" style="font-size:12px">${n} au ${dfr(D[LAST])}</span></div>
+    ${L.div.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">DIVIDENDES REÇUS</div>${L.div.map(ditem).join('')}`:''}
     ${L.sell.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">À VENDRE DANS MON PORTEFEUILLE</div>${L.sell.map(x=>item(x,'V')).join('')}`:''}
     ${L.buy.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">OPPORTUNITÉS D’ACHAT</div>${L.buy.map(x=>item(x,'A')).join('')}`:''}
     ${n?'':'<div class="muted" style="padding:16px 12px;font-size:13px">Aucune alerte aujourd’hui.</div>'}
     <div class="muted" style="font-size:11px;padding:8px 12px 4px;border-top:1px solid var(--line);margin-top:6px">D’après la lecture technique de la page Analyse, recalculée chaque jour de bourse. Simulateur pédagogique, pas un conseil en investissement.</div>`;
   document.body.appendChild(p);p.querySelectorAll('.alitem').forEach(x=>x.onclick=()=>closeAlerts());setTimeout(()=>document.addEventListener('click',alertOutside,true),0);
   // tout est vu : le compteur repasse à zéro
-  const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[LAST]));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
+  const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A')),...L.div.map(x=>alertKey(x,'D'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[LAST])||k.startsWith('DIV|'));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
   alertBadge()}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
@@ -1666,7 +1685,7 @@ function pageApprendre(id){
 /* =========================================================
    Navigation
    ========================================================= */
-function route(){if(!ME)return;migrateStamp();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
+function route(){if(!ME)return;migrateStamp();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client')&&!isAdmin())page='accueil';

@@ -131,7 +131,7 @@ def add_day(raw, day, q):
 
 def build(raw):
     t = open(TPL, encoding='utf-8').read()
-    page = t.replace('/*DATA*/', 'const DATA=' + json.dumps({'dates': raw['dates'], 'stocks': raw['stocks'], 'fund': raw.get('fund', {}), 'div': raw.get('div', {})}, separators=(',', ':'), ensure_ascii=False) + ';')
+    page = t.replace('/*DATA*/', 'const DATA=' + json.dumps({'dates': raw['dates'], 'stocks': raw['stocks'], 'fund': raw.get('fund', {}), 'div': raw.get('div', {}), 'divh': raw.get('divh', {})}, separators=(',', ':'), ensure_ascii=False) + ';')
     open(OUT, 'w', encoding='utf-8').write(page)
     print('index.html reconstruit :', len(page), 'caractères, dernière séance', raw['dates'][-1])
 

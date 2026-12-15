@@ -50,6 +50,10 @@ def calendrier(rows, raw):
             continue
         div[name] = {'m': montant, 'd': date, 'maj': today.isoformat()}
         vus += 1
+        if date and montant is not None:  # historique permanent : sert à verser le dividende dans les portefeuilles
+            h = raw.setdefault('divh', {}).setdefault(name, [])
+            h[:] = [e for e in h if e['d'] != date] + [{'d': date, 'm': montant}]
+            h.sort(key=lambda e: e['d'])
     # on oublie un dividende deja detache depuis plus de 60 jours
     for k in list(div):
         d = div[k].get('d')
