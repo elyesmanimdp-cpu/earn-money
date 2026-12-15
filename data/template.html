@@ -344,12 +344,12 @@ function divHTML(n){const v=divOf(n),f=fundAll()[n];const dern=f&&+f.dpa>0?`Dern
   const proch=v?`Prochain dividende : <b>${v.m!=null?px(+v.m)+' DT':'montant à confirmer'}</b>${v.d?` · détachement le <b>${dfr(v.d)}</b>${v.d<D[LAST]?' (passé)':''}`:' · date non encore annoncée'}`:'Prochain dividende : pas encore annoncé';
   return `<div class="card" style="margin:10px 0;padding:10px 14px;font-size:13px;line-height:1.6"><b>💰 Dividende · ${esc(n)}</b><br>${dern}<br>${proch}</div>`}
 /* Cycles de hausse et de baisse (méthode du fichier STAT BOURSE, feuille ANALYSE) :
-   série = séances consécutives de hausse (ou de baisse) ; ratio /MIN = (cours − 1er cours de la série) / 1er cours ; ratio /MOY = (cours − moyenne de la série) / moyenne */
+   série = séances consécutives de hausse (ou de baisse) ; ratio /MIN = (cours − clôture de la veille du début de la série, vrai point bas ou haut) / cette clôture ; ratio /MOY = (cours − moyenne de la série) / moyenne */
 function cycles(n,at=LAST){const S=DATA.stocks[n];if(!S)return null;const c=[];for(let i=0;i<=at;i++){const v=S.c[i];if(v!=null)c.push(v)}if(c.length<30)return null;
   let up=0,dn=0,us=0,ds=0,uf=0,df=0;const U=[],B=[];let ur=null,br=null,downDays=0;
   for(let i=1;i<c.length;i++){const e=c[i]/c[i-1]-1;
-    if(e>0){if(dn){B.push([dn,br]);dn=0}up++;us+=c[i];if(up===1)uf=c[i];ur=(c[i]-uf)/uf}
-    else if(e<0){if(up){U.push([up,ur]);up=0}dn++;ds+=c[i];if(dn===1)df=c[i];br=(c[i]-df)/df;downDays++}
+    if(e>0){if(dn){B.push([dn,br]);dn=0}up++;us+=c[i];if(up===1)uf=c[i-1];ur=(c[i]-uf)/uf}
+    else if(e<0){if(up){U.push([up,ur]);up=0}dn++;ds+=c[i];if(dn===1)df=c[i-1];br=(c[i]-df)/df;downDays++}
     else{if(up){U.push([up,ur]);up=0}if(dn){B.push([dn,br]);dn=0}}
     if(!up)us=0;if(!dn)ds=0}
   const last=c[c.length-1];const cur=up?{t:'h',n:up,rMin:(last-uf)/uf,rMoy:(last-us/up)/(us/up)}:dn?{t:'b',n:dn,rMin:(last-df)/df,rMoy:(last-ds/dn)/(ds/dn)}:{t:'0',n:0};
@@ -361,12 +361,12 @@ function cycHTML(n){const y=cycles(n);if(!y)return '<h3>Cycles de hausse et de b
   const row=(a,b)=>`<div>${a}</div><div>${b}</div>`;
   return `<h3>Cycles de hausse et de baisse</h3>
   <div style="font-size:14px;margin:4px 0 8px">${k.n?`<b>${H?'Hausse':'Baisse'} depuis ${k.n} séance${k.n>1?'s':''}</b> · ${k.n}<sup>${k.n===1?'er':'e'}</sup> jour sur un record de ${R.max} (moyenne ${F1.format(R.moy)}) ${verdict}`:'<b>Pas de série en cours</b> (cours inchangé à la dernière séance).'}</div>
-  <div class="ind num">${k.n?row(`${H?'Hausse':'Baisse'} depuis le 1er jour de la série (ratio /MIN)`,`<span class="${H?'up':'down'}">${pct(k.rMin)}</span> · record ${pct(recRatio)}`)+row('Écart avec la moyenne de la série (ratio /MOY)',pct(k.rMoy)):''}
+  <div class="ind num">${k.n?row(`${H?'Hausse':'Baisse'} depuis le point de départ de la série (ratio /MIN)`,`<span class="${H?'up':'down'}">${pct(k.rMin)}</span> · record ${pct(recRatio)}`)+row('Écart avec la moyenne de la série (ratio /MOY)',pct(k.rMoy)):''}
   ${row('Cycles de hausse : nombre · durée max · durée moyenne',`${y.U.nb} · ${y.U.max} j · ${F1.format(y.U.moy)} j`)}
   ${row('Cycles de baisse : nombre · durée max · durée moyenne',`${y.B.nb} · ${y.B.max} j · ${F1.format(y.B.moy)} j`)}
   ${row('Plus forte hausse sur une série · plus forte baisse sur une série',`<span class="up">${pct(y.maxAug)}</span> · <span class="down">${pct(y.maxBai)}</span>`)}
   ${row('Part des séances en baisse',pct(y.pBaisse,false))}</div>
-  <div class="muted" style="font-size:12px;margin-top:6px">Calculé sur ${F0.format(y.seances)} séances, selon la méthode du fichier STAT BOURSE. Lecture pédagogique, pas un conseil.</div>`}
+  <div class="muted" style="font-size:12px;margin-top:6px">Calculé sur ${F0.format(y.seances)} séances, selon la méthode du fichier STAT BOURSE (ratio /MIN mesuré depuis la clôture de la veille du début de la série). Lecture pédagogique, pas un conseil.</div>`}
 function fundOf(n,c){const f=fundAll()[n];if(!f)return null;const bpa=+f.bpa,dpa=+f.dpa;return{...f,per:bpa>0?c/bpa:null,rdt:dpa>0?dpa/c:null}}
 function levels(name,i){
   const s=S(name),c=s.c[i],H=k=>s.h[k]??s.c[k],L=k=>s.l[k]??s.c[k];
