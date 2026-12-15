@@ -154,6 +154,8 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
 nav.tabs a{padding:7px 8px;font-size:13.5px}
 @media(max-width:1320px){#uName{display:none}}
 @media(max-width:1180px){nav.tabs{flex-wrap:wrap;overflow:visible;row-gap:2px}}
+
+.alitem:hover{background:var(--soft)!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1484,13 +1486,30 @@ function alertList(){const a=acct();if(!a)return{buy:[],sell:[]};const key=LAST+
   for(const n of TRADABLE){const r=readingAt(n,D[LAST]);if(!r)continue;const c=DATA.stocks[n].c[LAST];
     if(held.includes(n)){if(r.concl==='Vente')sell.push({n,r,c})}else if(r.concl==='Achat'||r.concl==='Achat prudent')buy.push({n,r,c})}
   buy.sort((x,y)=>y.r.score-x.r.score);sell.sort((x,y)=>x.r.score-y.r.score);return _ALR={key,buy,sell}}
-function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList();const n=L.buy.length+L.sell.length;b.textContent=n>99?'99+':n;b.style.display=n?'':'none';b.style.background='#d63031'}catch(e){console.warn(e)}}
-function openAlerts(){const L=alertList();const item=(x,cls)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${esc(x.n)}</b> <span class="pill ${cls}">${x.r.concl}</span> <span class="muted" style="font-size:12px">score ${x.r.score>0?'+':''}${x.r.score} · ${px(x.c)} DT</span><div class="muted" style="font-size:12px;margin-top:2px">${esc((x.r.pts.find(q=>q[0]===(cls==='up'?'up':'down'))||['',''])[1])}</div></div><a class="btn small" href="#action/${encodeURIComponent(x.n)}" data-close style="text-decoration:none;white-space:nowrap">Voir l’analyse</a></div>`;
-  $('fTitle').textContent='Alertes du '+dfr(D[LAST]);
-  $('fBody').innerHTML=`<h3 style="margin:10px 0 4px;color:var(--down)">▼ À vendre dans mon portefeuille (${L.sell.length})</h3>${L.sell.length?L.sell.map(x=>item(x,'down')).join(''):'<div class="muted" style="font-size:13px">Aucun titre de ton portefeuille n’a une lecture « Vente » aujourd’hui.</div>'}
-   <h3 style="margin:16px 0 4px;color:var(--up)">▲ Opportunités d’achat (${L.buy.length})</h3>${L.buy.length?L.buy.map(x=>item(x,'up')).join(''):'<div class="muted" style="font-size:13px">Aucune valeur n’a une lecture « Achat » aujourd’hui.</div>'}
-   <div class="muted" style="font-size:12px;margin-top:12px">Ces alertes reprennent la conclusion de la lecture technique de la page Analyse, recalculée chaque soir avec les cours de clôture. Simulateur pédagogique : ce n’est pas un conseil en investissement.</div>`;
-  $('fBody').querySelectorAll('[data-close]').forEach(x=>x.onclick=()=>$('ficheModal').classList.remove('on'));$('ficheModal').classList.add('on')}
+const alertKey=(x,type)=>D[LAST]+'|'+type+'|'+x.n;
+function alertSeen(){const a=acct();return new Set((a&&a.alertSeen)||[])}
+function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length;
+  b.textContent=n>99?'99+':n;b.style.display=n?'':'none';b.style.background='#d63031'}catch(e){console.warn(e)}}
+function closeAlerts(){const p=$('alertPanel');if(p)p.remove();document.removeEventListener('click',alertOutside,true)}
+function alertOutside(e){const p=$('alertPanel');if(p&&!p.contains(e.target)&&!$('alertBtn').contains(e.target))closeAlerts()}
+function openAlerts(){if($('alertPanel')){closeAlerts();return}const L=alertList(),seen=alertSeen();
+  const item=(x,type)=>{const isNew=!seen.has(alertKey(x,type)),up=type==='A';const why=(x.r.pts.find(q=>q[0]===(up?'up':'down'))||['',''])[1];
+    return`<a href="#action/${encodeURIComponent(x.n)}" class="alitem" style="display:flex;gap:10px;padding:10px 12px;text-decoration:none;color:var(--ink);border-radius:8px;${isNew?'background:rgba(24,119,242,.08)':''}">
+      <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:${up?'rgba(22,121,74,.14)':'rgba(192,57,43,.14)'};color:${up?'var(--up)':'var(--down)'}">${up?'▲':'▼'}</div>
+      <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : ${up?`opportunité d’achat (<b>${x.r.concl}</b>, score +${x.r.score})`:`la lecture conseille de <b>vendre</b> ce titre de ton portefeuille (score ${x.r.score})`} à ${px(x.c)} DT.<div class="muted" style="font-size:12px;margin-top:2px">${esc(why)}</div><div style="font-size:11px;margin-top:2px;color:${isNew?'#1877f2':'var(--muted)'}">${dfr(D[LAST])}${isNew?' · nouveau':''}</div></div>
+      ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
+  const r=$('alertBtn').getBoundingClientRect(),W=Math.min(380,innerWidth-16);const p=document.createElement('div');p.id='alertPanel';
+  p.style.cssText=`position:fixed;top:${r.bottom+8}px;left:${Math.max(8,Math.min(r.right-W,innerWidth-W-8))}px;width:${W}px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:60;padding:8px`;
+  const n=L.sell.length+L.buy.length;
+  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px 8px"><b style="font-size:18px">Alertes</b><span class="muted" style="font-size:12px">${n} au ${dfr(D[LAST])}</span></div>
+    ${L.sell.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">À VENDRE DANS MON PORTEFEUILLE</div>${L.sell.map(x=>item(x,'V')).join('')}`:''}
+    ${L.buy.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">OPPORTUNITÉS D’ACHAT</div>${L.buy.map(x=>item(x,'A')).join('')}`:''}
+    ${n?'':'<div class="muted" style="padding:16px 12px;font-size:13px">Aucune alerte aujourd’hui.</div>'}
+    <div class="muted" style="font-size:11px;padding:8px 12px 4px;border-top:1px solid var(--line);margin-top:6px">D’après la lecture technique de la page Analyse, recalculée chaque soir. Simulateur pédagogique, pas un conseil en investissement.</div>`;
+  document.body.appendChild(p);p.querySelectorAll('.alitem').forEach(x=>x.onclick=()=>closeAlerts());setTimeout(()=>document.addEventListener('click',alertOutside,true),0);
+  // tout est vu : le compteur repasse à zéro
+  const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[LAST]));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
+  alertBadge()}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
   if(!labName||!DATA.stocks[labName])labName=TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0];
@@ -1588,7 +1607,7 @@ function route(){if(!ME)return;migrateStamp();setTimeout(alertBadge,0);if($('ale
   ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:pageAbonnements,direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'?'admin':page)));
   window.scrollTo(0,0)}
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange',()=>{closeAlerts();route()});
 // un clic sur l'onglet déjà ouvert actualise la page (ex. Admin après une nouvelle inscription)
 document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',()=>{if(location.hash.split('/')[0]===a.getAttribute('href'))setTimeout(route,0)}));
 // si un compte est créé ou modifié dans un autre onglet, l'espace admin se met à jour tout seul
