@@ -443,7 +443,13 @@ function reading(x){
   // 6. Bollinger, ADX, cycle
   if(x.bu!=null){if(x.c>=x.bu)add('down','Cours sur ou au-dessus de la bande de Bollinger supérieure : mouvement étiré à la hausse.');else if(x.c<=x.bl)add('up','Cours sur ou sous la bande de Bollinger inférieure : mouvement étiré à la baisse.')}
   if(x.adx!=null){if(x.adx>=25)add('muted',`ADX à ${F1.format(x.adx)} : tendance marquée (${x.pdi>x.mdi?'acheteurs':'vendeurs'} dominants).`);else add('muted',`ADX à ${F1.format(x.adx)} : pas de tendance nette, les signaux de tendance sont moins fiables.`)}
-  if(x.cyc>0)add(x.dir>0?'up':'down',`${x.cyc} séance${x.cyc>1?'s':''} consécutive${x.cyc>1?'s':''} de ${x.dir>0?'hausse':'baisse'}.`);
+  // Cycles de hausse / baisse (méthode STAT BOURSE) comparés aux records de la valeur
+  {const y=cycles(x.name,i);const k=y&&y.cur;
+   if(k&&k.n){const H=k.t==='h',R=H?y.U:y.B,rec=H?y.maxAug:y.maxBai,txt=`${H?'Hausse':'Baisse'} depuis ${k.n} séance${k.n>1?'s':''} (record ${R.max}, moyenne ${F1.format(R.moy)}), ${pct(k.rMin)} depuis le début de la série (record ${pct(rec)})`;
+     const nearDur=R.max>=3&&k.n>=Math.max(3,.75*R.max),nearAmp=rec&&(H?k.rMin>=.8*rec:k.rMin<=.8*rec)&&Math.abs(k.rMin)>=.02;
+     if(H&&(nearDur||nearAmp))add('down',`${txt} : la hausse approche de son maximum habituel, risque d’essoufflement.`,-1);
+     else if(!H&&(nearDur||nearAmp))add('up',`${txt} : la baisse approche de son maximum habituel, un rebond devient probable.`,1);
+     else add('muted',`${txt} : série dans la normale.`)}}
   // 7. Supports et résistances
   if(lv.res!=null&&lv.res<=x.c*1.02)add('down',`Cours proche de la résistance à ${px(lv.res)} : il faut qu’elle soit franchie pour continuer à monter.`);
   if(lv.sup!=null&&lv.sup>=x.c*.98)add('up',`Cours proche du support à ${px(lv.sup)} : zone où les acheteurs sont déjà intervenus.`);
