@@ -8,7 +8,7 @@ aussi recent reste prioritaire dans l'application.
 
 Usage : python scripts/fondamentaux.py   (a lancer avant scripts/update.py, qui reconstruit la page)
 """
-import json, os, sys
+import datetime as dt, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from update import M  # mnemonique ilboursa -> nom de la valeur dans l'application
@@ -29,12 +29,45 @@ def dernier(v):
     return None
 
 
+def calendrier(rows, raw):
+    """Calendrier des dividendes ilboursa : [[ticker, [cellules...]], ...] -> raw['div'] = {nom: {m, d, maj}}."""
+    div = raw.get('div') or {}
+    today = dt.date.today()
+    vus = 0
+    for tk, cells in rows or []:
+        name = M.get(tk)
+        if not name:
+            continue
+        date, montant = None, None
+        for c in cells:
+            c = (c or '').strip()
+            m = re.fullmatch(r'(\d{2})/(\d{2})/(\d{4})', c)
+            if m and not date:
+                date = f'{m[3]}-{m[2]}-{m[1]}'
+            elif montant is None and '%' not in c and re.fullmatch(r'\d+(?:[.,]\d+)?', c.replace('\u00a0', '').replace(' ', '')):
+                montant = float(c.replace('\u00a0', '').replace(' ', '').replace(',', '.'))
+        if montant is None and not date:
+            continue
+        div[name] = {'m': montant, 'd': date, 'maj': today.isoformat()}
+        vus += 1
+    # on oublie un dividende deja detache depuis plus de 60 jours
+    for k in list(div):
+        d = div[k].get('d')
+        if d and dt.date.fromisoformat(d) < today - dt.timedelta(days=60):
+            del div[k]
+    raw['div'] = div
+    print(f'Calendrier des dividendes : {vus} valeur(s) annoncée(s), {len(div)} suivie(s).')
+
+
 def main():
     if not os.path.exists(FICHIER):
         print('Pas de data/fond.json : rien à faire.')
         return
     src = json.load(open(FICHIER, encoding='utf-8'))
     raw = json.load(open(RAW, encoding='utf-8'))
+    cal = src.pop('_div', None)
+    if cal is not None:
+        calendrier(cal, raw)
     fund = raw.get('fund') or {}
     maj = []
     for tk, v in src.items():
@@ -49,7 +82,7 @@ def main():
         if (old.get('bpa'), old.get('dpa'), str(old.get('annee') or '')) != (bpa, dpa, annee):
             fund[name] = {'bpa': bpa, 'dpa': dpa, 'annee': annee, 'source': 'ilboursa'}
             maj.append(f'{name} {annee} : BPA {bpa} · dividende {dpa}')
-    if maj:
+    if maj or cal is not None:
         raw['fund'] = fund
         json.dump(raw, open(RAW, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     print(f'Fondamentaux : {len(maj)} valeur(s) nouvelle(s) ou modifiée(s), {len(fund)} valeurs renseignées au total.')
