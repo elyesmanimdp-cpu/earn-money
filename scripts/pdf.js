@@ -9,8 +9,14 @@ let pw; try { pw = require('playwright'); } catch (e) { pw = require('playwright
   const p = await b.newPage();
   for (const f of files) {
     await p.goto('file://' + path.join(dir, f));
-    await p.pdf({ path: path.join(dir, f.replace(/\.html$/, '.pdf')), format: 'A4', printBackground: true,
-                  margin: { top: '14mm', bottom: '14mm', left: '12mm', right: '12mm' } });
+    // une seule page A4 si possible : réduit l'échelle pas à pas (jusqu'à 50 %) tant que le PDF fait plus d'une page
+    const out = path.join(dir, f.replace(/\.html$/, '.pdf'));
+    for (let scale = 1; ; scale = Math.round((scale - 0.05) * 100) / 100) {
+      const buf = await p.pdf({ format: 'A4', printBackground: true, scale,
+                                margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' } });
+      const pages = (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+      if (pages <= 1 || scale <= 0.5) { fs.writeFileSync(out, buf); break; }
+    }
   }
   await b.close();
   console.log(files.length, 'PDF créé(s)');

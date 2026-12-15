@@ -828,7 +828,7 @@ const moisNom=ym=>{const [y,m]=ym.split('-');return MOIS[+m-1]+' '+y};
 function stmtMonths(a){const deb=((a.tx||[])[0]||{}).d||(a.createdAt?new Date(a.createdAt).toISOString().slice(0,7):D[LAST]);
   let y=+String(deb).slice(0,4),m=+String(deb).slice(5,7);const fin=D[LAST].slice(0,7),out=[];
   if(a.createdAt){const c=new Date(a.createdAt).toISOString().slice(0,7);if(c<`${y}-${String(m).padStart(2,'0')}`){y=+c.slice(0,4);m=+c.slice(5,7)}}
-  while(true){const k=`${y}-${String(m).padStart(2,'0')}`;out.push(k);if(k>=fin||out.length>120)break;m++;if(m>12){m=1;y++}}return out.reverse()}
+  while(true){const k=`${y}-${String(m).padStart(2,'0')}`;if(k>=fin||out.length>120)break;out.push(k);m++;if(m>12){m=1;y++}}return out.reverse()}
 function idxAtOrBefore(day){let i=D.length-1;while(i>0&&D[i]>day)i--;return D[i]<=day?i:-1}
 function monthStmtHTML(a,ym){
   const d0=ym+'-01',d1=ym+'-31',iPrev=idxAtOrBefore(ym+'-00'),iEnd=idxAtOrBefore(d1),enCours=D[LAST].slice(0,7)===ym;
@@ -869,10 +869,18 @@ function monthStmtHTML(a,ym){
    ${R('Performance depuis le départ',`${pct(tot/K-1)} (${tot-K>=0?'+':''}${dt(tot-K)})`,cls(tot-K))}
   </tbody></table>
   <div class="muted" style="font-size:12px;margin-top:8px">Relevé d'un portefeuille fictif (simulateur de formation). Gain réalisé calculé au prix de revient moyen, frais inclus.</div>`}
-function openMonthStmt(ym){const a=acct();$('fTitle').textContent='Relevé mensuel · '+moisNom(ym);
-  $('fBody').innerHTML=monthStmtHTML(a,ym)+`<div style="margin-top:12px;text-align:right"><button class="btn small" id="msPrint">Imprimer / PDF</button></div>`;
-  $('ficheModal').classList.add('on');$('msPrint').onclick=()=>{const w=window.open('','_blank');if(!w)return;
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>Relevé ${moisNom(ym)}</title><style>body{font:13px Arial,sans-serif;color:#222;margin:24px}table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1px solid #ddd;text-align:right}th{background:#f2f2f2}.up{color:#16794a}.down{color:#c0392b}.muted{color:#777}h2,h3{margin:12px 0 6px}</style><h2>EM · Earn Money</h2><h3>Relevé mensuel · ${moisNom(ym)} · ${esc(fullName(a))}</h3>${$('fBody').innerHTML.replace(/<div style="margin-top:12px;text-align:right">[\s\S]*$/,'')}`);w.document.close();w.focus();w.print()}}
+function downloadMonthStmt(ym){const a=acct(),w=window.open('','_blank');if(!w){toast('Autorise les fenêtres pop-up pour télécharger le relevé.');return}
+  const L=':root{--ink:#222;--muted:#777;--line:#e2e2e2;--up:#0a7a3e;--down:#c0392b;--soft:#f4f4f4;--panel:#fff}';
+  w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Releve-EarnMoney-${ym}</title>
+  <style>${L}@page{size:A4;margin:10mm}body{font:12px Arial,Helvetica,sans-serif;color:#222;margin:0;background:#fff}.wrap{max-width:720px;margin:0 auto;padding:8px}
+  table{width:100%;border-collapse:collapse}td,th{padding:4px 5px;border-bottom:1px solid #e2e2e2;text-align:right;white-space:nowrap}th{color:#777;font-size:10.5px;text-transform:uppercase}
+  .mst td:nth-child(2),.mst th:nth-child(2){white-space:normal;text-align:left}.up{color:#0a7a3e}.down{color:#c0392b}.muted{color:#777}.fee td{color:#777}.tw{overflow:visible}
+  h3{margin:14px 0 6px;font-size:15px}.hd{background:#0f5b4a;color:#fff;padding:12px 14px;border-radius:8px;margin-bottom:10px}.hd b{font-size:18px}
+  .no{margin:10px 0;text-align:center}.no button{padding:10px 16px;font-size:15px;border:0;border-radius:8px;background:#0f5b4a;color:#fff}
+  @media print{.no{display:none}}</style></head><body><div class="wrap" id="w"><div class="hd"><b>EM · Earn Money</b><br>Relevé mensuel · ${moisNom(ym)} · ${esc(fullName(a))}</div>
+  ${monthStmtHTML(a,ym)}</div><div class="no"><button onclick="print()">Enregistrer en PDF</button></div>
+  <script>const w=document.getElementById('w'),h=w.scrollHeight;if(h>1040)w.style.zoom=Math.max(.5,1040/h);setTimeout(()=>print(),400)<\/script></body></html>`);
+  w.document.close()}
 function migrateStamp(){const x=acct();if(!x||x.stampDay)return;x.stampDay=1;if((x.tx||[]).length&&(+x.stamp||0)>0)refees(x);saveAcct(x)}
 
 let OD=null;
@@ -1210,8 +1218,8 @@ function pagePortefeuille(){
       <button class="btn primary" id="fSave">Enregistrer</button></div>
     <div class="muted" style="font-size:12px;margin-top:8px">Exemple : vente de 20 titres à 98,800 = 1 976 DT ; commission 0,35 % = 6,916 DT ; TVA 19 % = 1,314 DT ; net = 1 967,770 DT, plus le timbre. Le timbre est compté une seule fois par jour d'opérations : tous les achats et ventes d'une même journée ne paient qu'un timbre. En enregistrant, les frais sont recalculés pour tout l'historique.</div></div>
   <div class="card" style="margin-top:14px"><div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">📄 Relevés mensuels</h3>
-    <div style="display:flex;gap:6px;align-items:center"><select id="msMonth" style="width:auto;padding:6px 8px">${stmtMonths(a).map(m=>`<option value="${m}">${moisNom(m)}${m===D[LAST].slice(0,7)?' (en cours)':''}</option>`).join('')}</select><button class="btn small primary" id="msOpen">Voir le relevé</button></div></div>
-    <div class="muted" style="font-size:12px;margin-top:6px">Opérations du mois au débit et au crédit, frais, gain ou perte réalisé et récapitulatif. Le relevé du mois écoulé est aussi envoyé par e-mail le lendemain de la fin du mois.</div></div>
+    <div style="display:flex;gap:6px;align-items:center">${stmtMonths(a).length?`<select id="msMonth" style="width:auto;padding:6px 8px">${stmtMonths(a).map(m=>`<option value="${m}">${moisNom(m)}</option>`).join('')}</select><button class="btn small primary" id="msOpen">Télécharger le PDF</button>`:''}</div></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">${stmtMonths(a).length?'Un relevé par mois terminé : opérations au débit et au crédit, frais, gain ou perte réalisé et récapitulatif, sur une page A4. Sur téléphone, choisis « Enregistrer au format PDF » dans la fenêtre d’impression.':'Ton premier relevé sera disponible au début du mois prochain, pour le mois en cours.'} Le relevé du mois écoulé est aussi envoyé par e-mail, en PDF, le lendemain de la fin du mois.</div></div>
   <div class="card" style="margin-top:14px"><div class="toolbar" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Historique des opérations (relevé)</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" id="hMode"><button data-m="valeur" class="${hMode==='valeur'?'on':''}">Par valeur</button><button data-m="chrono" class="${hMode==='chrono'?'on':''}">Chronologique</button></div><select id="hFilter" style="width:auto;padding:6px 10px"><option value="">Toutes les valeurs</option>${[...new Set(a.tx.map(x=>x.n))].sort((x,y)=>x.localeCompare(y,'fr')).map(n=>`<option ${n===hFilter?'selected':''}>${esc(n)}</option>`).join('')}</select></div></div>
     <div id="hStmt"></div></div>
@@ -1221,7 +1229,7 @@ function pagePortefeuille(){
   V().querySelectorAll('[data-fichestock]').forEach(b=>b.onclick=()=>ficheOfStock(acct(),b.dataset.fichestock));
   $('hStmt').onclick=e=>{const b=e.target.closest('[data-fiche]');if(!b)return;const a2=acct(),k=+b.dataset.fiche,x=a2.tx[k];if(x)openFiche(`Fiche mémo · ${x.s==='A'?'achat':'vente'} ${x.n}`,[[x,k]],true)};
   $('diagBtn').onclick=()=>{$('diagBody').innerHTML=diagHTML(acct());$('diagBox').style.display='';$('diagBox').scrollIntoView({behavior:'smooth',block:'start'})};$('diagClose').onclick=()=>$('diagBox').style.display='none';
-  $('hStmt').innerHTML=statementHTML(a,hFilter);if($('msOpen'))$('msOpen').onclick=()=>openMonthStmt($('msMonth').value);$('hFilter').onchange=e=>{hFilter=e.target.value;$('hStmt').innerHTML=statementHTML(acct(),hFilter)};
+  $('hStmt').innerHTML=statementHTML(a,hFilter);if($('msOpen'))$('msOpen').onclick=()=>downloadMonthStmt($('msMonth').value);$('hFilter').onchange=e=>{hFilter=e.target.value;$('hStmt').innerHTML=statementHTML(acct(),hFilter)};
   $('hMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{hMode=b.dataset.m;$('hMode').querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));$('hStmt').innerHTML=statementHTML(acct(),hFilter)});
   $('pfDate').onchange=e=>{const v=e.target.value;if(!v)return;let i=LAST;while(i>0&&D[i]>v)i--;pfIdx=i;pagePortefeuille()};if($('pfNow'))$('pfNow').onclick=()=>{pfIdx=LAST;pagePortefeuille()};
   $('fSave').onclick=()=>{const r=+$('fRate').value,s=+$('fStamp').value,v=+$('fVat').value;if(!(r>=0&&r<=5)||!(s>=0)||!(v>=0&&v<=30)){toast('Valeurs invalides : commission entre 0 et 5 %, TVA entre 0 et 30 %, timbre positif.');return}const x=acct();x.feeRate=r;x.stamp=s;x.vat=v;x.stampDay=1;const d=refees(x);saveAcct(x);
