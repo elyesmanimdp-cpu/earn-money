@@ -581,7 +581,7 @@ function chart(el,{from,to,panels,marks,until}){const U=until==null?to:until;
   });
   (marks||[]).filter(m=>m.i>=from&&m.i<=U).forEach(m=>{svg+=`<line x1="${X(m.i)}" x2="${X(m.i)}" y1="0" y2="${H-22}" stroke="${m.color}" stroke-width="1.4" stroke-dasharray="3 3" opacity=".85"/><circle cx="${X(m.i)}" cy="4" r="3.5" fill="${m.color}"/>`});
   // axe des dates
-  const nt=Math.min(6,n);for(let k=0;k<nt;k++){const i=Math.round(from+(n-1)*k/(Math.max(1,nt-1)));svg+=`<text x="${X(i)}" y="${H-4}" font-size="11" fill="var(--muted)" text-anchor="${k===0?'start':k===nt-1?'end':'middle'}">${dfr(D[i])}</text>`}
+  const nt=Math.min(6,n,Math.max(2,Math.floor((W-padL-padR)/78)));for(let k=0;k<nt;k++){const i=Math.round(from+(n-1)*k/(Math.max(1,nt-1)));svg+=`<text x="${X(i)}" y="${H-4}" font-size="11" fill="var(--muted)" text-anchor="${k===0?'start':k===nt-1?'end':'middle'}">${dfr(D[i])}</text>`}
   svg+=`<line id="xh" x1="0" x2="0" y1="0" y2="${H-22}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}">${svg}</svg><div class="tip"></div>`;
   const sv=el.querySelector('svg'),tip=el.querySelector('.tip'),xh=sv.querySelector('#xh');
@@ -1187,22 +1187,42 @@ function pageCompte(){
 
 /* ---------- Lettre de clôture (aperçu) ---------- */
 function letterHTML(a){
-  const t=totals(a),idx=snap('TUNINDEX'),m=market().filter(x=>x.date===D[LAST]);
-  const mt=m.filter(x=>x.v>0);const ups=[...mt].sort((x,y)=>y.day-x.day).slice(0,3),dns=[...mt].sort((x,y)=>x.day-y.day).slice(0,3);
-  const dayPf=t.ps.reduce((s,x)=>s+(x.day!=null?x.val-x.val/(1+x.day):0),0);
-  const line=x=>`<tr><td style="padding:4px 0">${esc(x.name)}</td><td style="text-align:right">${px(x.c)}</td><td style="text-align:right" class="${cls(x.day)}">${pct(x.day)}</td></tr>`;
-  return `<div style="max-width:620px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden">
-   <div style="background:var(--brand);color:var(--brand-ink);padding:18px 22px"><div style="font-weight:700;letter-spacing:.04em">EM · Earn Money</div><div style="font-size:13px;opacity:.85">Lettre de clôture · séance du ${dlong(D[LAST])}</div></div>
-   <div style="padding:20px 22px;font-size:14px">
-    <p style="margin-top:0">Bonjour ${esc(a.prenom||fullName(a))},</p>
-    <p>Voici le résumé de la séance à la Bourse de Tunis et de votre portefeuille d'entraînement.</p>
-    <h3 style="margin-top:18px">Le marché</h3>
-    <p>Le <b>TUNINDEX</b> clôture à <b>${F2.format(idx.c)}</b> points (<span class="${cls(idx.day)}">${pct(idx.day)}</span> sur la séance, <span class="${cls(idx.ytd)}">${pct(idx.ytd)}</span> depuis le début de l'année). ${m.filter(x=>x.day>0).length} valeurs ont progressé et ${m.filter(x=>x.day<0).length} ont reculé.</p>
-    <div class="grid g2" style="gap:14px"><div><b>Plus fortes hausses</b><table>${ups.map(line).join('')}</table></div><div><b>Plus fortes baisses</b><table>${dns.map(line).join('')}</table></div></div>
-    <h3 style="margin-top:18px">Votre portefeuille</h3>
-    <p>Valeur totale : <b>${dt(t.tot)}</b> · sur la séance : <b class="${cls(dayPf)}">${dayPf>=0?'+':''}${dt(dayPf)}</b> · depuis le départ : <b class="${cls(t.gain)}">${pct(t.perf)}</b></p>
-    ${t.ps.length?`<table><thead><tr><th>Valeur</th><th>Cours</th><th>Séance</th><th>+/- value</th><th>Lecture</th></tr></thead><tbody>${t.ps.map(x=>{const r=reading(snap(x.n));const cc=r.concl==='Non fiable'?'Non fiable':r.concl==='Vente'?'Vente':r.concl.startsWith('Achat')?'Renforcer':'Maintien';return`<tr><td>${esc(x.n)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td><td class="num ${cls(x.pv)}">${pct(x.pvp)}</td><td><span class="pill ${r.c}">${cc}</span></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">Vous n’avez pas encore de position.</p>'}
-    <p class="muted" style="font-size:12px;margin-top:20px;border-top:1px solid var(--line);padding-top:10px">Simulateur de formation : argent fictif, cours réels. Les lectures techniques sont pédagogiques et ne constituent pas un conseil en investissement. Vous pouvez vous désabonner dans « Mon compte ».</p>
+  /* même présentation que la lettre envoyée par e-mail (scripts/lettre.py) */
+  const t=totals(a),idx=snap('TUNINDEX'),mt=market().filter(x=>x.date===D[LAST]&&x.v>0);
+  const up=mt.filter(x=>x.day>0).length,dn=mt.filter(x=>x.day<0).length,cap=mt.reduce((s,x)=>s+x.v*x.c,0);
+  const top=[...mt].sort((x,y)=>y.day-x.day).slice(0,5),flop=[...mt].sort((x,y)=>x.day-y.day).slice(0,5);
+  const C=x=>x>0?'var(--up)':x<0?'var(--down)':'var(--muted)',TD='padding:6px 8px;border-bottom:1px solid var(--line)',R='text-align:right;white-space:nowrap';
+  const mv=L=>`<table style="width:100%;border-collapse:collapse;font-size:14px">${L.map(x=>`<tr><td style="${TD}">${esc(x.name)}</td><td style="${TD};${R}">${px(x.c)}</td><td style="${TD};${R};color:${C(x.day)}">${pct(x.day)}</td></tr>`).join('')}</table>`;
+  const K=t.K,f0=v=>F0.format(Math.round(v));
+  const pfh=t.ps.length?`<table style="width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed"><colgroup><col style="width:48%"><col style="width:26%"><col style="width:26%"></colgroup>
+    <tr><td style="${TD}"><b>Valeur</b></td><td style="${TD};${R};vertical-align:top"><b>Montant</b><br><span style="font-size:11px;color:var(--muted)">(DT)</span></td><td style="${TD};${R};vertical-align:top"><b>+/‑ value</b><br><span style="font-size:11px;color:var(--muted)">(DT)</span></td></tr>
+    ${t.ps.map(x=>`<tr><td style="${TD}"><b>${esc(x.n)}</b><br><span style="font-size:12px;color:var(--muted);white-space:nowrap">cours ${px(x.c)} · <span style="color:${C(x.day)}">${pct(x.day)}</span></span></td><td style="${TD};${R};vertical-align:top">${f0(x.val)}</td><td style="${TD};${R};vertical-align:top;color:${C(x.pv)}">${x.pv>=0?'+':''}${f0(x.pv)}</td></tr>`).join('')}</table>
+    <p style="font-size:12px;color:var(--muted);margin:4px 0 0">Montant et +/- value arrondis au dinar.</p>`
+    :'<p class="muted">Aucune position pour le moment. Rendez-vous dans l’onglet Marché pour passer votre premier ordre.</p>';
+  // alertes du jour : dividende détaché, titres à vendre, opportunités d'achat (version courte)
+  const L=alertList(),li=(ic,txt)=>`<tr><td style="${TD};width:30px;min-width:0;text-align:left;vertical-align:top;font-size:16px">${ic}</td><td style="${TD};font-size:14px;text-align:left;white-space:normal">${txt}</td></tr>`;
+  const hd=x=>`<tr><td colspan="2" style="text-align:left;padding:10px 8px 2px;font-size:12px;font-weight:700;color:var(--muted)">${x}</td></tr>`;
+  const rows=[];
+  for(const [n,evs] of Object.entries((typeof DATA!=='undefined'&&DATA.divh)||{}))for(const e of evs){if(e.d!==D[LAST]||e.m==null)continue;
+    const q=a.tx.filter(o=>o.n===n&&o.d<e.d).reduce((s,o)=>s+(o.s==='A'?o.q:-o.q),0);
+    if(q>0)rows.push(li('💰',`<b>${esc(n)}</b> : dividende de ${F3.format(e.m)} DT par action détaché aujourd'hui sur vos ${F0.format(q)} titres, soit <b class="up">${dt(q*e.m*(1-RAS_DIV))} net</b> (retenue à la source 10 %), crédités sur vos liquidités.`))}
+  if(L.sell.length){rows.push(hd('À VENDRE DANS VOTRE PORTEFEUILLE'));L.sell.forEach(x=>rows.push(li('<span class="down">▼</span>',`<b>${esc(x.n)}</b> · Vente · <span style="white-space:nowrap">score ${x.r.score}</span> · <span style="white-space:nowrap">${px(x.c)} DT</span>`)))}
+  const buy=L.buy.slice(0,5);if(buy.length){rows.push(hd('OPPORTUNITÉS D’ACHAT'));buy.forEach(x=>rows.push(li('<span class="up">▲</span>',`<b>${esc(x.n)}</b> · ${x.r.concl} · <span style="white-space:nowrap">score +${x.r.score}</span> · <span style="white-space:nowrap">${px(x.c)} DT</span>`)))}
+  const al=rows.length?`<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:34px"><col></colgroup>${rows.join('')}</table>`:'<p class="muted" style="margin:0">Aucune alerte aujourd’hui : rien à vendre dans votre portefeuille et pas de nouvelle opportunité d’achat.</p>';
+  return `<div style="max-width:640px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden">
+   <div style="background:var(--brand);color:var(--brand-ink);padding:16px 20px"><b style="font-size:20px">EM · Earn Money</b><br><span style="opacity:.85">Lettre de clôture · séance du ${dlong(D[LAST])}</span></div>
+   <div style="padding:18px 20px;font-size:15px">
+    <p style="margin-top:0">Bonjour ${esc(a.prenom||fullName(a)||'cher client')},</p>
+    <p>Le <b>TUNINDEX</b> a clôturé à <b>${F2.format(idx.c)}</b> points (<b style="color:${C(idx.day)}">${pct(idx.day)}</b>). ${up} valeurs en hausse, ${dn} en baisse, ${f0(cap)} DT échangés.</p>
+    <h3 style="margin:18px 0 6px">Votre portefeuille fictif</h3>
+    <p style="margin:0 0 8px">Valeur totale <b style="white-space:nowrap">${dt(t.tot)}</b><br>Titres <span style="white-space:nowrap">${dt(t.inv)}</span> · liquidités <span style="white-space:nowrap">${dt(t.cash)}</span><br>
+     Performance depuis le départ : <b style="color:${C(t.perf)}">${pct(t.perf)}</b> <span style="white-space:nowrap">(${t.gain>=0?'+':''}${f0(t.gain)} DT)</span></p>
+    ${pfh}
+    <h3 style="margin:18px 0 6px">Plus fortes hausses</h3>${mv(top)}
+    <h3 style="margin:18px 0 6px">Plus fortes baisses</h3>${mv(flop)}
+    <h3 style="margin:18px 0 6px">🔔 Vos alertes du jour</h3>${al}
+    <p style="font-size:12px;color:var(--muted);margin:4px 0 0">D’après la lecture technique de la page Analyse. Simulateur pédagogique, pas un conseil en investissement.</p>
+    <p style="font-size:12px;color:var(--muted);margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez cette lettre parce que vous l’avez demandée dans « Mon compte » ; décochez la case pour ne plus la recevoir.</p>
    </div></div>`;
 }
 function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><div class="sub">Aperçu de la lettre envoyée par e-mail à ${esc(ME)} chaque jour de bourse vers 16 h, après la mise à jour des cours ${a.newsletter?'':'(tu n’es pas abonné : coche la case dans Mon compte)'}.</div>${letterHTML(a)}`}
