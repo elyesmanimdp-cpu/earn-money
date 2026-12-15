@@ -12,7 +12,7 @@ Le jeton GitHub est lu dans le fichier jeton.txt place a cote de ce script (jama
 Usage : python serveur.py            envoi normal (jours ouvrables)
         python serveur.py --test     lit ilboursa et affiche le resultat, sans rien envoyer
 """
-import base64, datetime as dt, html, json, os, re, sys, time, urllib.request, urllib.error
+import base64, datetime as dt, html, json, os, re, ssl, sys, time, urllib.request, urllib.error
 from html.parser import HTMLParser
 
 DEPOT = 'elyesmanimdp-cpu/earn-money'
@@ -20,6 +20,12 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 JETON = os.path.join(ICI, 'jeton.txt')
 JOURNAL = os.path.join(ICI, 'journal.txt')
 IB = 'https://www.ilboursa.com'
+# Windows 7 / 2008 R2 : les certificats racine du systeme sont trop anciens -> on utilise ceux de certifi
+try:
+    import certifi
+    CTX = ssl.create_default_context(cafile=certifi.where())
+except ImportError:
+    CTX = ssl.create_default_context()
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
       'Accept-Language': 'fr-FR,fr;q=0.9'}
 
@@ -38,7 +44,7 @@ def get(path, essais=3):
     for k in range(essais):
         try:
             req = urllib.request.Request(IB + path, headers=UA)
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=60, context=CTX) as r:
                 return r.read().decode('utf-8', 'replace')
         except Exception as e:
             if k == essais - 1:
@@ -184,7 +190,7 @@ def gh(methode, chemin, donnees=None):
                                  data=json.dumps(donnees).encode() if donnees is not None else None,
                                  headers={'Authorization': 'Bearer ' + jeton, 'Accept': 'application/vnd.github+json',
                                           'User-Agent': 'EarnMoney-serveur/1.0', 'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=60, context=CTX) as r:
         return json.loads(r.read().decode())
 
 
