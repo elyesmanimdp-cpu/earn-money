@@ -38,6 +38,35 @@ def dernier_run(jour):
     return None
 
 
+def site_a_jour(jour):
+    """Le site publié affiche-t-il la séance du jour ? (None si impossible à vérifier)"""
+    base = 'https://elyesmanimdp-cpu.github.io/earn-money/'
+    try:
+        h = {'User-Agent': UA, 'Cache-Control': 'no-cache'}
+        page = urllib.request.urlopen(urllib.request.Request(base + '?t=' + str(dt.datetime.now().timestamp()), headers=h), timeout=30).read().decode('utf-8', 'replace')
+        import re
+        m = re.search(r'src="(data\.js[^"]*)"', page)
+        txt = urllib.request.urlopen(urllib.request.Request(base + (m.group(1) if m else 'data.js'), headers=h), timeout=60).read().decode('utf-8', 'replace') if m else page
+        return '"' + jour.isoformat() + '"]' in txt[:200000] or '"' + jour.isoformat() + '"],' in txt[:200000]
+    except Exception as e:
+        print('Vérification du site impossible :', e)
+        return None
+
+
+def republier():
+    """Relance « Mise a jour et publication » (sans nouvelle séance : aucune lettre n'est renvoyée)."""
+    tok = os.environ.get('GITHUB_TOKEN', '')
+    req = urllib.request.Request(f'https://api.github.com/repos/{DEPOT}/actions/workflows/mise-a-jour.yml/dispatches', method='POST',
+                                 data=json.dumps({'ref': 'main'}).encode(),
+                                 headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'User-Agent': UA, 'Content-Type': 'application/json'})
+    try:
+        urllib.request.urlopen(req, timeout=30)
+        return True
+    except Exception as e:
+        print('Relance impossible :', e)
+        return False
+
+
 def main():
     jour = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()
     if '--date' in sys.argv:
@@ -67,6 +96,15 @@ def main():
                  + ('effectuées.' if run and run.get('conclusion') == 'success' else
                     f"à vérifier (exécution GitHub : {run.get('conclusion') or run.get('status')})." if run else 'à vérifier dans GitHub Actions.')
                  + '</p>')
+        pub = site_a_jour(jour)
+        if pub is False:
+            ok_r = republier()
+            sujet = f"⚠️ Mise à jour faite, site à republier · séance du {jour.strftime('%d/%m/%Y')}"
+            corps += (f"{p}<b>Attention :</b> le site en ligne affiche encore l'ancienne séance (publication GitHub Pages en échec). "
+                      + ('La republication a été relancée automatiquement ; elle prend quelques minutes, sans renvoyer la lettre.' if ok_r
+                         else 'La relance automatique a échoué : relance « Mise a jour et publication » dans GitHub Actions.') + '</p>')
+        elif pub:
+            corps += f"{p}Site en ligne vérifié : il affiche bien la séance du jour.</p>"
     else:
         sujet = f"❌ ÉCHEC de la mise à jour · séance du {jour.strftime('%d/%m/%Y')}"
         if run:
