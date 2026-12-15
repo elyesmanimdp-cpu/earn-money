@@ -103,6 +103,18 @@ def add_day(raw, day, q):
     same = sum(1 for n in traded if n in st and st[n]['c'][-1] == q[n]['c'] and st[n]['v'][-1] == q[n]['v'])
     if same >= 0.9 * len(traded):
         print('Les cours sont identiques à la séance du', dates[-1], ': pas de nouvelle séance.'); return False
+    # une valeur non échangée du jour reste affichée avec sa DERNIÈRE transaction (volume, haut, bas, cours) :
+    # si tout est identique à sa dernière séance avec échange, ce n'est pas une transaction du jour
+    def stale(name, x):
+        s = st.get(name)
+        if not s or name in INDICES or not x['v']: return False
+        for k in range(len(s['v']) - 1, -1, -1):
+            if s['v'][k]:
+                return s['v'][k] == x['v'] and s['c'][k] == x['c'] and s['h'][k] == max(x['h'], x['c']) and s['l'][k] == min(x['l'], x['c'])
+        return False
+    rep = [n for n in traded if stale(n, q[n])]
+    for n in rep: q[n] = {**q[n], 'v': 0.0}
+    if rep: print('Sans échange ce jour (dernière transaction répétée par la page) :', ', '.join(rep))
     dates.append(day)
     for name, s in st.items():
         x = q.get(name)
