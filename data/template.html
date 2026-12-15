@@ -219,7 +219,7 @@ nav.tabs a{padding:7px 8px;font-size:13.5px}
       <a href="#compte" data-p="compte">Mon compte</a>
       <a href="#admin" data-p="admin" id="navAdmin" style="display:none">Admin</a>
     </nav>
-    <div class="user"><span id="uDays" class="pill" style="display:none"></span><span id="uName"></span><button class="btn small" id="logout">Déconnexion</button></div>
+    <div class="user"><button class="btn small" id="alertBtn" title="Alertes : opportunités d’achat et ventes conseillées" style="position:relative;padding:6px 9px"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="alertNb" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--down);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center"></span></button><span id="uDays" class="pill" style="display:none"></span><span id="uName"></span><button class="btn small" id="logout">Déconnexion</button></div>
   </div></header>
   <main id="view"></main>
 </div>
@@ -1477,6 +1477,20 @@ function labRead(n,A,b,r,o){const P=x=>pct(x),Pa=x=>pct(Math.abs(x),false);if(o.
   if(r.d==='pv'&&r.o==='mean')return['muted',`Le titre représente en moyenne ${pct(o.res,false)} du volume du marché sur la période${o.res<.002?' : titre peu échangé, prudence sur la liquidité':''}.`,0];
   if(r.d==='amp'&&r.o==='mean')return['muted',`Écart moyen de ${pct(o.res,false)} entre le plus haut et le plus bas d’une séance.`,0];
   const kd=LAB_DATA[r.d][1];return['muted',`${labLabel(r)} : ${labFmt(kd,o.res,r.o)}${o.ecart!=null?`, écart de ${P(o.ecart)} avec la référence`:''}.`,0]}
+/* Cloche d'alertes : opportunités d'achat (lecture technique du jour) et titres détenus à vendre */
+let _ALR=null;
+function alertList(){const a=acct();if(!a)return{buy:[],sell:[]};const key=LAST+'|'+(a.tx||[]).length;if(_ALR&&_ALR.key===key)return _ALR;
+  const held=positions(a).map(x=>x.n);const buy=[],sell=[];
+  for(const n of TRADABLE){const r=readingAt(n,D[LAST]);if(!r)continue;const c=DATA.stocks[n].c[LAST];
+    if(held.includes(n)){if(r.concl==='Vente')sell.push({n,r,c})}else if(r.concl==='Achat'||r.concl==='Achat prudent')buy.push({n,r,c})}
+  buy.sort((x,y)=>y.r.score-x.r.score);sell.sort((x,y)=>x.r.score-y.r.score);return _ALR={key,buy,sell}}
+function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList();const n=L.buy.length+L.sell.length;b.textContent=n>99?'99+':n;b.style.display=n?'':'none';b.style.background='#d63031'}catch(e){console.warn(e)}}
+function openAlerts(){const L=alertList();const item=(x,cls)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${esc(x.n)}</b> <span class="pill ${cls}">${x.r.concl}</span> <span class="muted" style="font-size:12px">score ${x.r.score>0?'+':''}${x.r.score} · ${px(x.c)} DT</span><div class="muted" style="font-size:12px;margin-top:2px">${esc((x.r.pts.find(q=>q[0]===(cls==='up'?'up':'down'))||['',''])[1])}</div></div><a class="btn small" href="#action/${encodeURIComponent(x.n)}" data-close style="text-decoration:none;white-space:nowrap">Voir l’analyse</a></div>`;
+  $('fTitle').textContent='Alertes du '+dfr(D[LAST]);
+  $('fBody').innerHTML=`<h3 style="margin:10px 0 4px;color:var(--down)">▼ À vendre dans mon portefeuille (${L.sell.length})</h3>${L.sell.length?L.sell.map(x=>item(x,'down')).join(''):'<div class="muted" style="font-size:13px">Aucun titre de ton portefeuille n’a une lecture « Vente » aujourd’hui.</div>'}
+   <h3 style="margin:16px 0 4px;color:var(--up)">▲ Opportunités d’achat (${L.buy.length})</h3>${L.buy.length?L.buy.map(x=>item(x,'up')).join(''):'<div class="muted" style="font-size:13px">Aucune valeur n’a une lecture « Achat » aujourd’hui.</div>'}
+   <div class="muted" style="font-size:12px;margin-top:12px">Ces alertes reprennent la conclusion de la lecture technique de la page Analyse, recalculée chaque soir avec les cours de clôture. Simulateur pédagogique : ce n’est pas un conseil en investissement.</div>`;
+  $('fBody').querySelectorAll('[data-close]').forEach(x=>x.onclick=()=>$('ficheModal').classList.remove('on'));$('ficheModal').classList.add('on')}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
   if(!labName||!DATA.stocks[labName])labName=TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0];
@@ -1510,7 +1524,8 @@ function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRES
       const g=sc>=2?['up','plutôt haussière']:sc<=-2?['down','plutôt baissière']:sc>0?['up','légèrement positive']:sc<0?['down','légèrement négative']:['muted','neutre'];
       return`<h3 style="margin-top:16px">4. Lecture de mes calculs</h3><ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.6">${L.map(([k,x])=>`<li${x[0]==='up'?' style="color:var(--up)"':x[0]==='down'?' style="color:var(--down)"':''}><b>${k+1}.</b> ${x[1]}</li>`).join('')}</ul>
       <div style="margin-top:10px;font-size:14px"><b>Lecture d’ensemble :</b> <span class="pill ${g[0]==='muted'?'':g[0]}">${g[1]}</span> <span class="muted" style="font-size:12px">(score ${sc>0?'+':''}${sc} sur ${nb} ${nb>1?'signaux directionnels':'signal directionnel'})</span></div>
-      <div class="muted" style="font-size:12px;margin-top:4px">Lecture pédagogique de tes calculs, à croiser avec la lecture technique de la page Analyse. Ce n’est pas un conseil en investissement.</div>`})()}`;
+      ${(()=>{const rr=readingAt(labName,D[LAST]);return rr?`<div style="margin-top:8px;font-size:13px;padding:8px 10px;background:var(--soft);border-radius:8px">Cette lecture décrit <b>ce qui s’est passé sur la période choisie</b>. Elle ne dit pas s’il faut acheter aujourd’hui. Pour une décision à la date du ${dfr(D[LAST])}, la lecture technique de la page Analyse donne : <span class="pill ${rr.c==='muted'?'':rr.c}">${rr.concl}</span> (score ${rr.score>0?'+':''}${rr.score}). Une valeur qui a déjà beaucoup monté peut être à conserver plutôt qu’à acheter. <a href="#action/${encodeURIComponent(labName)}">Voir l’analyse</a></div>`:''})()}
+      <div class="muted" style="font-size:12px;margin-top:4px">Lecture pédagogique de tes calculs. Ce n’est pas un conseil en investissement.</div>`})()}`;
     if(labShow)draw()};
   const draw=()=>{const cols=['var(--c1)','var(--c2)','var(--c3)','#c0392b','#7d5ba6'];const kinds=[...new Set(a.labo.map(r=>r.d))];const panels=[];
     const priceK=kinds.filter(k=>LAB_DATA[k][1]==='px');const lines=[{v:labSeries(labName,'c'),color:'var(--ink)',label:'Cours de clôture'}];
@@ -1565,7 +1580,7 @@ function pageApprendre(id){
 /* =========================================================
    Navigation
    ========================================================= */
-function route(){if(!ME)return;migrateStamp();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
+function route(){if(!ME)return;migrateStamp();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client')&&!isAdmin())page='accueil';
