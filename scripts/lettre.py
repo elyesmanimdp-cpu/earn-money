@@ -164,7 +164,8 @@ def letter(name, m, pf, al=''):
     mv = lambda rows: ''.join(tr([(html.escape(r['n']), ''), (fr(r['c']), R + ';white-space:nowrap'), (pct(r['ch']), f'{R};white-space:nowrap;color:{color(r["ch"])}')]) for r in rows)
     if pf['lines']:
         NW = 'text-align:right;white-space:nowrap;vertical-align:top'
-        pfh = ('<table style="width:100%;border-collapse:collapse;font-size:14px">'
+        pfh = ('<table style="width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed">'
+               '<colgroup><col style="width:48%"><col style="width:26%"><col style="width:26%"></colgroup>'
                + tr([('<b>Valeur</b>', ''), ('<b>Montant</b><br><span style="font-size:11px;color:#777">(DT)</span>', NW), ('<b>+/\u2011' + NB + 'value</b><br><span style="font-size:11px;color:#777">(DT)</span>', NW)])
                + ''.join(tr([(f'<b>{html.escape(l["n"])}</b><br><span style="font-size:12px;color:#666;white-space:nowrap">cours {fr(l["c"])} · <span style="color:{color(l["day"])}">{pct(l["day"])}</span></span>', ''),
                              (fr(l['val'], 0), NW),
