@@ -260,7 +260,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="row"><span>Liquidités disponibles</span><b id="oCash"></b></div>
     <div class="row"><span>Titres détenus</span><b id="oHeld"></b></div>
     <label for="oQty">Quantité</label>
-    <input id="oQty" type="number" min="1" step="1" value="10">
+    <input id="oQty" type="number" min="1" step="1" inputmode="numeric">
     <div class="row" style="margin-top:10px"><span>Montant</span><b id="oAmt"></b></div>
     <div class="row"><span>Frais (<span id="oFeeRate"></span>)</span><b id="oFee"></b></div>
     <div class="row"><span id="oTotLbl">Total</span><b id="oTot"></b></div>
@@ -765,13 +765,13 @@ function migrateStamp(){const x=acct();if(!x||x.stampDay)return;x.stampDay=1;if(
 let OD=null;
 function openOrder(name,side){const s=snap(name),a=acct();const held=(positions(a).find(x=>x.n===name)||{q:0}).q;OD={name,side,c:s.c,held,illiquid:s.illiquid,avgv:s.avgv};
   $('oTitle').textContent=(side==='A'?'Acheter ':'Vendre ')+name;$('oPrice').textContent=dt(s.c);$('oCash').textContent=dt(a.cash);$('oHeld').textContent=F0.format(held);
-  $('oFeeRate').textContent=`commission ${F2.format(+a.feeRate||0)} % HT + TVA ${F0.format(a.vat==null?TVA_DEFAUT:+a.vat)} % + timbre ${F3.format(+a.stamp||0)} DT${stampDue(a)?' (1 par jour)':' (déjà payé aujourd\'hui)'}`;$('oQty').value=side==='V'?Math.max(1,held):Math.max(1,Math.floor(Math.max(0,a.cash*.1-(+a.stamp||0))/(s.c*(1+(+a.feeRate||0)/100))));
+  $('oFeeRate').textContent=`commission ${F2.format(+a.feeRate||0)} % HT + TVA ${F0.format(a.vat==null?TVA_DEFAUT:+a.vat)} % + timbre ${F3.format(+a.stamp||0)} DT${stampDue(a)?' (1 par jour)':' (déjà payé aujourd\'hui)'}`;$('oQty').value='';$('oQty').placeholder=side==='V'?`${F0.format(held)} titre(s) détenu(s)`:`max. ≈ ${F0.format(Math.max(0,Math.floor(Math.max(0,a.cash-(+a.stamp||0))/(s.c*(1+(+a.feeRate||0)/100*1.19)))))} titres`;
   $('oOk').className='btn '+(side==='A'?'buy':'sell');$('oOk').textContent=side==='A'?"Valider l'achat":'Valider la vente';
   $('oWarn').textContent=s.illiquid?`Attention : titre peu liquide (${F0.format(s.avgv)} titres/jour en moyenne). En réel, l'ordre pourrait ne pas être exécuté entièrement.`:'';
   $('oMemo').value='';calcOrder();$('orderModal').classList.add('on');$('oQty').focus()}
 function calcOrder(){const q=Math.floor(+$('oQty').value||0),a=acct();const amt=q*OD.c,fee=feeOf(a,amt,q),tot=OD.side==='A'?amt+fee:amt-fee;
   $('oAmt').textContent=dt(amt);$('oFee').textContent=dt(fee);$('oTotLbl').textContent=OD.side==='A'?'Total à payer':'Net encaissé';$('oTot').textContent=dt(tot);
-  let err='';if(q<1)err='Indique une quantité d’au moins 1 titre.';else if(OD.side==='A'&&tot>a.cash+1e-9)err='Liquidités insuffisantes.';else if(OD.side==='V'&&q>OD.held)err='Tu ne détiens que '+F0.format(OD.held)+' titre(s).';
+  let err='';if(q<1)err=$('oQty').value===''?' ':'Indique une quantité d’au moins 1 titre.';else if(OD.side==='A'&&tot>a.cash+1e-9)err='Liquidités insuffisantes.';else if(OD.side==='V'&&q>OD.held)err='Tu ne détiens que '+F0.format(OD.held)+' titre(s).';
   $('oErr').textContent=err;$('oOk').disabled=!!err;$('oOk').style.opacity=err?.5:1;return{q,amt,fee,tot,err}}
 $('oQty').oninput=calcOrder;$('nClose').onclick=()=>$('newsModal').classList.remove('on');$('fClose').onclick=()=>$('ficheModal').classList.remove('on');$('ficheModal').onclick=e=>{if(e.target.id==='ficheModal')$('ficheModal').classList.remove('on')};$('newsModal').onclick=e=>{if(e.target.id==='newsModal')$('newsModal').classList.remove('on')};$('oCancel').onclick=()=>$('orderModal').classList.remove('on');
 $('orderModal').onclick=e=>{if(e.target.id==='orderModal')$('orderModal').classList.remove('on')};
