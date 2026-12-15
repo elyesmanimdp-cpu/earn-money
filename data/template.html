@@ -148,6 +148,12 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 @media (max-width:1360px) and (min-width:701px){.user span#uName{display:none}.top-in{gap:12px}}
 @media (max-width:1100px) and (min-width:701px){#uDays{display:none!important}nav.tabs a{padding:6px 7px;font-size:13.5px}}
+
+/* menu : tous les onglets restent visibles (Admin compris) */
+.top-in{max-width:1340px}
+nav.tabs a{padding:7px 8px;font-size:13.5px}
+@media(max-width:1320px){#uName{display:none}}
+@media(max-width:1180px){nav.tabs{flex-wrap:wrap;overflow:visible;row-gap:2px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1453,6 +1459,24 @@ function labRun(n,a,b,r){const S=DATA.stocks[n],ser=labSeries(n,r.d),vals=[];
   let ref=null;if(r.k!=='none'){const idx=[];for(let i=a;i<=b;i++)if(S.c[i]!=null)idx.push(i);if(idx.length){const j=r.k==='last'?idx[idx.length-1]:r.k==='first'?idx[0]:idx[Math.max(0,idx.length-2)];ref=S.c[j]}}
   return{res,N,ref,ecart:ref!=null&&res?(ref-res)/res:null}}
 function labLabel(r){return `${LAB_OP[r.o]} · ${LAB_DATA[r.d][0]}${r.f!=='all'?' · '+LAB_FILT[r.f].toLowerCase():''}${r.k!=='none'?' → comparé au '+LAB_CMP[r.k].toLowerCase():''}`}
+/* lecture automatique d'un calcul du labo : [classe, texte, score] */
+function labRead(n,A,b,r,o){const P=x=>pct(x),Pa=x=>pct(Math.abs(x),false);if(o.res==null)return['muted','Pas assez de données pour ce calcul sur la période.',0];
+  const run=q=>labRun(n,A,b,{...r,...q});
+  if(r.d==='c'&&r.o==='first'&&r.k==='last'&&o.ecart!=null){const e=o.ecart;return e>=.10?['up',`Forte progression de ${P(e)} sur la période : tendance nettement haussière.`,1]:e>=.03?['up',`Progression de ${P(e)} sur la période : tendance haussière modérée.`,1]:e<=-.10?['down',`Forte baisse de ${P(e)} sur la période : tendance nettement baissière.`,-1]:e<=-.03?['down',`Baisse de ${P(e)} sur la période : tendance baissière modérée.`,-1]:['muted',`Variation de ${P(e)} sur la période : le titre est quasiment stable.`,0]}
+  if(r.d==='var'&&(r.f==='pos'||r.f==='neg')&&r.o==='sum'){const oth=run({f:r.f==='pos'?'neg':'pos'}).res||0,net=o.res+oth;return['muted',`Les séances de ${r.f==='pos'?'hausse':'baisse'} cumulent ${P(o.res)}, contre ${P(oth)} pour les séances de ${r.f==='pos'?'baisse':'hausse'}. Bilan des variations : ${P(net)}${net>0?', les acheteurs l’emportent':net<0?', les vendeurs l’emportent':''}.`,net>0?1:net<0?-1:0]}
+  if(r.d==='var'&&(r.f==='pos'||r.f==='neg')&&r.o==='mean'){const oth=run({f:r.f==='pos'?'neg':'pos'}).res;const up=r.f==='pos'?o.res:oth,dn=r.f==='pos'?oth:o.res;
+    if(up==null||dn==null)return['muted',`${r.f==='pos'?'Hausse':'Baisse'} moyenne d’une séance : ${P(o.res)}.`,0];
+    const q=Math.abs(up)/Math.abs(dn);return q>=1.2?['up',`Une séance de hausse fait en moyenne ${Pa(up)}, une séance de baisse ${Pa(dn)} : les hausses sont plus fortes que les baisses.`,1]:q<=.83?['down',`Une séance de baisse fait en moyenne ${Pa(dn)}, une séance de hausse ${Pa(up)} : les baisses sont plus fortes que les hausses.`,-1]:['muted',`Hausses (${Pa(up)}) et baisses (${Pa(dn)}) moyennes sont d’ampleur comparable.`,0]}
+  if(r.d==='var'&&(r.f==='pos'||r.f==='neg')&&r.o==='count'){const tot=run({f:'all',o:'count'}).res||0,oth=run({f:r.f==='pos'?'neg':'pos'}).res||0,up=r.f==='pos'?o.res:oth,dn=r.f==='pos'?oth:o.res;
+    return up>dn*1.15?['up',`${up} séances de hausse contre ${dn} de baisse (sur ${tot}) : les hausses sont plus fréquentes.`,1]:dn>up*1.15?['down',`${dn} séances de baisse contre ${up} de hausse (sur ${tot}) : les baisses sont plus fréquentes.`,-1]:['muted',`${up} séances de hausse et ${dn} de baisse (sur ${tot}) : équilibre.`,0]}
+  if(r.d==='h'&&r.o==='max'&&o.ecart!=null){const e=o.ecart;return e>=-.02?['down',`Le cours est à moins de 2 % de son plus haut de la période (${px(o.res)} DT) : zone de résistance, la hausse peut marquer une pause.`,0]:e<=-.10?['down',`Le cours est ${Pa(e)} sous son plus haut de la période : nette correction depuis le sommet.`,-1]:['muted',`Le cours est ${Pa(e)} sous son plus haut de la période (${px(o.res)} DT) : il garde une marge de remontée jusqu’au sommet.`,0]}
+  if(r.d==='l'&&r.o==='min'&&o.ecart!=null){const e=o.ecart;return e<=.02?['up',`Le cours est à moins de 2 % de son plus bas de la période (${px(o.res)} DT) : zone de support, à surveiller pour un rebond ou une cassure.`,0]:e>=.10?['up',`Le cours est ${Pa(e)} au-dessus de son plus bas de la période : il s’en est nettement éloigné.`,1]:['muted',`Le cours est ${Pa(e)} au-dessus de son plus bas de la période (${px(o.res)} DT).`,0]}
+  if(r.d==='c'&&r.o==='mean'&&o.ecart!=null){const e=o.ecart;return e>.02?['up',`Le cours est ${Pa(e)} au-dessus de sa moyenne de la période : dynamique positive.`,1]:e<-.02?['down',`Le cours est ${Pa(e)} sous sa moyenne de la période : dynamique négative.`,-1]:['muted','Le cours est proche de sa moyenne de la période.',0]}
+  if(r.d==='var'&&r.o==='sd'){const s=o.res;return s>=.02?['down',`Volatilité forte : ± ${pct(s,false)} par séance en moyenne. Le titre bouge beaucoup, le risque est élevé.`,0]:s>=.01?['muted',`Volatilité modérée : ± ${pct(s,false)} par séance.`,0]:['up',`Volatilité faible : ± ${pct(s,false)} par séance. Le titre est calme.`,0]}
+  if(r.d==='v'&&r.o==='mean'){const last=run({f:'all',o:'last'}).res;return last!=null&&o.res?(last>=2*o.res?['up',`Volume moyen : ${F0.format(o.res)} titres. La dernière séance (${F0.format(last)}) est nettement au-dessus : regain d’intérêt.`,0]:last<=.5*o.res?['muted',`Volume moyen : ${F0.format(o.res)} titres. La dernière séance (${F0.format(last)}) est calme.`,0]:['muted',`Volume moyen : ${F0.format(o.res)} titres par séance, dernière séance dans la norme.`,0]):['muted',`Volume moyen : ${F0.format(o.res)} titres.`,0]}
+  if(r.d==='pv'&&r.o==='mean')return['muted',`Le titre représente en moyenne ${pct(o.res,false)} du volume du marché sur la période${o.res<.002?' : titre peu échangé, prudence sur la liquidité':''}.`,0];
+  if(r.d==='amp'&&r.o==='mean')return['muted',`Écart moyen de ${pct(o.res,false)} entre le plus haut et le plus bas d’une séance.`,0];
+  const kd=LAB_DATA[r.d][1];return['muted',`${labLabel(r)} : ${labFmt(kd,o.res,r.o)}${o.ecart!=null?`, écart de ${P(o.ecart)} avec la référence`:''}.`,0]}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
   if(!labName||!DATA.stocks[labName])labName=TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0];
@@ -1481,7 +1505,12 @@ function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRES
   if(labPer>0){let n=0;A=b;while(A>0&&n<labPer-1){A--;if(S.c[A]!=null)n++}}else if(labPer===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}
   const run=()=>{const rows=a.labo.map(r=>{const o=labRun(labName,A,b,r),kd=LAB_DATA[r.d][1];return`<tr><td style="text-align:left">${esc(labLabel(r))}</td><td class="num"><b>${labFmt(kd,o.res,r.o)}</b></td><td class="num">${F0.format(o.N)}</td><td class="num">${o.ref!=null?px(o.ref)+' DT':'–'}</td><td class="num ${o.ecart>0?'up':o.ecart<0?'down':''}">${o.ecart!=null?pct(o.ecart):'–'}</td></tr>`}).join('');
     $('lbOut').innerHTML=`<h3>3. Résultats · ${esc(labName)} · du ${dfr(D[A])} au ${dfr(D[b])}</h3><div class="tblwrap" style="overflow-x:auto"><table><thead><tr><th style="text-align:left">Formule</th><th class="num">Résultat</th><th class="num">Séances</th><th class="num">Référence</th><th class="num">Écart</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="muted">Ajoute une formule.</td></tr>'}</tbody></table></div>
-    <div class="muted" style="font-size:12px;margin-top:6px">Écart = (référence − résultat) ÷ résultat. Calculs pédagogiques sur les cours de clôture enregistrés, sans valeur de conseil.</div>`;
+    <div class="muted" style="font-size:12px;margin-top:6px">Écart = (référence − résultat) ÷ résultat. Calculs pédagogiques sur les cours de clôture enregistrés, sans valeur de conseil.</div>
+    ${(()=>{const L=a.labo.map((r,k)=>[k,labRead(labName,A,b,r,labRun(labName,A,b,r))]);if(!L.length)return'';const sc=L.reduce((s,[,x])=>s+x[2],0),nb=L.filter(([,x])=>x[2]).length;
+      const g=sc>=2?['up','plutôt haussière']:sc<=-2?['down','plutôt baissière']:sc>0?['up','légèrement positive']:sc<0?['down','légèrement négative']:['muted','neutre'];
+      return`<h3 style="margin-top:16px">4. Lecture de mes calculs</h3><ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.6">${L.map(([k,x])=>`<li${x[0]==='up'?' style="color:var(--up)"':x[0]==='down'?' style="color:var(--down)"':''}><b>${k+1}.</b> ${x[1]}</li>`).join('')}</ul>
+      <div style="margin-top:10px;font-size:14px"><b>Lecture d’ensemble :</b> <span class="pill ${g[0]==='muted'?'':g[0]}">${g[1]}</span> <span class="muted" style="font-size:12px">(score ${sc>0?'+':''}${sc} sur ${nb} ${nb>1?'signaux directionnels':'signal directionnel'})</span></div>
+      <div class="muted" style="font-size:12px;margin-top:4px">Lecture pédagogique de tes calculs, à croiser avec la lecture technique de la page Analyse. Ce n’est pas un conseil en investissement.</div>`})()}`;
     if(labShow)draw()};
   const draw=()=>{const cols=['var(--c1)','var(--c2)','var(--c3)','#c0392b','#7d5ba6'];const kinds=[...new Set(a.labo.map(r=>r.d))];const panels=[];
     const priceK=kinds.filter(k=>LAB_DATA[k][1]==='px');const lines=[{v:labSeries(labName,'c'),color:'var(--ink)',label:'Cours de clôture'}];
