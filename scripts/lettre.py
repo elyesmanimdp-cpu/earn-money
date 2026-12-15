@@ -179,9 +179,9 @@ def letter(name, m, pf, al=''):
 <p style="margin:0 0 8px">Valeur totale <b style="white-space:nowrap">{fr(pf['tot'])}&nbsp;DT</b><br>Titres <span style="white-space:nowrap">{fr(pf['inv'])}&nbsp;DT</span> · liquidités <span style="white-space:nowrap">{fr(pf['cash'])}&nbsp;DT</span><br>
 Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['perf'])}</b> <span style="white-space:nowrap">({'+' if pf['gain'] >= 0 else ''}{fr(pf['gain'], 0)}&nbsp;DT)</span></p>
 {pfh}
-{al}
 <h3 style="margin:18px 0 6px">Plus fortes hausses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['top'])}</table>
 <h3 style="margin:18px 0 6px">Plus fortes baisses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['flop'])}</table>
+{al}
 <p style="margin-top:20px"><a href="{SITE}" style="background:#0f4c3a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Ouvrir Earn Money</a></p>
 <p style="font-size:12px;color:#777;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez cette lettre parce que vous l'avez demandée dans « Mon compte » ; décochez la case pour ne plus la recevoir.</p>
 </div></div>'''
