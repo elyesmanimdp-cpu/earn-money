@@ -197,6 +197,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .lbrow select[data-k=d],.lbrow select[data-k=f],.lbrow select[data-k=k]{grid-column:2/4}
   #lbPreset{width:100%!important;font-size:14px}
 }
+
+/* carte « Volume et amplitude » sur téléphone : libellé au-dessus, valeur en dessous */
+@media (max-width:700px){
+  .vind{grid-template-columns:1fr!important;gap:0!important}
+  .vind div:nth-child(odd){font-size:12px;color:var(--muted);margin-top:9px}
+  .vind div:nth-child(odd):first-child{margin-top:0}
+  .vind div:nth-child(even){text-align:left!important;font-size:15px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+  .vind div:last-child{border-bottom:0}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -437,7 +446,7 @@ function alertes(n,i){const s=seance(n,i),r=seanceRef(n,i);if(!s||!r||!s.v)retur
   return out}
 function volAmpHTML(n){const s=seance(n,LAST),r=seanceRef(n,LAST);if(!s)return'<h3>Volume et amplitude de la séance</h3><div class="muted" style="font-size:13px">Pas de cotation à la dernière séance.</div>';
   const row=(a,b)=>`<div>${a}</div><div>${b}</div>`,col=x=>`<span class="${x>0?'up':x<0?'down':''}">${pct(x)}</span>`;
-  return`<h3>Volume et amplitude de la séance du ${dfr(D[LAST])}</h3><div class="ind num">
+  return`<h3>Volume et amplitude de la séance du ${dfr(D[LAST])}</h3><div class="ind num vind">
   ${row('Volume échangé',`${F0.format(s.v)} titres${r?` · moyenne 20 séances ${F0.format(r.v)}`:''}`)}
   ${row('Part du volume du marché (%VOL)',`${pct(s.pv,false)}${r?` · habituellement ${pct(r.pv,false)}`:''}`)}
   ${row('Plus haut vs clôture de la veille',col(s.hi))}${row('Plus bas vs clôture de la veille',col(s.lo))}${row('Clôture vs clôture de la veille',col(s.cl))}
@@ -943,6 +952,7 @@ function pageAction(name){
           <div>Objectif</div><div class="up">${px(r.lv.obj)} (${pct(r.lv.obj/x.c-1)})</div>
           <div>Ratio gain / risque</div><div>${r.lv.rr==null?'–':F1.format(r.lv.rr)}</div>
         </div>
+        <div style="text-align:right;margin-top:4px"><a href="#apprendre/niveaux" style="font-size:13px;font-weight:600">Comprendre ces niveaux →</a></div>
         <ul class="reading" style="padding-left:18px;font-size:14px">${r.pts.map(([c,t])=>`<li class="${c==='muted'?'':c}"><span style="color:var(--ink)">${t}</span></li>`).join('')}</ul></div>
       <div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px">Indicateurs <a href="#apprendre" style="font-size:13px;font-weight:600">Comprendre ces indicateurs →</a></h3><div class="ind num">
         <div>MM 20 / MM 50</div><div>${px(x.m20)} / ${px(x.m50)}</div>
@@ -1336,12 +1346,28 @@ const LESSONS=[
   <p>Le <b>volume</b> est le nombre de titres échangés dans la séance. Le <b>volume moyen 20 j</b> est la moyenne sur les 20 dernières séances.</p>
   <ul><li>Une hausse avec un <b>volume fort</b> (au-dessus de la moyenne) est <b>confirmée</b> : beaucoup d'investisseurs y participent.</li><li>Une hausse sur un <b>volume faible</b> est fragile.</li><li>Un titre est <b>peu liquide</b> quand il s'échange moins de 1 000 titres par jour en moyenne, ou reste plus de 5 séances sur 20 sans échange. Ses signaux techniques sont moins fiables, et il peut être difficile d'acheter ou de vendre la quantité voulue.</li></ul>`,
   demo:(s,f,t)=>({panels:[PX(s),{h:90,title:'Volume',bars:s.v.map(x=>x||0),fmt:v=>F0.format(v),lines:[{v:sma(s.v.map(x=>x||0),20),color:'var(--c2)',label:'Volume moyen 20 j'}]}]})},
- {id:'niveaux',t:'Support, résistance, stop et objectif',d:'Les niveaux de prix clés et la gestion du risque.',
-  txt:`<p>Le <b>support</b> est un niveau de prix où le titre a déjà arrêté de baisser : des acheteurs y sont intervenus. La <b>résistance</b> est un niveau où il a déjà arrêté de monter : des vendeurs y sont intervenus. L'application les calcule à partir des sommets et des creux des six derniers mois (pointillés vert et rouge).</p>
-  <ul><li>Un cours qui <b>franchit une résistance</b> avec du volume ouvre la voie à une nouvelle hausse. L'ancienne résistance devient souvent un support.</li><li>Un cours qui <b>casse un support</b> est un signal de faiblesse.</li></ul>
-  <p>Le <b>stop indicatif</b> est le prix auquel on décide à l'avance de vendre pour limiter la perte si l'analyse s'avère fausse. Il est placé un peu sous le support. L'<b>objectif</b> est le prix visé, en général la résistance suivante.</p>
-  <p>Le <b>ratio gain / risque</b> = (objectif − cours) ÷ (cours − stop). Un ratio de 2 veut dire qu'on vise un gain deux fois plus grand que la perte acceptée.</p>
-  <div class="tip-box"><b>Règle de prudence :</b> évite les entrées dont le ratio est inférieur à 1,5. Et respecte ton stop : c'est lui qui protège ton capital.</div>`,
+ {id:'niveaux',t:'Support, résistance, stop, objectif et ratio gain / risque',d:'Les cinq niveaux de la fiche de lecture technique, dans le même ordre, et comment ils sont calculés.',
+  txt:`<p>Sous la conclusion de la <b>Lecture technique</b> (page Analyse), l'application affiche cinq repères de prix. Les voici dans le même ordre que sur la fiche.</p>
+  <h4>1. Le support : le plancher</h4>
+  <p>C'est un niveau où le cours a déjà <b>arrêté de baisser</b> : des acheteurs y sont revenus parce qu'ils trouvaient l'action bon marché.</p>
+  <p><b>Calcul :</b> l'application repère les <b>creux marquants</b> des 120 dernières séances (environ 6 mois). Un creux est marquant quand son plus bas est inférieur aux 5 séances d'avant et aux 5 séances d'après. Le support retenu est le creux le plus proche <b>sous le cours actuel</b> (au moins 0,5 % en dessous). S'il n'y en a pas, elle prend le plus bas des 60 dernières séances.</p>
+  <p><b>Utilisation :</b> acheter près du support limite le risque. Si le cours <b>casse nettement le support</b>, c'est un signal de faiblesse : le plancher a cédé.</p>
+  <h4>2. La résistance : le plafond</h4>
+  <p>C'est l'inverse : un niveau où le cours a déjà <b>arrêté de monter</b>, parce que beaucoup d'investisseurs y ont vendu pour encaisser leur gain.</p>
+  <p><b>Calcul :</b> même méthode avec les <b>sommets marquants</b> des 120 dernières séances : la résistance est le sommet le plus proche <b>au-dessus du cours</b> (au moins 0,5 % au-dessus). Si le cours est déjà au plus haut de la période, la fiche affiche « aucune proche ».</p>
+  <p><b>Utilisation :</b> c'est une zone où vendre ou alléger. Un cours qui <b>franchit la résistance avec du volume</b> ouvre la voie à une nouvelle hausse, et l'ancienne résistance devient souvent un support.</p>
+  <h4>3. Le stop indicatif : la sortie de secours</h4>
+  <p>C'est le prix auquel on décide <b>à l'avance</b> de vendre pour limiter la perte si l'analyse se révèle fausse.</p>
+  <p><b>Calcul :</b> il est placé un peu sous le support : <b>support − ½ ATR</b>. L'ATR est l'amplitude moyenne d'une séance sur les 14 dernières séances (voir la leçon sur l'ATR). Deux garde-fous : le stop reste au moins à <b>1,5 ATR</b> sous le cours, pour ne pas être touché par une simple variation normale, et jamais à plus de <b>20 %</b> sous le cours. Sans support, il est placé à cours − 2 ATR.</p>
+  <p><b>Utilisation :</b> « indicatif » veut dire que c'est une suggestion, pas un ordre automatique. Mais une fois fixé, il faut le respecter : c'est lui qui protège le capital.</p>
+  <h4>4. L'objectif : le prix visé</h4>
+  <p><b>Calcul :</b> s'il existe une résistance, l'objectif est <b>cette résistance</b>, le premier plafond à franchir. Sinon (cours déjà au plus haut), l'objectif vaut <b>cours + 2 × (cours − stop)</b> : on vise deux fois ce qu'on accepte de perdre.</p>
+  <p><b>Exemple :</b> cours 100 DT, stop 95 DT, aucune résistance au-dessus : objectif = 100 + 2 × 5 = <b>110 DT</b>.</p>
+  <h4>5. Le ratio gain / risque</h4>
+  <p><b>Calcul :</b> ratio = <b>(objectif − cours) ÷ (cours − stop)</b>, c'est-à-dire le gain possible divisé par la perte possible.</p>
+  <p><b>Exemple :</b> cours 100 DT, objectif 110 DT, stop 95 DT : on peut gagner 10 DT et perdre 5 DT, le ratio vaut <b>2</b>.</p>
+  <ul><li><b>2 ou plus</b> : entrée intéressante, le gain visé vaut deux fois le risque.</li><li><b>Entre 1 et 2</b> : acceptable avec prudence.</li><li><b>Moins de 1</b> : on risque plus qu'on ne peut gagner, l'achat n'en vaut pas la peine.</li></ul>
+  <div class="tip-box"><b>À retenir :</b> avant chaque achat, regarde ces cinq repères dans l'ordre : où est le plancher, où est le plafond, où je sors si je me trompe, ce que je vise, et si le gain possible justifie le risque. Sur le graphique ci-dessous : support en vert, résistance en rouge, stop en pointillés fins.</div>`,
   demo:(s,f,t)=>{const lv=levels(s.name,t);return{panels:[PX(s,{lines:[...(lv.sup!=null?[{v:flat(lv.sup,f),color:'var(--up)',w:1.2,dash:'5 4',label:'Support'}]:[]),...(lv.res!=null?[{v:flat(lv.res,f),color:'var(--down)',w:1.2,dash:'5 4',label:'Résistance'}]:[]),{v:flat(lv.stop,f),color:'var(--down)',w:1,dash:'2 3',label:'Stop'}]})]}}},
  {id:'stoch',t:'Le stochastique',d:'Confirmer le RSI : la position du cours dans sa fourchette récente.',
   txt:`<p>Le <b>stochastique</b> situe le cours de clôture dans la fourchette des 14 dernières séances, entre le plus bas (0) et le plus haut (100). Il a deux lignes : <b>%K</b>, la ligne rapide, et <b>%D</b>, sa moyenne sur 3 séances.</p>
