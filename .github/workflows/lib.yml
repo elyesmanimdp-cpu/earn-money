@@ -1,0 +1,19 @@
+name: Recuperer le generateur PDF
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lib:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger html2pdf dans lib/
+        run: |
+          mkdir -p lib
+          curl -fsSL -o lib/html2pdf.bundle.min.js https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js
+          git config user.name "EM"; git config user.email "actions@users.noreply.github.com"
+          git add lib && git commit -m "Generateur PDF (html2pdf 0.10.1) dans le depot" && git push || echo "rien a enregistrer"
