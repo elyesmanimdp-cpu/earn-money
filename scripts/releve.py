@@ -171,19 +171,49 @@ def releve_html(nom, r):
 </div></div>"""
 
 
+def pdfs(pages):
+    """{nom: html} -> {nom: octets PDF} via scripts/pdf.js (Chrome sans interface)."""
+    import base64, subprocess, tempfile
+    with tempfile.TemporaryDirectory() as d:
+        for k, h in pages.items():
+            open(os.path.join(d, k + '.html'), 'w', encoding='utf-8').write(
+                '<!doctype html><meta charset="utf-8"><style>@page{size:A4}body{margin:0}</style>' + h)
+        subprocess.run(['node', os.path.join(ROOT, 'scripts', 'pdf.js'), d], check=True, cwd=ROOT)
+        return {k: base64.b64encode(open(os.path.join(d, k + '.pdf'), 'rb').read()).decode() for k in pages}
+
+
+def corps(nom, r):
+    """Texte court de l'e-mail : le relevé complet est en pièce jointe PDF."""
+    sg = lambda v: ('+' if v >= 0 else '') + fr(v) + NB + 'DT'
+    col = lambda v: '#0a7a3e' if v > 0 else '#c0392b' if v < 0 else '#555'
+    return f"""<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#222;font-size:15px">
+<div style="background:#0f5b4a;color:#fff;padding:16px 18px;border-radius:10px 10px 0 0"><b style="font-size:19px">EM · Earn Money</b><br><span style="opacity:.85">Relevé mensuel · {mois_nom(r['ym'])}</span></div>
+<div style="border:1px solid #e5e5e5;border-top:0;padding:16px 18px;border-radius:0 0 10px 10px">
+<p style="margin-top:0">Bonjour {html.escape(nom)},</p>
+<p>Vous trouverez en pièce jointe (PDF) le relevé de votre portefeuille fictif pour le mois de <b>{mois_nom(r['ym'])}</b> : opérations au débit et au crédit, frais, soldes et récapitulatif.</p>
+<p style="margin:0">En résumé : {r['nb']} opération(s) · gain / perte réalisé <b style="color:{col(r['real'])}">{sg(r['real'])}</b> · valeur du portefeuille <b>{fr(r['tot'])}{NB}DT</b> au {dfr(r['fin'])}.</p>
+<p style="margin:16px 0 0"><a href="{SITE}#portefeuille" style="color:#0f5b4a">Voir tous mes relevés dans Earn Money</a></p>
+<p style="font-size:12px;color:#777;margin-bottom:0">Portefeuille fictif (simulateur de formation), sans valeur de conseil en investissement.</p></div></div>"""
+
+
 def messages(accs, raw, ym, sender, cible=None):
-    """Un message par client (cible = liste d'adresses autorisées, ou None pour tous)."""
-    out = []
+    """Un message par client (cible = liste d'adresses autorisées, ou None pour tous), relevé en PDF joint."""
+    lst = []
     for row in accs:
         em, a = (row.get('email') or '').lower(), row.get('data') or {}
         if cible is not None and em not in cible:
             continue
-        r = releve(a, raw, ym)
         nom = (a.get('prenom') or a.get('name') or 'cher client').strip()
-        out.append({'From': sender, 'To': [{'Email': em, 'Name': nom}],
-                    'Subject': f"Earn Money · Relevé mensuel de {mois_nom(ym)}",
-                    'HTMLPart': releve_html(nom, r)})
-    return out
+        lst.append((em, nom, releve(a, raw, ym)))
+    if not lst:
+        return []
+    pdf = pdfs({f'r{i}': releve_html(nom, r) for i, (em, nom, r) in enumerate(lst)})
+    fichier = f"Releve-EarnMoney-{ym}.pdf"
+    return [{'From': sender, 'To': [{'Email': em, 'Name': nom}],
+             'Subject': f"Earn Money · Relevé mensuel de {mois_nom(ym)}",
+             'HTMLPart': corps(nom, r),
+             'Attachments': [{'ContentType': 'application/pdf', 'Filename': fichier, 'Base64Content': pdf[f'r{i}']}]}
+            for i, (em, nom, r) in enumerate(lst)]
 
 
 def main():
