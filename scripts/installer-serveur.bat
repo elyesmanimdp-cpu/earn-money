@@ -7,7 +7,7 @@ if not exist "%PY%" (
   pause
   exit /b 1
 )
-schtasks /create /f /tn "EarnMoney cours" /tr "\"%PY%\" C:\EarnMoney\serveur.py" /sc weekly /d MON,TUE,WED,THU,FRI /st 18:00 /ru SYSTEM
+schtasks /create /f /tn "EarnMoney cours" /tr "\"%PY%\" C:\EarnMoney\serveur.py" /sc weekly /d MON,TUE,WED,THU,FRI /st 16:00 /ru SYSTEM
 echo.
-echo Tache "EarnMoney cours" creee : du lundi au vendredi a 18:00.
+echo Tache "EarnMoney cours" creee : du lundi au vendredi a 16:00.
 pause
