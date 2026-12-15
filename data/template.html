@@ -650,6 +650,7 @@ async function pushAccounts(){if(!sb||!ME||!memUsers)return;const adm=isAdmin(),
     else if(adm){ // l'admin ne modifie que la période d'accès et le statut ; le reste vient de la version du client
       const{data:f,error:e1}=await sb.from('accounts').select('data').eq('email',em).single();if(e1){console.warn(e1);continue}
       const d=f.data||{};d.expires=a.expires;d.plan=a.plan||'standard';if(a.blocked)d.blocked=true;else delete d.blocked;
+      if(a.capital!=null&&a.capital!==(d.capital||CAPITAL_INITIAL)){const diff=a.capital-(d.capital||CAPITAL_INITIAL);d.capital=a.capital;d.cash=+((+d.cash||0)+diff).toFixed(3);d.capHist=a.capHist||d.capHist}
       const{error}=await sb.from('accounts').update({data:d}).eq('email',em);if(error){console.warn(error);continue}
       mu[em]={...d};}
     else continue;
@@ -704,15 +705,17 @@ const fdt=iso=>iso?new Date(iso).toLocaleString('fr-FR',{day:'2-digit',month:'2-
 
 /* Suivi des connexions : une session par ouverture, durée mise à jour toutes les 30 s */
 let hb=null;
-function startSession(){const a=acct();a.sessions=a.sessions||[];const now=Date.now();a.sessions.push({s:now,e:now});if(a.sessions.length>500)a.sessions=a.sessions.slice(-500);saveAcct(a);
-  clearInterval(hb);hb=setInterval(touch,30000)}
+function startSession(){const a=acct();a.sessions=a.sessions||[];const now=Date.now();a.sessions.push({s:now,e:now});trimSessions(a);saveAcct(a);
+  clearInterval(hb);hb=setInterval(touch,60000)}
+function trimSessions(a){const ss=a.sessions||[];if(ss.length<=100)return;const old=ss.slice(0,ss.length-100),g=a.sessAgg||{n:0,ms:0};
+  g.n+=old.length;g.ms+=old.reduce((x,s)=>x+Math.max(0,s.e-s.s),0);a.sessAgg=g;a.sessions=ss.slice(-100)}
 function touch(){if(!ME)return;const u=users(),a=u[ME];if(!a||!a.sessions||!a.sessions.length)return;if(document.visibilityState==='visible'||true){a.sessions[a.sessions.length-1].e=Date.now();saveUsers(u)}}
 document.addEventListener('visibilitychange',touch);window.addEventListener('pagehide',touch);
 function isOnline(a){const ss=a.sessions||[];const l=ss[ss.length-1];if(!l)return false;if(a.out&&a.out>=l.e-1000)return false;return Date.now()-l.e<100000}
 function onlinePill(a){const on=isOnline(a);const ss=a.sessions||[],l=ss[ss.length-1];return on?'<span class="pill up" title="Actif sur l\'application en ce moment">● En ligne</span>':`<span class="pill" title="${l?'Vu pour la dernière fois le '+fdt(new Date(l.e).toISOString()):'Jamais connecté'}" style="opacity:.75">○ Hors ligne</span>`}
 let adminTimer=null;
-function usage(a){const ss=a.sessions||[];const tot=ss.reduce((x,s)=>x+Math.max(0,s.e-s.s),0);const wk=Date.now()-7*864e5;
-  return{n:ss.length,tot,avg:ss.length?tot/ss.length:0,last:ss.length?new Date(ss[ss.length-1].e).toISOString():null,n7:ss.filter(s=>s.s>=wk).length}}
+function usage(a){const ss=a.sessions||[],g=a.sessAgg||{n:0,ms:0};const tot=ss.reduce((x,s)=>x+Math.max(0,s.e-s.s),0)+g.ms;const wk=Date.now()-7*864e5,N=ss.length+g.n;
+  return{n:N,tot,avg:N?tot/N:0,last:ss.length?new Date(ss[ss.length-1].e).toISOString():null,n7:ss.filter(s=>s.s>=wk).length}}
 
 /* Période d'accès : 30 jours à l'inscription, prolongeable par l'administrateur de 1, 2 ou 3 mois (30, 60 ou 90 jours) */
 const PERIODE_JOURS=30,DAY=864e5;
@@ -1859,5 +1862,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   if(me&&users()[me]&&!accessState(users()[me]).ok){$('authErr').textContent=accessMsg(accessState(users()[me]));store.set('sb_remember',null);try{sessionStorage.removeItem('sb_me')}catch(e){};me=null}
   if(me&&users()[me]){ME=me;enter()}else if(last)$('fPass').focus()})();
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
