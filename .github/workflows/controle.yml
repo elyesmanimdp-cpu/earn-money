@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '0 16 * * 1-5'
   workflow_dispatch:
+    inputs:
+      date:
+        description: 'Seance a controler (AAAA-MM-JJ, vide = aujourd hui)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -27,4 +32,5 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python scripts/controle.py
+        run: |
+          if [ -n "${{ inputs.date }}" ]; then python scripts/controle.py --date "${{ inputs.date }}"; else python scripts/controle.py; fi
