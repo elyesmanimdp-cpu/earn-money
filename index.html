@@ -1099,8 +1099,24 @@ function aiStockCtx(name){const x=snap(name),r=reading(x),pos=positions(acct()).
     L.push(ix.slice(0,60).map(k=>`${dfr(D[k]).slice(0,5)} : ${f(sr.c[k])} (${F0.format(sr.v[k]||0)})`).join(' ; '))}catch(e){}
   return L}
 const aiNorm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
-/* titres cités dans la question (ex. « cours de la BIAT ») */
-function aiNamed(q){const Q=' '+aiNorm(q).replace(/[^A-Z0-9]+/g,' ')+' ';return Object.keys(DATA.stocks).filter(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,' ').trim();return N&&Q.includes(' '+N+' ')}).sort((x,y)=>y.length-x.length).slice(0,3)}
+/* titres cités dans la question (ex. « cours de la BIAT »), avec une tolérance pour la dictée vocale (« biais », « S F B T »…) */
+const AI_ALIAS={BIAIS:'BIAT',BIATE:'BIAT',BIATES:'BIAT',BIATS:'BIAT',BIA:'BIAT',BIAS:'BIAT',ATTIJARI:'ATTIJARI BANK',AMEN:'AMEN BANK',POULINA:'POULINA G H',DELICE:'Delice Holding',DELICES:'Delice Holding',TELNET:'TELNET HOLDING',ENNAKL:'ENNAKL AUTOMOBILES',TUNISAIR:'TUNISAIR',ONETECH:'ONE TECH HOLDING',CARTHAGE:'Carthage Cement',LILAS:'SAH LILAS',MAGHREBIA:'ASSURANCES MAGHREBIA',HANNIBAL:'HANNIBAL LEASE',CELLCOM:'CELLCOM',MONOPRIX:'MONOPRIX',SOTUVER:'SOTUVER',WIFACK:'WIFACK INTERNATIONAL BANK',TAWASOL:'TAWASOL GH',UNIMED:'UNIMED'};
+const AI_STOP=new Set(['STOP','STAT','STATS','PLUS','PRIX','BEST','SAIT','SONT','SANS','DANS','AVEC','TOUS','TOUT','BIEN','BAS','HAUT','CAS','SUR','LES','DES','UNE','SES','SON','MES','MON','TON','TES','PAS','QUE','QUI','EST','ETAIT','STAR']);
+function aiLev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let pv=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,pv+(a[i-1]===b[j-1]?0:1));pv=t}}return m[b.length]}
+/* mots de la question, avec les lettres épelées regroupées (« S F B T » → SFBT) */
+function aiWords(q){const W=aiNorm(q).replace(/[^A-Z0-9]+/g,' ').trim().split(' ').filter(Boolean),out=[];
+  for(let i=0;i<W.length;i++){if(W[i].length===1&&/[A-Z]/.test(W[i])){let j=i,t='';while(j<W.length&&W[j].length===1&&/[A-Z]/.test(W[j]))t+=W[j++];if(t.length>1){out.push(t);i=j-1;continue}}out.push(W[i])}return out}
+function aiNamed(q){const names=Object.keys(DATA.stocks),W=aiWords(q),Q=' '+W.join(' ')+' ',hit=new Set();
+  names.forEach(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,' ').trim();if(N&&Q.includes(' '+N+' '))hit.add(n)});
+  W.forEach(w=>{if(AI_ALIAS[w]&&DATA.stocks[AI_ALIAS[w]])hit.add(AI_ALIAS[w])});
+  /* tolérance : une lettre d'écart pour les noms d'un mot (4 lettres et plus), deux pour les noms longs */
+  W.forEach(w=>{if(w.length<4||AI_STOP.has(w))return;names.forEach(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,'');if(N.length<4||/ /.test(aiNorm(n).trim()))return;const d=aiLev(w,N);if(d<=(N.length>=7?2:1))hit.add(n)})});
+  return[...hit].sort((x,y)=>y.length-x.length).slice(0,3)}
+/* corrige le texte dicté : remplace les noms mal transcrits par le nom exact du titre */
+function aiFixText(t){try{const W=String(t).split(/(\s+)/);return W.map(w=>{const k=aiNorm(w).replace(/[^A-Z0-9]/g,'');if(!k)return w;
+    if(AI_ALIAS[k]&&DATA.stocks[AI_ALIAS[k]])return AI_ALIAS[k];
+    if(k.length>=4&&!AI_STOP.has(k)&&!DATA.stocks[w]){const n=Object.keys(DATA.stocks).find(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,'');return N.length>=4&&!/ /.test(aiNorm(n).trim())&&aiLev(k,N)<=(N.length>=7?2:1)});if(n)return n}
+    return w}).join('').replace(/\b([A-Za-z])((?:\s[A-Za-z]){1,4})\b/g,(m)=>{const z=m.replace(/\s/g,'').toUpperCase();return DATA.stocks[z]?z:m})}catch(e){return t}}
 /* toutes les données utiles de l'application, de la plus liée à la question à la plus générale (le serveur garde 8 000 caractères) */
 function aiCtx(q=''){const L=[],h=location.hash.slice(1).split('/'),pg=h[0]||'accueil';let nm=null;try{nm=decodeURIComponent(h[1]||'')}catch(e){}
   L.push(`Page ouverte : ${pg} · dernière séance : ${dfr(D[LAST])} (cours de clôture)`);
@@ -1179,7 +1195,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     if(aiRec){try{aiRec.stop()}catch(e){}return}
     const r=new SR();aiRec=r;r.lang=AI_LANGS[aiLang][1];r.interimResults=true;r.continuous=false;r.maxAlternatives=1;const base=q.value?q.value.trim()+' ':'',ph=q.placeholder;q.placeholder='Je vous écoute…';
     r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;q.value=base+t};
-    r.onend=()=>{aiRec=null;q.placeholder=ph;const m=$('aiMic');if(m)m.classList.remove('on');if(q.value.trim())q.focus()};
+    r.onend=()=>{aiRec=null;q.placeholder=ph;if(q.value.trim())q.value=aiFixText(q.value);const m=$('aiMic');if(m)m.classList.remove('on');if(q.value.trim())q.focus()};
     r.onerror=e=>{const M={'not-allowed':'Autorise le micro pour ce site dans les réglages du navigateur.','service-not-allowed':'Ce navigateur ne permet pas la dictée : ouvre le site dans Chrome.','no-speech':'Je n’ai rien entendu : touche le micro et parle.','audio-capture':'Aucun micro trouvé sur cet appareil.','network':'La dictée a besoin d’Internet.','language-not-supported':'Cette langue n’est pas prise en charge pour la dictée.'};if(e.error!=='aborted')toast(M[e.error]||('Dictée impossible ('+e.error+').'))};
     $('aiMic').classList.add('on');try{r.start()}catch(e){aiRec=null;$('aiMic').classList.remove('on')}};
   const ask=async v=>{v=(v||'').trim();if(v.length<3){q.focus();return}
