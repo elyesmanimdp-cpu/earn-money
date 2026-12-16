@@ -273,7 +273,9 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 .aiFaq i{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(63,174,143,.15);color:var(--brand);display:grid;place-items:center;font:700 17px/1 system-ui;font-style:normal}
 .aiLock{background:var(--panel);border-radius:14px;padding:14px;margin:4px 0 12px;font-size:14px;line-height:1.5;border-left:4px solid var(--accent);text-align:left}
 .aiFoot{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line)}
-.aiMic{display:flex;align-items:center;gap:4px;border:0;border-radius:999px;background:var(--soft);padding:0 12px;height:46px;cursor:pointer;font-weight:600;flex:none}
+.aiMicG{display:flex;align-items:center;background:var(--soft);border-radius:999px;height:46px;flex:none;overflow:hidden}
+.aiMic{width:46px;height:46px;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center}
+.aiLg{height:46px;border:0;border-left:1px solid var(--line);background:transparent;padding:0 11px 0 9px;font-weight:600;font-size:14px;cursor:pointer}
 .aiMic.on{background:var(--down);color:#fff;animation:aiPulse 1.5s infinite}
 .aiFoot input{flex:1;min-width:0;height:46px;border-radius:999px;border:1.5px solid var(--line);padding:0 16px;background:var(--bg);font-size:15px}
 .aiSend{width:46px;height:46px;border-radius:50%;border:0;background:var(--brand);color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
@@ -1126,7 +1128,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     <button class="aiIc" id="aiDots" title="Options" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button>
     <button class="aiIc" id="aiXh" title="Fermer" aria-label="Fermer" style="font-size:19px">✕</button></div>
     <div class="aiBody" id="aiLog"></div>
-    <div class="aiFoot"><button class="aiMic" id="aiMic" title="Dicter la question (toucher la langue pour la changer)">${AI_MIC}<span id="aiLg">${AI_LANGS[aiLang][0]}</span></button><input id="aiQ" maxlength="400" placeholder="Votre message" autocomplete="off"><button class="aiSend" id="aiGo" title="Envoyer" aria-label="Envoyer">${AI_SEND}</button></div>
+    <div class="aiFoot"><div class="aiMicG"><button class="aiMic" id="aiMic" title="Dicter la question" aria-label="Dicter la question">${AI_MIC}</button><button class="aiLg" id="aiLg" title="Changer la langue de dictée">${AI_LANGS[aiLang][0]}</button></div><input id="aiQ" maxlength="400" placeholder="Votre message" autocomplete="off"><button class="aiSend" id="aiGo" title="Envoyer" aria-label="Envoyer">${AI_SEND}</button></div>
     <div class="aiNote">Réponses générées par une IA (Gemini) : elles peuvent contenir des erreurs. Ce n’est pas un conseil en investissement.</div>`;
   document.body.appendChild(p);
   if(mob){const x=document.createElement('button');x.id='aiClose';x.innerHTML='✕';x.title='Fermer';x.setAttribute('aria-label','Fermer');x.onclick=closeAI;document.body.appendChild(x)}
@@ -1154,13 +1156,13 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
       if(b.dataset.m==='big'){aiBig=!aiBig;lay()}else if(b.dataset.m==='hist')history();else{aiNew();draw()}}};
   /* saisie vocale (reconnaissance du navigateur) ; toucher « FR » change la langue */
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  $('aiLg').onclick=e=>{e.stopPropagation();aiLang=(aiLang+1)%AI_LANGS.length;$('aiLg').textContent=AI_LANGS[aiLang][0];toast('Langue de dictée : '+AI_LANGS[aiLang][0])};
+  $('aiLg').onclick=()=>{if(aiRec){try{aiRec.abort()}catch(e){}}aiLang=(aiLang+1)%AI_LANGS.length;$('aiLg').textContent=AI_LANGS[aiLang][0];toast('Langue de dictée : '+AI_LANGS[aiLang][0])};
   $('aiMic').onclick=()=>{if(!SR){toast('La saisie vocale n’est pas disponible sur ce navigateur (essaie Chrome).');return}
     if(aiRec){try{aiRec.stop()}catch(e){}return}
-    const r=new SR();aiRec=r;r.lang=AI_LANGS[aiLang][1];r.interimResults=true;r.continuous=false;const base=q.value?q.value.trim()+' ':'';
+    const r=new SR();aiRec=r;r.lang=AI_LANGS[aiLang][1];r.interimResults=true;r.continuous=false;r.maxAlternatives=1;const base=q.value?q.value.trim()+' ':'',ph=q.placeholder;q.placeholder='Je vous écoute…';
     r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;q.value=base+t};
-    r.onend=()=>{aiRec=null;const m=$('aiMic');if(m)m.classList.remove('on');if(q.value.trim())q.focus()};
-    r.onerror=e=>{if(e.error==='not-allowed')toast('Autorise le micro pour dicter ta question.')};
+    r.onend=()=>{aiRec=null;q.placeholder=ph;const m=$('aiMic');if(m)m.classList.remove('on');if(q.value.trim())q.focus()};
+    r.onerror=e=>{const M={'not-allowed':'Autorise le micro pour ce site dans les réglages du navigateur.','service-not-allowed':'Ce navigateur ne permet pas la dictée : ouvre le site dans Chrome.','no-speech':'Je n’ai rien entendu : touche le micro et parle.','audio-capture':'Aucun micro trouvé sur cet appareil.','network':'La dictée a besoin d’Internet.','language-not-supported':'Cette langue n’est pas prise en charge pour la dictée.'};if(e.error!=='aborted')toast(M[e.error]||('Dictée impossible ('+e.error+').'))};
     $('aiMic').classList.add('on');try{r.start()}catch(e){aiRec=null;$('aiMic').classList.remove('on')}};
   const ask=async v=>{v=(v||'').trim();if(v.length<3){q.focus();return}
     if(!pro){if(aiHist.length){aiNew()}draw();const l=$('aiLock');if(l){l.scrollIntoView({behavior:'smooth',block:'center'});l.animate([{transform:'scale(1)'},{transform:'scale(1.03)'},{transform:'scale(1)'}],{duration:400})}return}
