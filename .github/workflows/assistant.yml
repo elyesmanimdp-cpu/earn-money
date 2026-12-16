@@ -21,7 +21,7 @@ jobs:
           version: latest
       - name: Table et compteur (SQL, migration)
         run: |
-          jq -Rs '{query: ., name: "assistant_ia"}' supabase/ai.sql > q.json
+          jq -Rs '{query: ., name: ("assistant_ia_" + (now|tostring))}' supabase/ai.sql > q.json
           code=$(curl -s -o r.txt -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$REF/database/migrations" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @q.json)
           echo "migration HTTP $code"; cat r.txt; echo

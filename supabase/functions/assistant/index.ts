@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
     const jour = new Date().toISOString().slice(0, 10);
     const max = admin ? Math.max(MAX_JOUR, 50) : MAX_JOUR;
     const { data: n, error: qe } = await db.rpc("ai_use", { p_user: user.id, p_day: jour, p_max: max });
-    if (qe) return json({ error: "L'assistant n'est pas encore configuré (compteur)." }, 500);
+    if (qe) { console.log("compteur", JSON.stringify(qe)); return json({ error: `L'assistant n'est pas encore configuré (compteur : ${qe.code ?? ""} ${(qe.message ?? "").slice(0, 80)}).` }, 500); }
     if (n === -1) return json({ error: `Tu as utilisé tes ${max} questions d'aujourd'hui. Reviens demain !`, left: 0 }, 429);
 
     const rendre = () => db.rpc("ai_refund", { p_user: user.id, p_day: jour });

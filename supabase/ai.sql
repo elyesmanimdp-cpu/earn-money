@@ -27,3 +27,8 @@ $$;
 
 revoke execute on function public.ai_use(uuid, date, int) from public, anon, authenticated;
 revoke execute on function public.ai_refund(uuid, date) from public, anon, authenticated;
+
+grant select, insert, update on public.ai_usage to service_role;
+grant execute on function public.ai_use(uuid, date, int) to service_role;
+grant execute on function public.ai_refund(uuid, date) to service_role;
+notify pgrst, 'reload schema';
