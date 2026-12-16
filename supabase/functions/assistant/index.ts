@@ -2,10 +2,17 @@
 // Secret à définir dans Supabase (Edge Functions > Secrets) : GEMINI_API_KEY.
 // Facultatif : GEMINI_MODEL (un ou plusieurs modèles séparés par des virgules), AI_MAX_JOUR.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
 const MAX_JOUR = Number(Deno.env.get("AI_MAX_JOUR") ?? 10);
 const MODELES = (Deno.env.get("GEMINI_MODEL") ??
   "gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-flash-latest,gemini-2.5-flash").split(",").map((s) => s.trim()).filter(Boolean);
+
+// Modèles pour les études chiffrées (exécution de code Python sur les données fournies)
+const MODELES_CALC = (Deno.env.get("GEMINI_MODEL_CALC") ??
+  "gemini-flash-latest,gemini-3.8-flash,gemini-3.6-flash,gemini-3-flash,gemini-2.5-flash").split(",").map((s) => s.trim()).filter(Boolean);
+const AIDE_CALC = `Un fichier CSV est joint (données de l'application) : une ligne par séance (colonne « date », de la plus ancienne à la plus récente), puis pour chaque valeur deux colonnes : « NOM » = cours de clôture en DT (dernier cours connu si la valeur n'a pas été échangée) et « NOM|vol » = volume en titres (0 = pas d'échange ce jour-là). La variation d'une séance = clôture du jour / clôture de la séance précédente − 1.
+Pour toute étude chiffrée (classements, moyennes, plus fortes hausses ou baisses, comportement le lendemain, comparaisons sur une période…), écris et exécute du code Python (pandas) sur ce fichier au lieu de calculer de tête, puis donne le résultat : un tableau Markdown si c'est utile, et une conclusion courte. Ne montre pas le code dans ta réponse finale.`;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -17,7 +24,9 @@ const json = (o: unknown, status = 200) =>
 
 const CONSIGNE = `Tu es l'assistant pédagogique d'Earn Money, un simulateur pour s'entraîner à investir à la Bourse de Tunis avec un portefeuille fictif.
 Règles :
-- Réponds en français simple et clair, en 150 mots au plus, sans titres. Tutoie l'utilisateur, comme l'application.
+- Réponds en français simple et clair, en 150 mots au plus. Tutoie l'utilisateur, comme l'application.
+- Si l'utilisateur demande un tableau, un récapitulatif ou une étude, tu peux dépasser cette longueur : présente les chiffres dans un tableau Markdown (lignes commençant par |), puis une courte conclusion. L'application permet de télécharger chaque réponse en PDF : si on te demande un PDF, fais le tableau et dis d'utiliser le bouton « Télécharger en PDF » sous ta réponse.
+- Quand une « Étude calculée par l'application » est fournie, utilise ses chiffres tels quels, sans les recalculer.
 - Tu peux répondre aux questions générales sur la bourse, l'investissement et les notions financières (PER, dividende, indicateurs techniques…), et aux questions sur l'application.
 - Pour les chiffres d'un titre ou du portefeuille, appuie-toi uniquement sur les données fournies. N'invente aucun chiffre, aucune actualité, aucun résultat de société ; si une donnée manque, dis-le.
 - La question vient parfois d'une dictée vocale : un nom de valeur peut être mal transcrit (ex. « biais » pour BIAT). Rapproche-le du nom le plus proche dans la liste des valeurs fournie.
@@ -60,6 +69,7 @@ Deno.serve(async (req) => {
     const corps = await req.json().catch(() => ({}));
     const q = String(corps.q ?? "").trim().slice(0, 400);
     const ctx = String(corps.ctx ?? "").slice(0, 30000);
+    const csv = typeof corps.csv === "string" ? corps.csv.slice(0, 600000) : "";
     const hist = (Array.isArray(corps.hist) ? corps.hist : []).slice(-6)
       .filter((m: { r?: string; t?: unknown }) => (m?.r === "u" || m?.r === "a") && typeof m?.t === "string")
       .map((m: { r: string; t: string }) => ({ r: m.r, t: m.t.slice(0, 1500) }));
@@ -72,29 +82,40 @@ Deno.serve(async (req) => {
     if (n === -1) return json({ error: `Tu as utilisé tes ${max} questions d'aujourd'hui. Reviens demain !`, left: 0 }, 429);
 
     const rendre = () => db.rpc("ai_refund", { p_user: user.id, p_day: jour });
-    const charge = {
+    const texteQ = `Données de l'application :\n${ctx}\n\nQuestion : ${q}`;
+    const histo = hist.map((m) => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: m.t }] }));
+    const essais: { modeles: string[]; charge: unknown }[] = [];
+    if (csv) {
+      const b64 = encodeBase64(new TextEncoder().encode(csv));
+      essais.push({ modeles: MODELES_CALC, charge: {
+        systemInstruction: { parts: [{ text: CONSIGNE + "\n" + AIDE_CALC }] },
+        contents: [...histo, { role: "user", parts: [{ inlineData: { mimeType: "text/csv", data: b64 } }, { text: texteQ }] }],
+        tools: [{ codeExecution: {} }],
+        generationConfig: { maxOutputTokens: 8192, temperature: 0.2 },
+      } });
+    }
+    essais.push({ modeles: MODELES, charge: {
       systemInstruction: { parts: [{ text: CONSIGNE }] },
-      contents: [
-        ...hist.map((m) => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: m.t }] })),
-        { role: "user", parts: [{ text: `Données de l'application :\n${ctx}\n\nQuestion : ${q}` }] },
-      ],
-      generationConfig: { maxOutputTokens: 2048, temperature: 0.4 },
-    };
+      contents: [...histo, { role: "user", parts: [{ text: texteQ }] }],
+      generationConfig: { maxOutputTokens: 4096, temperature: 0.4 },
+    } });
     let dernier = 0;
-    for (const m of MODELES) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
-        body: JSON.stringify(charge),
-      });
-      dernier = r.status;
-      if (r.status === 404) continue; // modèle inconnu : on essaie le suivant
-      if (!r.ok) { console.log("Gemini", m, r.status, (await r.text()).slice(0, 300)); if (r.status === 429) break; continue; }
-      const g = await r.json();
-      const parts = g?.candidates?.[0]?.content?.parts ?? [];
-      const texte = parts.filter((p: { text?: string; thought?: boolean }) => p.text && !p.thought).map((p: { text: string }) => p.text).join("").trim();
-      if (!texte) continue;
-      return json({ answer: texte, left: max - Number(n), model: m });
+    for (const { modeles, charge } of essais) {
+      for (const m of modeles) {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
+          body: JSON.stringify(charge),
+        });
+        dernier = r.status;
+        if (r.status === 404) continue; // modèle inconnu : on essaie le suivant
+        if (!r.ok) { console.log("Gemini", m, r.status, (await r.text()).slice(0, 300)); if (r.status === 429) break; continue; }
+        const g = await r.json();
+        const parts = g?.candidates?.[0]?.content?.parts ?? [];
+        const texte = parts.filter((p: { text?: string; thought?: boolean }) => p.text && !p.thought).map((p: { text: string }) => p.text).join("").trim();
+        if (!texte) { console.log("vide", m, JSON.stringify(g).slice(0, 300)); continue; }
+        return json({ answer: texte, left: max - Number(n), model: m, calc: modeles === MODELES_CALC });
+      }
     }
     await rendre();
     return json({ error: dernier === 429 ? "L'assistant est très demandé : réessaie dans une minute." : "L'assistant n'a pas pu répondre. Réessaie plus tard." }, 502);

@@ -268,6 +268,7 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 .aiWel h3{font-size:21px;margin:8px 0 6px;line-height:1.25}
 .aiWel p{color:var(--muted);margin:0 0 18px;font-size:15px}
 .aiFaqT{font-weight:600;font-size:14px;margin:4px 4px 10px;text-align:left}
+.aiTbl{border-collapse:collapse;margin:6px 0;font-size:12.5px;width:100%;display:block;overflow-x:auto}.aiTbl th,.aiTbl td{border:1px solid var(--line);padding:4px 7px;text-align:left;white-space:nowrap}.aiTbl th{background:rgba(127,127,127,.1)}.aiPdf{margin-top:6px;border:1px solid var(--line);background:none;border-radius:8px;padding:3px 9px;font-size:12px;cursor:pointer;color:inherit}
 .aiFaq{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:0;border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;font-size:15px;box-shadow:var(--shadow)}
 .aiFaq:hover{background:var(--soft)}
 .aiFaq i{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(63,174,143,.15);color:var(--brand);display:grid;place-items:center;font:700 17px/1 system-ui;font-style:normal}
@@ -1116,10 +1117,57 @@ function aiFixText(t){try{const W=String(t).split(/(\s+)/);return W.map(w=>{cons
     if(AI_ALIAS[k]&&DATA.stocks[AI_ALIAS[k]])return AI_ALIAS[k];
     if(k.length>=4&&!AI_STOP.has(k)&&!DATA.stocks[w]){const n=Object.keys(DATA.stocks).find(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,'');return N.length>=4&&!/ /.test(aiNorm(n).trim())&&aiLev(k,N)<=(N.length>=7?2:1)});if(n)return n}
     return w}).join('').replace(/\b([A-Za-z])((?:\s[A-Za-z]){1,4})\b/g,(m)=>{const z=m.replace(/\s/g,'').toUpperCase();return DATA.stocks[z]?z:m})}catch(e){return t}}
+/* mise en forme des réponses : gras, listes, titres et tableaux Markdown */
+function aiMd(t){const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|\s)_(.+?)_(?=\s|$)/g,'$1<i class="muted" style="font-size:12px">$2</i>');
+  const L=String(t).split('\n'),o=[];for(let i=0;i<L.length;i++){const l=L[i];
+    if(/^\s*\|.*\|\s*$/.test(l)){const T=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i]))T.push(L[i++]);i--;
+      const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());const rows=T.filter(r=>!/^\s*\|(\s*:?-+:?\s*\|)+\s*$/.test(r)).map(cells);
+      if(rows.length){o.push('<table class="aiTbl"><thead><tr>'+rows[0].map(c=>'<th>'+inl(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(1).map(r=>'<tr>'+r.map(c=>'<td>'+inl(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>')}continue}
+    const h=l.match(/^\s*#{1,4}\s+(.*)$/);if(h){o.push('<b>'+inl(h[1])+'</b><br>');continue}
+    o.push(inl(l.replace(/^\s*[-*]\s+/,'• '))+'<br>')}
+  return o.join('').replace(/(<br>)+$/,'')}
+/* télécharge une réponse de l'assistant en PDF */
+async function aiPdf(qn,an){try{await loadH2P()}catch(e){toast('Le PDF n’a pas pu être préparé.');return}
+  const el=document.createElement('div');el.style.cssText='width:720px;padding:6px 4px;color:#111;background:#fff;font-family:Inter,Arial,sans-serif;font-size:12.5px;line-height:1.5';
+  el.innerHTML=`<style>.aiTbl{border-collapse:collapse;width:100%;margin:6px 0;font-size:11px}.aiTbl th,.aiTbl td{border:1px solid #bbb;padding:3px 6px;text-align:left}.aiTbl th{background:#eef3f0}.muted{color:#666}</style>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #14513d;padding-bottom:6px;margin-bottom:10px"><b style="font-size:17px;color:#14513d">Earn Money · Assistant IA</b><span style="color:#666">${new Date().toLocaleDateString('fr-FR')} · données au ${dfr(D[LAST])}</span></div>
+    ${qn?`<div style="background:#f3f5f4;border-radius:6px;padding:7px 10px;margin-bottom:10px"><b>Question :</b> ${esc(qn)}</div>`:''}
+    <div>${aiMd(String(an).replace(/\n*_\d+ question\(s\)[^_]*_\s*$/,''))}</div>
+    <div style="margin-top:14px;color:#777;font-size:10.5px">Réponse générée par une IA (Gemini) à partir des données de l’application Earn Money : elle peut contenir des erreurs. Ce n’est pas un conseil en investissement.</div>`;
+  try{await html2pdf().set({margin:10,filename:`EarnMoney-assistant-${D[LAST]}.pdf`,html2canvas:{scale:2,scrollX:0,scrollY:0,windowWidth:Math.max(innerWidth,760)},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:'tr'}}).from(el).save()}catch(e){toast('Le PDF n’a pas pu être créé.')}}
+/* données brutes pour les études chiffrées : l'IA les analyse avec du code (fichier CSV joint à la question) */
+function aiNeedsCalc(q){return/(PLUS FORT|PLUS FAIBLE|CLASSEMENT|TOP|MOYENN|LENDEMAIN|SUIVANT|TABLEAU|RECAP|ETUDE|STATISTI|COMBIEN|DEPUIS|SEANCES|POURCENT|COMPAR|CORREL|FREQUEN|PDF|LISTE|PERIODE|SEMAINE|MOIS|ANNEE|PLUS HAUT|PLUS BAS|VOLUME|REBOND|SERIE|CONSECUTI)/.test(aiNorm(q))}
+function aiCsv(q){const Q=aiNorm(q),m=Q.match(/(\d{1,3})\s*(DERNIERES?\s*)?(SEANCES|JOURS|SESSIONS)/);
+  let N=m?Math.min(250,+m[1]+25):120;if(/(\bAN\b|ANNEE|12 MOIS|DEPUIS JANVIER|DEPUIS LE DEBUT)/.test(Q))N=250;N=Math.max(60,N);
+  const from=Math.max(1,LAST-N+1),names=Object.keys(DATA.stocks),SS=names.map(n=>[n,S(n)]);const cq=x=>/[",;\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;
+  const rows=['date,'+names.map(n=>cq(n)+','+cq(n+'|vol')).join(',')];
+  for(let k=from;k<=LAST;k++)rows.push(D[k]+','+SS.map(([n,s])=>(s.c[k]==null?'':+s.c[k].toFixed(3))+','+(s.v[k]||0)).join(','));
+  return rows.join('\n')}
+/* étude « que font les plus fortes baisses (ou hausses) le lendemain ? », calculée dans l'application pour l'assistant */
+function aiStudy(q){const Q=aiNorm(q);const wantB=/BAISS|CHUT|PERD/.test(Q),wantH=/HAUSS|MONT|GAGN/.test(Q);
+  if(!(wantB||wantH)||!/(LENDEMAIN|SUIVANT|APRES|J\s?\+\s?1|REBOND)/.test(Q))return[];
+  const mN=Q.match(/(\d{1,3})\s*(DERNIERES?\s*)?(SEANCES|JOURS|SESSIONS)/),N=Math.max(5,Math.min(250,mN?+mN[1]:60));
+  const mK=Q.match(/(\d{1,2})\s*(PLUS|PREMIER|VALEURS|ACTIONS|TITRES)/),K=Math.max(1,Math.min(10,mK?+mK[1]:5));
+  const names=Object.keys(DATA.stocks).filter(n=>!/TUNINDEX|SICAV/i.test(n)),SS=names.map(n=>[n,S(n),DATA.stocks[n]]);
+  const traded=(r,k)=>r.c[k]!=null&&(r.v[k]||0)>0,v1=(s,k)=>s.c[k]!=null&&s.c[k-1]?s.c[k]/s.c[k-1]-1:null;
+  const out=[],P=x=>x==null?'–':(x>=0?'+':'')+(x*100).toFixed(2).replace('.',',')+' %';
+  for(const kind of[wantB?'B':null,wantH?'H':null].filter(Boolean)){
+    const rows=[];let tot=0,up=0,dn=0,eq=0,sum=0;
+    for(let k=LAST-1;k>=1&&rows.length<N;k--){
+      const day=SS.filter(([n,s,r])=>traded(r,k)).map(([n,s,r])=>({n,v:v1(s,k),nx:traded(r,k+1)?v1(s,k+1):0,tr:traded(r,k+1)})).filter(x=>x.v!=null&&(kind==='B'?x.v<0:x.v>0));
+      if(!day.length)continue;day.sort((a,b)=>kind==='B'?a.v-b.v:b.v-a.v);const top=day.slice(0,K);rows.push({k,top});
+      top.forEach(x=>{tot++;sum+=x.nx;if(!x.tr||Math.abs(x.nx)<1e-9)eq++;else if(x.nx>0)up++;else dn++})}
+    const lab=kind==='B'?'baisses':'hausses';
+    out.push(`Étude calculée par l'application : les ${K} plus fortes ${lab} de chaque séance et leur variation à la séance suivante, sur les ${rows.length} dernières séances (de ${dfr(D[rows[rows.length-1].k])} au ${dfr(D[rows[0].k])}).`);
+    out.push(`Résumé : ${tot} cas · le lendemain : en hausse ${up} (${Math.round(up/tot*100)} %), en baisse ${dn} (${Math.round(dn/tot*100)} %), inchangé ou non échangé ${eq} (${Math.round(eq/tot*100)} %) · variation moyenne le lendemain ${P(sum/tot)}.`);
+    out.push(`Détail par séance (date : valeur variation du jour → variation le lendemain), ${Math.min(rows.length,30)} séances les plus récentes :`);
+    rows.slice(0,30).forEach(r=>out.push(`${dfr(D[r.k])} : `+r.top.map(x=>`${x.n} ${P(x.v)} → ${x.tr?P(x.nx):'non échangé'}`).join(' ; ')))}
+  return out}
 /* toutes les données utiles de l'application, de la plus liée à la question à la plus générale (le serveur garde 8 000 caractères) */
 function aiCtx(q=''){const L=[],h=location.hash.slice(1).split('/'),pg=h[0]||'accueil';let nm=null;try{nm=decodeURIComponent(h[1]||'')}catch(e){}
   L.push(`Page ouverte : ${pg} · dernière séance : ${dfr(D[LAST])} (cours de clôture)`);
   const seen=new Set();const det=n=>{if(seen.has(n)||!DATA.stocks[n])return;seen.add(n);try{L.push(...aiStockCtx(n).map((t,i)=>i?t:t.replace('Action affichée','Action '+(n===nm?'affichée':'citée'))))}catch(e){}};
+  try{L.push(...aiStudy(q))}catch(e){console.warn(e)}
   try{aiNamed(q).forEach(det)}catch(e){}
   if(pg==='action'&&nm)det(nm);
   try{const a=acct(),ps=positions(a);L.push(`Portefeuille fictif : liquidités ${dt(+a.cash||0)}, ${ps.length} ligne(s)`);
@@ -1177,13 +1225,13 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
   const f=$('aiFab');if(f)f.style.display='none';lay();aiPull();
   const pin=()=>{const x=$('aiClose');if(x&&$('aiPanel'))x.style.top=Math.max(6,$('aiPanel').getBoundingClientRect().top-66)+'px'};pin();setTimeout(pin,300);addEventListener('resize',pin);
   const log=$('aiLog'),q=$('aiQ'),go=$('aiGo');$('aiXh').onclick=closeAI;
-  const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|\s)_(.+?)_(?=\s|$)/g,'$1<i class=\"muted\" style=\"font-size:12px\">$2</i>').replace(/^\s*[-*]\s+/gm,'• ').replace(/\n/g,'<br>');
+  const fmt=aiMd;
   const bub=(who,html)=>`<div style="display:flex;justify-content:${who==='u'?'flex-end':'flex-start'};gap:8px;margin:8px 0;align-items:flex-end">${who==='a'?`<div class="aiAv" style="width:30px;height:30px">${AI_BOT(22)}</div>`:''}<div style="max-width:82%;padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.5;${who==='u'?'background:var(--brand);color:#fff;border-bottom-right-radius:4px':'background:var(--panel);box-shadow:var(--shadow);border-bottom-left-radius:4px'}">${html}</div></div>`;
   const lock=()=>`<div class="aiLock" id="aiLock"><b>Option réservée à l’abonnement Pro.</b><br>Pose toutes tes questions sur la bourse, sur un titre ou sur ton portefeuille : l’assistant te répond avec des mots simples, à partir des données de l’application.<div style="margin-top:12px"><a class="btn small primary" href="#abonnements/pro" id="aiPro">Découvrir l’abonnement Pro</a></div></div>`;
   const welcome=()=>`<div class="aiWel"><div class="aiOrb"><div>${AI_BOT(64)}</div></div><h3>Bonjour, comment puis-je vous aider aujourd’hui ?</h3><p>N’hésitez pas à poser des questions ou à demander de l’aide.</p></div>${pro?'':lock()}
     <div class="aiFaqT">Questions fréquentes :</div>${aiSugg().map(t=>`<button class="aiFaq" data-aisug="${esc(t)}"><i>?</i><span>${esc(t)}</span></button>`).join('')}`;
   const wire=()=>{log.querySelectorAll('[data-aisug]').forEach(b=>b.onclick=()=>ask(b.dataset.aisug));const a=$('aiPro');if(a)a.onclick=closeAI};
-  const draw=()=>{log.innerHTML=aiHist.length?aiHist.map(m=>bub(m.r,m.r==='u'?esc(m.t):fmt(m.t))).join(''):welcome();wire();log.scrollTop=aiHist.length?log.scrollHeight:0};
+  const draw=()=>{log.innerHTML=aiHist.length?aiHist.map((m,i)=>bub(m.r,m.r==='u'?esc(m.t):fmt(m.t)+(/question\(s\) restante/.test(m.t)?`<div><button class="aiPdf" data-aipdf="${i}">📄 Télécharger en PDF</button></div>`:''))).join(''):welcome();wire();log.querySelectorAll('[data-aipdf]').forEach(b=>b.onclick=()=>{const i=+b.dataset.aipdf,u=aiHist[i-1];aiPdf(u&&u.r==='u'?u.t:'',aiHist[i].t)});log.scrollTop=aiHist.length?log.scrollHeight:0};
   const history=async()=>{if(!aiPulled&&sb){log.innerHTML='<div class="muted">Chargement de l’historique…</div>';await aiPull()}const L=aiLoad();log.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:16px">Historique</b><button class="btn small" id="aiBackH">← Retour</button></div>`+
     (L.length?L.map(c=>`<button class="aiHi" data-aih="${c.id}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((c.m.find(m=>m.r==='u')||{t:'Discussion'}).t)}</span><span class="muted" style="flex:none;font-size:12px">${new Date(c.t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} ${new Date(c.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></button>`).join('')+`<button class="btn small" id="aiClr" style="margin-top:8px">Effacer l’historique</button>`:'<div class="empty">Aucune discussion enregistrée.</div>');
     $('aiBackH').onclick=draw;log.querySelectorAll('[data-aih]').forEach(b=>b.onclick=()=>{const c=aiLoad().find(x=>x.id==b.dataset.aih);if(c){aiConv=c;aiHist=c.m;draw()}});
@@ -1211,7 +1259,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     if(!pro){if(aiHist.length){aiNew()}draw();const l=$('aiLock');if(l){l.scrollIntoView({behavior:'smooth',block:'center'});l.animate([{transform:'scale(1)'},{transform:'scale(1.03)'},{transform:'scale(1)'}],{duration:400})}return}
     if(!sb){aiHist.push({r:'u',t:v},{r:'a',t:'L’assistant fonctionne seulement en ligne.'});draw();return}
     const hist=aiHist.slice(-6);aiHist.push({r:'u',t:v});aiConv.t=Date.now();q.value='';draw();log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit…</span>'));log.scrollTop=log.scrollHeight;go.disabled=true;
-    let ans;try{const call=async ses=>{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(v),hist},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;if(error){try{d=await error.context.json()}catch(e){d=null}}return d};
+    let ans;try{const call=async ses=>{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(v),hist,...(aiNeedsCalc(v)?{csv:aiCsv(v)}:{})},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;if(error){try{d=await error.context.json()}catch(e){d=null}}return d};
       let ses=(await sb.auth.getSession()).data.session;if(!ses)throw new Error('session');let d=await call(ses);
       if(d&&d.error&&/^Connecte-toi/.test(d.error)){const rf=await sb.auth.refreshSession();if(rf.data&&rf.data.session)d=await call(rf.data.session)}
       ans=d&&d.answer?d.answer+(d.left!=null?`\n\n_${d.left} question(s) restante(s) aujourd’hui_`:''):((d&&d.error)||'L’assistant est indisponible pour le moment.')}
