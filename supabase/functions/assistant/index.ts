@@ -37,9 +37,15 @@ Deno.serve(async (req) => {
     const db = createClient(url, srv, { auth: { persistSession: false } });
 
     const jeton = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const { data: u, error: ue } = await db.auth.getUser(jeton);
-    if (ue || !u?.user) return json({ error: "Connecte-toi pour utiliser l'assistant." }, 401);
-    const user = u.user;
+    const cleClient = req.headers.get("apikey") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    // Vérifie le jeton de l'utilisateur auprès du service d'authentification
+    const ra = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: `Bearer ${jeton}`, apikey: cleClient || srv } });
+    if (!ra.ok) {
+      console.log("auth", ra.status, (await ra.text()).slice(0, 200), "srv?", !!srv, "apikey?", !!cleClient, "jeton", jeton.slice(0, 12));
+      return json({ error: `Connecte-toi pour utiliser l'assistant. (code ${ra.status})` }, 401);
+    }
+    const user = await ra.json() as { id: string };
+    if (!srv) return json({ error: "L'assistant n'est pas encore configuré (clé de service)." }, 500);
 
     const { data: acc } = await db.from("accounts").select("data").eq("user_id", user.id).maybeSingle();
     const d = (acc?.data ?? {}) as Record<string, unknown>;
