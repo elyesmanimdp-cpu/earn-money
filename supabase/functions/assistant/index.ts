@@ -29,7 +29,7 @@ Règles :
 - Quand une « Étude calculée par l'application » est fournie, utilise ses chiffres tels quels, sans les recalculer.
 - Tu peux répondre aux questions générales sur la bourse, l'investissement et les notions financières (PER, dividende, indicateurs techniques…), et aux questions sur l'application.
 - Pour les chiffres d'un titre ou du portefeuille, appuie-toi uniquement sur les données fournies. N'invente aucun chiffre, aucune actualité, aucun résultat de société ; si une donnée manque, dis-le.
-- La question vient parfois d'une dictée vocale : un nom de valeur peut être mal transcrit (ex. « biais » pour BIAT). Rapproche-le du nom le plus proche dans la liste des valeurs fournie.
+- La question vient parfois d'une dictée vocale : un nom de valeur peut être mal transcrit (ex. « biais » pour BIAT, « sciences » pour séances). Rapproche-le du nom le plus proche dans la liste des valeurs fournie.
 - Quand l'historique d'un titre est fourni (60 dernières séances, plus hauts et plus bas), sers-t'en pour les questions sur une période ; s'il n'est pas fourni, demande à l'utilisateur de citer le nom exact du titre.
 - Explique le « pourquoi » des signaux et des niveaux (support, résistance, stop, objectif, ratio gain/risque) de façon pédagogique.
 - Ne donne pas d'ordre ni de conseil d'investissement personnalisé : présente ce que disent les signaux et rappelle, si la question le demande, que la décision revient à l'utilisateur.
@@ -84,23 +84,34 @@ Deno.serve(async (req) => {
     const rendre = () => db.rpc("ai_refund", { p_user: user.id, p_day: jour });
     const texteQ = `Données de l'application :\n${ctx}\n\nQuestion : ${q}`;
     const histo = hist.map((m) => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: m.t }] }));
-    const essais: { modeles: string[]; charge: unknown }[] = [];
+    const essais: { modeles: string[]; charge: unknown; calc: boolean }[] = [];
+    const sys = (x: string) => ({ parts: [{ text: x }] });
     if (csv) {
       const b64 = encodeBase64(new TextEncoder().encode(csv));
-      essais.push({ modeles: MODELES_CALC, charge: {
-        systemInstruction: { parts: [{ text: CONSIGNE + "\n" + AIDE_CALC }] },
+      // 1) exécution de code avec le fichier CSV joint
+      essais.push({ modeles: MODELES_CALC, calc: true, charge: {
+        systemInstruction: sys(CONSIGNE + "\n" + AIDE_CALC),
         contents: [...histo, { role: "user", parts: [{ inlineData: { mimeType: "text/csv", data: b64 } }, { text: texteQ }] }],
         tools: [{ codeExecution: {} }],
         generationConfig: { maxOutputTokens: 8192, temperature: 0.2 },
       } });
+      // 2) exécution de code avec les données dans le texte
+      essais.push({ modeles: MODELES_CALC, calc: true, charge: {
+        systemInstruction: sys(CONSIGNE + "\n" + AIDE_CALC.replace("Un fichier CSV est joint", "Les données CSV sont données ci-dessous entre <csv> et </csv>")),
+        contents: [...histo, { role: "user", parts: [{ text: `<csv>\n${csv}\n</csv>\n\n${texteQ}` }] }],
+        tools: [{ codeExecution: {} }],
+        generationConfig: { maxOutputTokens: 8192, temperature: 0.2 },
+      } });
     }
-    essais.push({ modeles: MODELES, charge: {
-      systemInstruction: { parts: [{ text: CONSIGNE }] },
-      contents: [...histo, { role: "user", parts: [{ text: texteQ }] }],
-      generationConfig: { maxOutputTokens: 4096, temperature: 0.4 },
+    // 3) sans exécution de code (données CSV dans le texte s'il y en a)
+    essais.push({ modeles: MODELES, calc: false, charge: {
+      systemInstruction: sys(CONSIGNE + (csv ? "\n" + AIDE_CALC.replace("Un fichier CSV est joint", "Les données CSV sont données ci-dessous entre <csv> et </csv>").replace(/écris et exécute du code Python \(pandas\) sur ce fichier au lieu de calculer de tête, puis donne/, "lis attentivement ces données et calcule avec soin, puis donne") : "")),
+      contents: [...histo, { role: "user", parts: [{ text: csv ? `<csv>\n${csv}\n</csv>\n\n${texteQ}` : texteQ }] }],
+      generationConfig: { maxOutputTokens: csv ? 8192 : 4096, temperature: 0.3 },
     } });
+    const trace: string[] = [];
     let dernier = 0;
-    for (const { modeles, charge } of essais) {
+    for (const { modeles, charge, calc } of essais) {
       for (const m of modeles) {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
           method: "POST",
@@ -108,17 +119,18 @@ Deno.serve(async (req) => {
           body: JSON.stringify(charge),
         });
         dernier = r.status;
-        if (r.status === 404) continue; // modèle inconnu : on essaie le suivant
-        if (!r.ok) { console.log("Gemini", m, r.status, (await r.text()).slice(0, 300)); if (r.status === 429) break; continue; }
+        if (r.status === 404) { trace.push(`${m} 404`); continue; } // modèle inconnu : on essaie le suivant
+        if (!r.ok) { const t = (await r.text()).slice(0, 200); trace.push(`${m}${calc ? "+code" : ""} ${r.status} ${t.replace(/\s+/g, " ").slice(0, 120)}`); if (r.status === 429) break; continue; }
         const g = await r.json();
         const parts = g?.candidates?.[0]?.content?.parts ?? [];
         const texte = parts.filter((p: { text?: string; thought?: boolean }) => p.text && !p.thought).map((p: { text: string }) => p.text).join("").trim();
-        if (!texte) { console.log("vide", m, JSON.stringify(g).slice(0, 300)); continue; }
-        return json({ answer: texte, left: max - Number(n), model: m, calc: modeles === MODELES_CALC });
+        const code = parts.some((p: { executableCode?: unknown }) => p.executableCode);
+        if (!texte) { trace.push(`${m}${calc ? "+code" : ""} vide ${g?.candidates?.[0]?.finishReason ?? ""}`); continue; }
+        return json({ answer: texte, left: max - Number(n), model: m, calc: code, ...(admin ? { trace } : {}) });
       }
     }
     await rendre();
-    return json({ error: dernier === 429 ? "L'assistant est très demandé : réessaie dans une minute." : "L'assistant n'a pas pu répondre. Réessaie plus tard." }, 502);
+    return json({ ...(admin ? { trace } : {}), error: dernier === 429 ? "L'assistant est très demandé : réessaie dans une minute." : "L'assistant n'a pas pu répondre. Réessaie plus tard." }, 502);
   } catch (e) {
     console.log("erreur", String(e));
     return json({ error: "Erreur de l'assistant. Réessaie plus tard." }, 500);

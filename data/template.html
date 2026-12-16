@@ -1113,7 +1113,7 @@ function aiNamed(q){const names=Object.keys(DATA.stocks),W=aiWords(q),Q=' '+W.jo
   W.forEach(w=>{if(w.length<4||AI_STOP.has(w))return;names.forEach(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,'');if(N.length<4||/ /.test(aiNorm(n).trim()))return;const d=aiLev(w,N);if(d<=(N.length>=7?2:1))hit.add(n)})});
   return[...hit].sort((x,y)=>y.length-x.length).slice(0,3)}
 /* corrige le texte dicté : remplace les noms mal transcrits par le nom exact du titre */
-function aiFixText(t){try{const W=String(t).split(/(\s+)/);return W.map(w=>{const k=aiNorm(w).replace(/[^A-Z0-9]/g,'');if(!k)return w;
+function aiFixText(t){try{t=String(t).replace(/\bsciences\b/gi,'séances').replace(/\bscience\b/gi,'séance');const W=String(t).split(/(\s+)/);return W.map(w=>{const k=aiNorm(w).replace(/[^A-Z0-9]/g,'');if(!k)return w;
     if(AI_ALIAS[k]&&DATA.stocks[AI_ALIAS[k]])return AI_ALIAS[k];
     if(k.length>=4&&!AI_STOP.has(k)&&!DATA.stocks[w]){const n=Object.keys(DATA.stocks).find(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,'');return N.length>=4&&!/ /.test(aiNorm(n).trim())&&aiLev(k,N)<=(N.length>=7?2:1)});if(n)return n}
     return w}).join('').replace(/\b([A-Za-z])((?:\s[A-Za-z]){1,4})\b/g,(m)=>{const z=m.replace(/\s/g,'').toUpperCase();return DATA.stocks[z]?z:m})}catch(e){return t}}
@@ -1262,7 +1262,8 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     let ans;try{const call=async ses=>{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(v),hist,...(aiNeedsCalc(v)?{csv:aiCsv(v)}:{})},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;if(error){try{d=await error.context.json()}catch(e){d=null}}return d};
       let ses=(await sb.auth.getSession()).data.session;if(!ses)throw new Error('session');let d=await call(ses);
       if(d&&d.error&&/^Connecte-toi/.test(d.error)){const rf=await sb.auth.refreshSession();if(rf.data&&rf.data.session)d=await call(rf.data.session)}
-      ans=d&&d.answer?d.answer+(d.left!=null?`\n\n_${d.left} question(s) restante(s) aujourd’hui_`:''):((d&&d.error)||'L’assistant est indisponible pour le moment.')}
+      const dbg=d&&acct()&&acct().role==='admin'&&(d.model||d.trace)?`\n\n_[admin] modèle : ${d.model||'–'} · calcul par code : ${d.calc?'oui':'non'}${d.trace&&d.trace.length?' · essais : '+d.trace.join(' | '):''}_`:'';
+      ans=d&&d.answer?d.answer+dbg+(d.left!=null?`\n\n_${d.left} question(s) restante(s) aujourd’hui_`:''):((d&&d.error)||'L’assistant est indisponible pour le moment.')+dbg}
     catch(e){ans='L’assistant est indisponible pour le moment.'}
     aiHist.push({r:'a',t:ans});aiSave();go.disabled=false;if($('aiPanel')){draw();q.focus()}};
   go.onclick=()=>ask(q.value);q.onkeydown=e=>{if(e.key==='Enter')ask(q.value)};draw();if(!mob)q.focus()}
