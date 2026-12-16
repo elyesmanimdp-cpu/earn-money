@@ -726,7 +726,7 @@ function showRecovery(){const box=document.createElement('div');box.className='m
   document.body.appendChild(box);box.querySelector('#rcOk').onclick=async()=>{const n=box.querySelector('#rcNew').value,e=m=>box.querySelector('#rcErr').textContent=m;
     if(n.length<6)return e('Au moins 6 caractères.');if(n!==box.querySelector('#rcNew2').value)return e('Les deux mots de passe ne sont pas identiques.');
     const{error}=await sb.auth.updateUser({password:n});if(error)return e('Le lien a expiré. Refais une demande « mot de passe oublié ».');box.remove();toast('Mot de passe changé. Tu es connecté.');
-    try{history.replaceState(null,'',location.pathname)}catch(_){}const{data}=await sb.auth.getUser();if(data&&data.user&&!ME){try{await openOnline(data.user);const st=accessState(acct());if(!st.ok){await sb.auth.signOut();ME=null;$('authErr').textContent=accessMsg(st);return}enter()}catch(_){}}}}
+    try{history.replaceState(null,'',location.pathname)}catch(_){}const{data}=await sb.auth.getUser();if(data&&data.user&&!ME){try{await openOnline(data.user);const st=accessState(acct());if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;$('authErr').textContent=accessMsg(st);return}enter()}catch(_){}}}}
 async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('statbourse|'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const ch of s)h=(h*33^ch.charCodeAt(0))>>>0;return'f'+h.toString(16)}}
 let ME=null; // e-mail de l'utilisateur connecté
 const acct=()=>users()[ME];
@@ -843,11 +843,11 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
       if(!data.session)return err('Compte créé. Ouvre le lien reçu par e-mail pour confirmer ton adresse, puis connecte-toi.');user=data.user}
     else{const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
       if(error)return err(/confirm/i.test(error.message)?'Adresse e-mail pas encore confirmée : ouvre le lien reçu par e-mail.':'Adresse e-mail ou mot de passe incorrect.');user=data.user}
-    const a=await openOnline(user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut();ME=null;memUsers=null;return err(accessMsg(st))}
+    const a=await openOnline(user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;return err(accessMsg(st))}
     store.set('sb_last',em);enter()}
   catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
   finally{btn.disabled=false}}
-$('logout').onclick=()=>{touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut(),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
+$('logout').onclick=()=>{touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 
 function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.innerHTML=PLANS[planOf(a)].nom+' · '+(d>0?`${d}<span class="dl"> jour${d>1?'s':''} restant${d>1?'s':''}</span><span class="ds"> j</span>`:'expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
 function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display=isPro()?'':'none';showDays();importAdminPF();startSession();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
@@ -1262,7 +1262,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     const hist=aiHist.slice(-6);aiHist.push({r:'u',t:v});aiConv.t=Date.now();q.value='';draw();log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit…</span>'));log.scrollTop=log.scrollHeight;go.disabled=true;
     let ans;try{const call=async ses=>{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(v),hist,...(aiNeedsCalc(v)?{csv:aiCsv(v)}:{})},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;if(error){try{d=await error.context.json()}catch(e){d=null}}return d};
       let ses=(await sb.auth.getSession()).data.session;if(!ses)throw new Error('session');let d=await call(ses);
-      if(d&&d.error&&/^Connecte-toi/.test(d.error)){const rf=await sb.auth.refreshSession();if(rf.data&&rf.data.session)d=await call(rf.data.session)}
+      if(d&&d.error&&/^Connecte-toi/.test(d.error)){const rf=await sb.auth.refreshSession();if(rf.data&&rf.data.session)d=await call(rf.data.session);if(d&&d.error&&/^Connecte-toi/.test(d.error))d={error:'Ta session de connexion sur cet appareil n’est plus valable (tu t’es peut-être déconnecté sur un autre appareil). Déconnecte-toi avec le bouton en haut à droite, puis reconnecte-toi.'}}
       const dbg=d&&acct()&&acct().role==='admin'&&(d.model||d.trace)?`\n\n_[admin] modèle : ${d.model||'–'} · calcul par code : ${d.calc?'oui':'non'}${d.trace&&d.trace.length?' · essais : '+d.trace.join(' | '):''}_`:'';
       ans=d&&d.answer?d.answer+dbg+(d.left!=null?`\n\n_${d.left} question(s) restante(s) aujourd’hui_`:''):((d&&d.error)||'L’assistant est indisponible pour le moment.')+dbg}
     catch(e){ans='L’assistant est indisponible pour le moment.'}
@@ -2097,7 +2097,7 @@ async function initOnline(){
   sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(rc,0)});
   const{data}=await sb.auth.getSession();
   if(recov){if(data&&data.session)rc();else $('authErr').textContent='Ce lien a expiré. Refais une demande « mot de passe oublié ».';return}const ses=data&&data.session;
-  if(ses){try{const a=await openOnline(ses.user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut();ME=null;memUsers=null;$('authErr').textContent=accessMsg(st);return}enter()}
+  if(ses){try{const a=await openOnline(ses.user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;$('authErr').textContent=accessMsg(st);return}enter()}
     catch(x){console.warn(x);ME=null;$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}
   else if(last)$('fPass').focus()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSync()});
