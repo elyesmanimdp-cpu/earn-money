@@ -527,7 +527,7 @@ function btHTML(b){if(!b.n)return'<div class="muted">Historique insuffisant pour
   <div style="font-size:13px;margin-top:8px">${edge==null?'Aucun signal d’achat sur la période : impossible de juger.':edge>0.005&&b.bWin>.5?`<span class="up">Sur cette valeur, les signaux d’achat ont fait mieux que la moyenne (${pct(edge)} de plus sur ${H_BT} séances).</span>`:edge<-0.005?`<span class="down">Sur cette valeur, les signaux d’achat ont fait moins bien que la moyenne : prudence avec la lecture technique.</span>`:'Sur cette valeur, les signaux d’achat n’ont pas fait nettement mieux que la moyenne.'}</div>
   <div class="muted" style="font-size:12px;margin-top:4px">Test sur l'historique depuis ${dfr(D[210])} : performance ${H_BT} séances (environ un mois) après chaque nouveau signal. Les performances passées ne garantissent pas les résultats futurs.</div>`}
 function reading(x){
-  const s=S(x.name),i=x.i,pts=[];let score=0;const add=(c,t,d=0)=>{score+=d;pts.push([c,t])};
+  const s=S(x.name),i=x.i,pts=[];let score=0;const add=(c,t,d=0)=>{score+=d;pts.push([c,t,d])};
   const lv=levels(x.name,i);
   // 1. Tendance
   if(x.m50!=null){x.c>x.m50?add('up','Cours au-dessus de la MM 50 : tendance de moyen terme positive.',1):add('down','Cours sous la MM 50 : tendance de moyen terme négative.',-1)}
@@ -1073,7 +1073,7 @@ function pageAction(name){
           <div>Ratio gain / risque</div><div>${r.lv.rr==null?'–':F1.format(r.lv.rr)}</div>
         </div>
         <div style="text-align:right;margin-top:4px"><a href="#apprendre/niveaux" style="font-size:13px;font-weight:600">Comprendre ces niveaux →</a></div>
-        <ul class="reading" style="padding-left:18px;font-size:14px">${r.pts.map(([c,t])=>`<li class="${c==='muted'?'':c}"><span style="color:var(--ink)">${t}</span></li>`).join('')}</ul></div>
+        <ul class="reading" style="padding-left:18px;font-size:14px">${r.pts.map(([c,t,d])=>`<li class="${c==='muted'?'':c}"><span style="color:var(--ink)">${t}</span>${ptBadge(d)}</li>`).join('')}</ul></div>
       <div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px">Indicateurs <a href="#apprendre" style="font-size:13px;font-weight:600">Comprendre ces indicateurs →</a></h3><div class="ind num">
         <div>MM 20 / MM 50</div><div>${px(x.m20)} / ${px(x.m50)}</div>
         <div>MM 200</div><div>${px(x.m200)}</div>
@@ -1146,16 +1146,17 @@ function ficheOpHTML(x,k,editable){const r=readingAt(x.n,x.d);const lab=r?(r.con
      :`<div style="margin-top:4px;white-space:pre-wrap">${x.memo?esc(x.memo):'<span class="muted">Aucune fiche pour cette opération.</span>'}</div>`}
    <div style="margin-top:10px"><b>Lecture technique du ${dfr(x.d)}</b> ${r?`<span class="pill ${r.c}">${lab}</span> <span class="muted" style="font-size:12px">score ${r.score>0?'+':''}${r.score}</span>`:''}</div>
    ${r&&r.lv?`<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:13.5px"><div>Support : <b class="num">${r.lv.sup!=null?px(r.lv.sup)+' DT':'–'}</b>${r.lv.sup!=null?` <span class="muted">(cours ${pct(x.p/r.lv.sup-1)} au-dessus)</span>`:''}</div><div>Résistance : <b class="num">${r.lv.res!=null?px(r.lv.res)+' DT':'aucune proche'}</b>${r.lv.res!=null?` <span class="muted">(${pct(r.lv.res/x.p-1)} au-dessus du cours)</span>`:''}</div></div>`:''}
-   ${r?`<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55">${r.pts.map(([c,t])=>`<li class="${c==='muted'?'muted':''}"${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}</li>`).join('')}</ul>`:'<div class="muted">Historique insuffisant à cette date.</div>'}
+   ${r?`<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55">${r.pts.map(([c,t,d])=>`<li class="${c==='muted'?'muted':''}"${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}${ptBadge(d)}</li>`).join('')}</ul>`:'<div class="muted">Historique insuffisant à cette date.</div>'}
   </div>`}
 function openFiche(title,list,editable){$('fTitle').textContent=title;$('fBody').innerHTML=list.length?[...new Set(list.map(([x])=>x.n))].map(divHTML).join('')+list.map(([x,k])=>ficheOpHTML(x,k,editable)).join(''):'<div class="empty">Aucune opération.</div>';
   $('fBody').querySelectorAll('[data-memosave]').forEach(b=>b.onclick=()=>{const k=+b.dataset.memosave,a=acct(),t=$('fBody').querySelector(`[data-memo="${k}"]`).value.trim().slice(0,1000);if(!a.tx[k])return;if(t)a.tx[k].memo=t;else delete a.tx[k].memo;saveAcct(a);toast('Fiche mémo enregistrée.');if(location.hash.startsWith('#portefeuille'))pagePortefeuille();else if(location.hash.startsWith('#action'))route()});
   $('ficheModal').classList.add('on')}
+const ptBadge=d=>d?` <span class="pill ${d>0?'up':'down'}" style="font-size:11px;padding:0 6px;font-weight:700">${d>0?'+':'−'}${Math.abs(d)}</span>`:'';
 function lvHTML(r,ref,lab){if(!r||!r.lv)return'';const L=r.lv;return`<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:13.5px"><div>Support : <b class="num">${L.sup!=null?px(L.sup)+' DT':'–'}</b>${L.sup!=null&&ref?` <span class="muted">(${lab} ${pct(ref/L.sup-1)} au-dessus)</span>`:''}</div><div>Résistance : <b class="num">${L.res!=null?px(L.res)+' DT':'aucune proche'}</b>${L.res!=null&&ref?` <span class="muted">(${pct(L.res/ref-1)} au-dessus du ${lab})</span>`:''}</div></div>`}
 function openLecture(n,d){const r=readingAt(n,d),ix=D.indexOf(d),cl=ix>=0?(DATA.stocks[n]||{c:[]}).c[ix]:null;$('fTitle').textContent='Lecture technique · '+n+' · '+dfr(d);
   $('fBody').innerHTML=`<div class="card" style="margin:10px 0;padding:12px 14px"><div><b>Lecture technique du ${dfr(d)}</b> ${r?`<span class="pill ${r.c}">${r.concl}</span> <span class="muted" style="font-size:12px">score ${r.score>0?'+':''}${r.score}</span>`:''}</div>
    ${lvHTML(r,cl,'cours de clôture')}
-   ${r?`<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55">${r.pts.map(([c,t])=>`<li class="${c==='muted'?'muted':''}"${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}</li>`).join('')}</ul>`:'<div class="muted">Historique insuffisant à cette date.</div>'}</div>
+   ${r?`<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55">${r.pts.map(([c,t,d])=>`<li class="${c==='muted'?'muted':''}"${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}${ptBadge(d)}</li>`).join('')}</ul>`:'<div class="muted">Historique insuffisant à cette date.</div>'}</div>
    <div class="muted" style="font-size:12px">Lecture pédagogique calculée avec les cours connus à cette date. Ce n'est pas un conseil en investissement.</div>`;
   $('ficheModal').classList.add('on')}
 function ficheOfStock(a,n,editable=true){openFiche('Fiches mémo · '+n,a.tx.map((x,k)=>[x,k]).filter(([x])=>x.n===n).reverse(),editable)}
