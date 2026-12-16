@@ -1091,7 +1091,13 @@ function aiStockCtx(name){const x=snap(name),r=reading(x),pos=positions(acct()).
     'Lignes de la lecture technique (point de score entre crochets) :',...r.pts.map(([c,t,d])=>`- [${d>0?'+'+d:d}] ${strip(t)}`),
     `Indicateurs : MM20 ${f(x.m20)}, MM50 ${f(x.m50)}, MM200 ${f(x.m200)}, Bollinger ${f(x.bl)}–${f(x.bu)}, RSI ${x.rsi==null?'–':F1.format(x.rsi)}, MACD ${x.macd==null?'–':F3.format(x.macd)} / signal ${x.sig==null?'–':F3.format(x.sig)}, ADX ${x.adx==null?'–':F1.format(x.adx)} (DI+ ${x.pdi==null?'–':F0.format(x.pdi)} / DI− ${x.mdi==null?'–':F0.format(x.mdi)}), stochastique ${x.k==null?'–':F0.format(x.k)}, ATR ${x.atr?f(x.atr):'–'}`];
   if(r.fd)L.push(`Fondamentaux : BPA ${r.fd.bpa}, PER ${r.fd.per==null?'–':F1.format(r.fd.per)}, dividende par action ${r.fd.dpa??'–'}`);
-  L.push(pos?`L’utilisateur détient ${F0.format(pos.q)} titres, prix de revient ${f(pos.pru)} DT, plus-value latente ${pct(pos.pvp)}`:'L’utilisateur ne détient pas ce titre.');return L}
+  L.push(pos?`L’utilisateur détient ${F0.format(pos.q)} titres, prix de revient ${f(pos.pru)} DT, plus-value latente ${pct(pos.pvp)}`:'L’utilisateur ne détient pas ce titre.');
+  try{const sr=S(name),ix=[];for(let k=LAST;k>=0&&ix.length<250;k--)if(sr.c[k]!=null)ix.push(k);
+    const ext=nb=>{const w=ix.slice(0,nb);if(!w.length)return'';let hi=w[0],lo=w[0];w.forEach(k=>{if(sr.c[k]>sr.c[hi])hi=k;if(sr.c[k]<sr.c[lo])lo=k});return`plus haut ${f(sr.c[hi])} (${dfr(D[hi])}), plus bas ${f(sr.c[lo])} (${dfr(D[lo])})`};
+    L.push(`Extrêmes de clôture : 20 dernières séances : ${ext(20)} · 60 séances : ${ext(60)} · 250 séances (environ 1 an) : ${ext(250)}`);
+    L.push(`Historique des 60 dernières séances de ${name} (date : clôture DT, volume en titres), de la plus récente à la plus ancienne :`);
+    L.push(ix.slice(0,60).map(k=>`${dfr(D[k]).slice(0,5)} : ${f(sr.c[k])} (${F0.format(sr.v[k]||0)})`).join(' ; '))}catch(e){}
+  return L}
 const aiNorm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
 /* titres cités dans la question (ex. « cours de la BIAT ») */
 function aiNamed(q){const Q=' '+aiNorm(q).replace(/[^A-Z0-9]+/g,' ')+' ';return Object.keys(DATA.stocks).filter(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,' ').trim();return N&&Q.includes(' '+N+' ')}).sort((x,y)=>y.length-x.length).slice(0,3)}
