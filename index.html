@@ -284,6 +284,7 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 .aiNote{font-size:11px;color:var(--muted);padding:0 14px 8px;background:var(--panel)}
 .aiHi{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--panel);border:0;border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-size:14px}
 .aiHi:hover{background:var(--soft)}
+@media(max-width:600px){.acttb{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.acttb .btn{width:100%;margin:0;justify-content:center;text-align:center}.acttb>span{grid-column:1/-1}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1290,7 +1291,7 @@ function pageAction(name){
     <div style="text-align:right"><div class="price num">${px(x.c)} <span style="font-size:16px" class="${cls(x.day)}">${pct(x.day)}</span></div>
     <div class="muted num" style="font-size:13px">Perf. ${D[LAST].slice(0,4)} : <span class="${cls(x.ytd)}">${pct(x.ytd)}</span> · Volume : ${vol(x.v)}</div></div>
   </div>
-  ${tradable?`<div class="toolbar"><button class="btn" id="bNews">Actualités</button><button class="btn" id="bFund">PER et dividende</button><button class="btn buy" id="bBuy">Acheter</button><button class="btn sell" id="bSell" ${pos?'':'disabled style="opacity:.5"'}>Vendre</button>${pos?`<span class="muted" style="font-size:14px">Tu détiens ${F0.format(pos.q)} titres · PRU ${px(pos.pru)} · <span class="${cls(pos.pv)}">${pos.pv>=0?'+':''}${dt(pos.pv)}</span></span>`:''}</div>`:''}
+  ${tradable?`<div class="toolbar acttb"><button class="btn" id="bNews">Actualités</button><button class="btn" id="bFund">PER et dividende</button><button class="btn buy" id="bBuy">Acheter</button><button class="btn sell" id="bSell" ${pos?'':'disabled style="opacity:.5"'}>Vendre</button>${pos?`<span class="muted" style="font-size:14px">Tu détiens ${F0.format(pos.q)} titres · PRU ${px(pos.pru)} · <span class="${cls(pos.pv)}">${pos.pv>=0?'+':''}${dt(pos.pv)}</span></span>`:''}</div>`:''}
   <div class="grid g32">
     <div class="card">
       <div class="toolbar" style="justify-content:space-between;margin-bottom:4px"><h3 style="margin:0">Graphique</h3>
