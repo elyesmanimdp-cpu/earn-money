@@ -32,3 +32,16 @@ grant select, insert, update on public.ai_usage to service_role;
 grant execute on function public.ai_use(uuid, date, int) to service_role;
 grant execute on function public.ai_refund(uuid, date) to service_role;
 notify pgrst, 'reload schema';
+
+-- Historique des discussions avec l'assistant, partagé entre les appareils de l'utilisateur (chacun ne voit que le sien).
+create table if not exists public.ai_chats(
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  convs jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.ai_chats enable row level security;
+drop policy if exists ai_chats_own on public.ai_chats;
+create policy ai_chats_own on public.ai_chats for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.ai_chats to authenticated;
+notify pgrst, 'reload schema';

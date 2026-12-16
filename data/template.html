@@ -1142,7 +1142,17 @@ const AI_LANGS=[['FR','fr-FR'],['AR','ar-TN'],['EN','en-US']];
 let aiConv=null,aiBig=false,aiLang=0,aiRec=null;
 function aiKey(){return 'em_ai_'+(ME||'')}
 function aiLoad(){try{return JSON.parse(localStorage.getItem(aiKey())||'[]')}catch(e){return[]}}
-function aiSave(){if(!aiConv||!aiConv.m.length)return;try{const L=aiLoad().filter(c=>c.id!==aiConv.id);L.unshift(aiConv);localStorage.setItem(aiKey(),JSON.stringify(L.slice(0,30)))}catch(e){}}
+function aiSave(){if(!aiConv||!aiConv.m.length)return;try{const L=aiLoad().filter(c=>c.id!==aiConv.id);L.unshift(aiConv);localStorage.setItem(aiKey(),JSON.stringify(L.slice(0,30)))}catch(e){}aiPush()}
+/* historique partagé entre téléphone, tablette et PC (table Supabase « ai_chats », chacun ne voit que le sien) */
+let aiPushT=null,aiPulled=false;
+async function aiUid(){try{const s=(await sb.auth.getSession()).data.session;return s&&s.user&&s.user.id}catch(e){return null}}
+function aiPush(){if(!sb)return;clearTimeout(aiPushT);aiPushT=setTimeout(async()=>{const id=await aiUid();if(!id)return;
+  const L=aiLoad().slice(0,30).map(c=>({...c,m:c.m.map(x=>({r:x.r,t:String(x.t).slice(0,3000)}))}));
+  try{const{error}=await sb.from('ai_chats').upsert({user_id:id,convs:L,updated_at:new Date().toISOString()});if(error)console.warn(error)}catch(e){}},600)}
+async function aiPull(){if(!sb||aiPulled)return false;const id=await aiUid();if(!id)return false;
+  try{const{data,error}=await sb.from('ai_chats').select('convs').eq('user_id',id).maybeSingle();if(error){console.warn(error);return false}aiPulled=true;
+    const R=(data&&Array.isArray(data.convs))?data.convs:[],M=new Map();[...aiLoad(),...R].forEach(c=>{if(!c||!c.id||!Array.isArray(c.m))return;const o=M.get(c.id);if(!o||(c.t||0)>(o.t||0)||c.m.length>o.m.length)M.set(c.id,c)});
+    const L=[...M.values()].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,30);localStorage.setItem(aiKey(),JSON.stringify(L));return true}catch(e){return false}}
 function aiNew(){aiConv={id:Date.now(),t:Date.now(),m:[]};aiHist=aiConv.m}
 function aiFab(){if(!ME||$('aiFab')||!$('app'))return;const b=document.createElement('button');b.id='aiFab';b.title='Assistant IA';b.setAttribute('aria-label','Ouvrir l’assistant IA');b.innerHTML=AI_BOT(38)+'<span class="zz">z<sup>z</sup></span>';b.className='pulse';
   /* la bulle se déplace au doigt (glisser) ; un simple toucher ouvre le chat */
@@ -1164,7 +1174,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     <div class="aiNote">Réponses générées par une IA (Gemini) : elles peuvent contenir des erreurs. Ce n’est pas un conseil en investissement.</div>`;
   document.body.appendChild(p);
   if(mob){const x=document.createElement('button');x.id='aiClose';x.innerHTML='✕';x.title='Fermer';x.setAttribute('aria-label','Fermer');x.onclick=closeAI;document.body.appendChild(x)}
-  const f=$('aiFab');if(f)f.style.display='none';lay();
+  const f=$('aiFab');if(f)f.style.display='none';lay();aiPull();
   const pin=()=>{const x=$('aiClose');if(x&&$('aiPanel'))x.style.top=Math.max(6,$('aiPanel').getBoundingClientRect().top-66)+'px'};pin();setTimeout(pin,300);addEventListener('resize',pin);
   const log=$('aiLog'),q=$('aiQ'),go=$('aiGo');$('aiXh').onclick=closeAI;
   const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|\s)_(.+?)_(?=\s|$)/g,'$1<i class=\"muted\" style=\"font-size:12px\">$2</i>').replace(/^\s*[-*]\s+/gm,'• ').replace(/\n/g,'<br>');
@@ -1174,10 +1184,10 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     <div class="aiFaqT">Questions fréquentes :</div>${aiSugg().map(t=>`<button class="aiFaq" data-aisug="${esc(t)}"><i>?</i><span>${esc(t)}</span></button>`).join('')}`;
   const wire=()=>{log.querySelectorAll('[data-aisug]').forEach(b=>b.onclick=()=>ask(b.dataset.aisug));const a=$('aiPro');if(a)a.onclick=closeAI};
   const draw=()=>{log.innerHTML=aiHist.length?aiHist.map(m=>bub(m.r,m.r==='u'?esc(m.t):fmt(m.t))).join(''):welcome();wire();log.scrollTop=aiHist.length?log.scrollHeight:0};
-  const history=()=>{const L=aiLoad();log.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:16px">Historique</b><button class="btn small" id="aiBackH">← Retour</button></div>`+
+  const history=async()=>{if(!aiPulled&&sb){log.innerHTML='<div class="muted">Chargement de l’historique…</div>';await aiPull()}const L=aiLoad();log.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:16px">Historique</b><button class="btn small" id="aiBackH">← Retour</button></div>`+
     (L.length?L.map(c=>`<button class="aiHi" data-aih="${c.id}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((c.m.find(m=>m.r==='u')||{t:'Discussion'}).t)}</span><span class="muted" style="flex:none;font-size:12px">${new Date(c.t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} ${new Date(c.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></button>`).join('')+`<button class="btn small" id="aiClr" style="margin-top:8px">Effacer l’historique</button>`:'<div class="empty">Aucune discussion enregistrée.</div>');
     $('aiBackH').onclick=draw;log.querySelectorAll('[data-aih]').forEach(b=>b.onclick=()=>{const c=aiLoad().find(x=>x.id==b.dataset.aih);if(c){aiConv=c;aiHist=c.m;draw()}});
-    const cl=$('aiClr');if(cl)cl.onclick=()=>{try{localStorage.removeItem(aiKey())}catch(e){}aiNew();history()};log.scrollTop=0};
+    const cl=$('aiClr');if(cl)cl.onclick=()=>{try{localStorage.removeItem(aiKey())}catch(e){}aiNew();aiPulled=true;aiPush();history()};log.scrollTop=0};
   /* menu à trois points : agrandir ou réduire, historique, nouvelle discussion */
   const menuOff=e=>{const m=$('aiMenu');if(m&&!m.contains(e.target)&&e.target.closest('#aiDots')==null){m.remove();document.removeEventListener('click',menuOff,true)}};
   $('aiDots').onclick=()=>{let m=$('aiMenu');if(m){m.remove();return}m=document.createElement('div');m.id='aiMenu';m.className='aiMenu';
