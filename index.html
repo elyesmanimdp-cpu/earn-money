@@ -1231,7 +1231,7 @@ function aiSave(){if(!aiConv||!aiConv.m.length)return;try{const L=aiLoad().filte
 let aiPushT=null,aiPulled=false;
 async function aiUid(){try{const s=(await sb.auth.getSession()).data.session;return s&&s.user&&s.user.id}catch(e){return null}}
 function aiPush(){if(!sb)return;clearTimeout(aiPushT);aiPushT=setTimeout(async()=>{const id=await aiUid();if(!id)return;
-  const L=aiLoad().slice(0,30).map(c=>({...c,m:c.m.map(x=>({r:x.r,t:String(x.t).slice(0,3000)}))}));
+  const L=aiLoad().slice(0,30).map(c=>({...c,m:c.m.map(x=>({r:x.r,t:String(x.t).slice(0,3000),...(x.ts?{ts:x.ts}:{})}))}));
   try{const{error}=await sb.from('ai_chats').upsert({user_id:id,convs:L,updated_at:new Date().toISOString()});if(error)console.warn(error)}catch(e){}},600)}
 async function aiPull(){if(!sb||aiPulled)return false;const id=await aiUid();if(!id)return false;
   try{const{data,error}=await sb.from('ai_chats').select('convs').eq('user_id',id).maybeSingle();if(error){console.warn(error);return false}aiPulled=true;
@@ -1255,7 +1255,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     <button class="aiIc" id="aiXh" title="Fermer" aria-label="Fermer" style="font-size:19px">✕</button></div>
     <div class="aiBody" id="aiLog"></div>
     <div class="aiFoot"><div class="aiMicG"><button class="aiMic" id="aiMic" title="Dicter la question" aria-label="Dicter la question">${AI_MIC}</button><button class="aiLg" id="aiLg" title="Changer la langue de dictée">${AI_LANGS[aiLang][0]}</button></div><input id="aiQ" maxlength="400" placeholder="Votre message" autocomplete="off"><button class="aiSend" id="aiGo" title="Envoyer" aria-label="Envoyer">${AI_SEND}</button></div>
-    <div class="aiNote">Réponses générées par une IA (Gemini) : elles peuvent contenir des erreurs. Ce n’est pas un conseil en investissement.</div>`;
+    <div class="aiNote">Réponses générées par une IA (Gemini) : elles peuvent contenir des erreurs. Ce n’est pas un conseil en investissement.<br>Vos échanges avec l’assistant sont enregistrés et peuvent être consultés par l’administrateur d’Earn Money.</div>`;
   document.body.appendChild(p);
   if(mob){const x=document.createElement('button');x.id='aiClose';x.innerHTML='✕';x.title='Fermer';x.setAttribute('aria-label','Fermer');x.onclick=closeAI;document.body.appendChild(x)}
   const f=$('aiFab');if(f)f.style.display='none';lay();aiPull();
@@ -1294,14 +1294,14 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
   const ask=async v=>{v=(v||'').trim();if(v.length<3){q.focus();return}
     if(!pro){if(aiHist.length){aiNew()}draw();const l=$('aiLock');if(l){l.scrollIntoView({behavior:'smooth',block:'center'});l.animate([{transform:'scale(1)'},{transform:'scale(1.03)'},{transform:'scale(1)'}],{duration:400})}return}
     if(!sb){aiHist.push({r:'u',t:v},{r:'a',t:'L’assistant fonctionne seulement en ligne.'});draw();return}
-    const hist=aiHist.slice(-6);aiHist.push({r:'u',t:v});aiConv.t=Date.now();q.value='';draw();log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit…</span>'));log.scrollTop=log.scrollHeight;go.disabled=true;
+    const hist=aiHist.slice(-6);aiHist.push({r:'u',t:v,ts:Date.now()});aiConv.t=Date.now();q.value='';draw();log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit…</span>'));log.scrollTop=log.scrollHeight;go.disabled=true;
     let ans;try{const call=async ses=>{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(v),hist,...(aiNeedsCalc(v)?{csv:aiCsv(v)}:{})},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;if(error){try{d=await error.context.json()}catch(e){const st=error&&error.context&&error.context.status;d={error:'L’assistant est indisponible pour le moment'+(st?` (code ${st})`:` (${(error&&error.name)||'réseau'})`)+'.'}}}return d};
       let ses=(await sb.auth.getSession()).data.session;if(!ses)throw new Error('session');let d=await call(ses);
       if(d&&d.error&&/^Connecte-toi/.test(d.error)){const rf=await sb.auth.refreshSession();if(rf.data&&rf.data.session)d=await call(rf.data.session);if(d&&d.error&&/^Connecte-toi/.test(d.error))d={error:'Ta session de connexion sur cet appareil n’est plus valable (tu t’es peut-être déconnecté sur un autre appareil). Déconnecte-toi avec le bouton en haut à droite, puis reconnecte-toi.'}}
       const dbg=d&&acct()&&acct().role==='admin'&&(d.model||d.trace)?`\n\n_[admin] modèle : ${d.model||'–'} · calcul par code : ${d.calc?'oui':'non'}${d.trace&&d.trace.length?' · essais : '+d.trace.join(' | '):''}_`:'';
       ans=d&&d.answer?d.answer+dbg+(d.left!=null?`\n\n_${d.left} question(s) restante(s) aujourd’hui_`:''):((d&&d.error)||'L’assistant est indisponible pour le moment.')+dbg}
     catch(e){ans='L’assistant est indisponible pour le moment.'}
-    aiHist.push({r:'a',t:ans});aiSave();go.disabled=false;if($('aiPanel')){draw();q.focus()}};
+    aiHist.push({r:'a',t:ans,ts:Date.now()});aiSave();go.disabled=false;if($('aiPanel')){draw();q.focus()}};
   go.onclick=()=>ask(q.value);q.onkeydown=e=>{if(e.key==='Enter')ask(q.value)};draw();if(!mob)q.focus()}
 
 function pageAction(name){
@@ -1700,6 +1700,15 @@ function setCapital(em){const u=users(),a=u[em],inp=$('capNew');if(!a||!inp)retu
   if(a.cash+diff<0){toast(`Impossible : il manquerait ${dt(-(a.cash+diff))} de liquidités. Le client doit d’abord vendre des titres.`);return}
   a.capital=v;a.cash=+(a.cash+diff).toFixed(3);(a.capHist=a.capHist||[]).push({t:Date.now(),de:old,a:v});saveUsers(u);
   toast(`Capital de ${fullName(a)} : ${F0.format(old)} → ${F0.format(v)} DT (liquidités ${diff>0?'+':''}${dt(diff)}).`);pageClient(em)}
+/* admin : échanges d'un client avec l'assistant (seulement ceux écrits après l'avertissement affiché aux clients) */
+const AI_NOTICE_TS=1797429499521;
+async function adminAiChats(em){const box=$('aiAdm');if(!box)return;if(!sb){box.innerHTML='<span class="muted">Disponible seulement en ligne.</span>';return}
+  try{const{data:ac}=await sb.from('accounts').select('user_id').eq('email',em).maybeSingle();if(!ac||!ac.user_id){box.innerHTML='<span class="muted">Aucun échange.</span>';return}
+    const{data,error}=await sb.from('ai_chats').select('convs').eq('user_id',ac.user_id).maybeSingle();if(error)throw error;
+    const C=((data&&data.convs)||[]).map(c=>({...c,m:(c.m||[]).filter(x=>x.ts&&x.ts>=AI_NOTICE_TS)})).filter(c=>c.m.length).sort((a,b)=>(b.t||0)-(a.t||0));
+    if(!C.length){box.innerHTML='<span class="muted">Aucun échange depuis l’affichage de l’avertissement aux clients.</span>';return}
+    box.innerHTML=`<div class="muted" style="font-size:13px;margin-bottom:8px">${C.length} discussion(s) · ${C.reduce((x,c)=>x+c.m.filter(m=>m.r==='u').length,0)} question(s)</div>`+C.map(c=>`<details style="border-top:1px solid var(--line);padding:8px 0"><summary style="cursor:pointer"><b>${esc((c.m.find(m=>m.r==='u')||{}).t||'Discussion').slice(0,90)}</b> <span class="muted" style="font-size:12px">· ${fdt(new Date(c.m[c.m.length-1].ts).toISOString())}</span></summary>${c.m.map(m=>`<div style="margin:6px 0;padding:7px 10px;border-radius:10px;font-size:13.5px;line-height:1.45;${m.r==='u'?'background:rgba(127,127,127,.12)':'border:1px solid var(--line)'}"><div class="muted" style="font-size:11px;margin-bottom:2px">${m.r==='u'?'Client':'Assistant'} · ${fdt(new Date(m.ts).toISOString())}</div>${m.r==='u'?esc(m.t):aiMd(m.t)}</div>`).join('')}</details>`).join('')}
+  catch(e){console.warn(e);box.innerHTML='<span class="muted">Impossible de charger les échanges.</span>'}}
 function pageClient(em){
   const a=users()[em];if(!a){location.hash='#admin';return}ensureExpiry(a);const t=totals(a),us=usage(a);
   V().innerHTML=`<div class="toolbar"><a href="#admin" class="btn small" style="text-decoration:none">← Retour à la liste</a>${ONLINE&&a.role!=='admin'?' <button class="btn small" id="emFix">Corriger l\'e-mail</button>':''}</div>
@@ -1725,8 +1734,9 @@ function pageClient(em){
   </div>
   <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Positions</h3><div>Valeur du portefeuille titres : <b class="num">${dt(t.inv)}</b> <span class="muted" style="font-size:13px">· liquidités ${dt(t.cash)} · total ${dt(t.tot)}</span></div></div>${t.ps.length?`<div class="tw" style="margin-top:8px"><table><thead><tr><th>Valeur</th><th>Quantité</th><th>PRU</th><th>Cours</th><th>Montant</th><th>% PF</th><th>+/- value</th></tr></thead><tbody>${t.ps.map(x=>`<tr><td>${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.pru)}</td><td class="num">${px(x.c)}</td><td class="num">${dt(x.val)}</td><td class="num">${pct(x.val/t.tot,false)}</td><td class="num ${cls(x.pv)}">${x.pv>=0?'+':''}${F3.format(x.pv)} (${pct(x.pvp)})</td></tr>`).join('')}</tbody><tfoot><tr style="font-weight:700"><td>Total titres</td><td></td><td></td><td></td><td class="num">${dt(t.inv)}</td><td class="num">${pct(t.inv/t.tot,false)}</td><td></td></tr></tfoot></table></div>`:'<div class="empty">Aucune position.</div>'}</div>
   <div class="card" style="margin-top:14px"><h3>Diagnostic du portefeuille</h3>${diagHTML(a)}</div>
+  ${a.role==='admin'?'':'<div class="card" style="margin-top:14px"><h3>💬 Échanges avec l’Assistant IA</h3><div id="aiAdm"><span class="muted">Chargement…</span></div></div>'}
   <div class="card" style="margin-top:14px"><h3>Historique des opérations</h3>${a.tx.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Sens</th><th>Valeur</th><th>Quantité</th><th>Cours</th><th>Montant</th></tr></thead><tbody>${[...a.tx].reverse().map(x=>`<tr><td>${dfr(x.d)}</td><td style="text-align:right"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span></td><td style="text-align:right">${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.p)}</td><td class="num">${F3.format(x.s==='A'?-(x.q*x.p+x.f):x.q*x.p-x.f)}</td></tr>${x.memo?`<tr class="fee"><td></td><td colspan="5" style="text-align:left" class="muted">📝 ${esc(x.memo)}</td></tr>`:''}`).join('')}${(a.divs||[]).slice().reverse().map(v=>`<tr><td>${dfr(v.d)}</td><td style="text-align:right"><span class="pill">💰 Dividende</span></td><td style="text-align:right">${esc(v.n)}</td><td class="num">${F0.format(v.q)}</td><td class="num">${F3.format(v.m)}</td><td class="num up">${F3.format(v.net)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucune opération.</div>'}</div>`;
-  bindAccButtons(()=>pageClient(em));if($('emFix'))$('emFix').onclick=()=>fixEmail(em);if($('capSet'))$('capSet').onclick=()=>setCapital(em);
+  bindAccButtons(()=>pageClient(em));adminAiChats(em);if($('emFix'))$('emFix').onclick=()=>fixEmail(em);if($('capSet'))$('capSet').onclick=()=>setCapital(em);
 }
 
 

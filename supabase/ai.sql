@@ -45,3 +45,8 @@ create policy ai_chats_own on public.ai_chats for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 grant select, insert, update, delete on public.ai_chats to authenticated;
 notify pgrst, 'reload schema';
+
+-- L'administrateur peut lire les échanges (les clients en sont prévenus dans la fenêtre de l'assistant).
+drop policy if exists ai_chats_admin_read on public.ai_chats;
+create policy ai_chats_admin_read on public.ai_chats for select to authenticated using (public.is_admin());
+notify pgrst, 'reload schema';
