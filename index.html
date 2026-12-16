@@ -235,6 +235,52 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 .mst td,.mst th{white-space:nowrap}
 .mst td:nth-child(2),.mst th:nth-child(2){white-space:normal;word-break:break-word}
 @media (max-width:700px){.mst td,.mst th{font-size:11px;padding:5px 2px}.mst th{font-size:9.5px}}
+/* ---------- Assistant IA : bulle flottante et fenêtre de discussion ---------- */
+#aiFab{position:fixed;right:18px;bottom:22px;width:62px;height:62px;border-radius:50%;border:0;padding:0;cursor:pointer;z-index:55;background:radial-gradient(circle at 50% 40%,#fff 55%,#e9f4ef);box-shadow:0 6px 20px rgba(0,0,0,.22),0 0 0 3px rgba(63,174,143,.35);display:grid;place-items:center;touch-action:none;transition:transform .15s}
+#aiFab:active{transform:scale(.94)}
+#aiFab .zz{position:absolute;top:-4px;right:2px;font:700 12px/1 system-ui;color:#3fae8f;letter-spacing:-1px}
+#aiFab.pulse{animation:aiPulse 2.4s ease-out 2}
+@keyframes aiPulse{0%{box-shadow:0 6px 20px rgba(0,0,0,.22),0 0 0 0 rgba(63,174,143,.55)}100%{box-shadow:0 6px 20px rgba(0,0,0,.22),0 0 0 18px rgba(63,174,143,0)}}
+#aiBack{position:fixed;inset:0;background:rgba(20,30,40,.45);z-index:60;animation:aiFade .2s}
+#aiPanel{position:fixed;z-index:61;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.3);animation:aiUp .25s ease-out}
+#aiPanel.mob{left:0;right:0;bottom:0;height:84vh;border-radius:22px 22px 0 0}
+#aiPanel.desk{right:18px;bottom:96px;width:400px;height:min(620px,calc(100vh - 120px));border-radius:18px;border:1px solid var(--line)}
+#aiPanel.big{left:0;right:0;bottom:0;top:0;width:auto;height:auto;border-radius:0}
+#aiPanel.desk.big{left:50%;top:24px;bottom:24px;right:auto;width:min(860px,calc(100vw - 32px));transform:translateX(-50%);border-radius:18px;animation:none}
+@keyframes aiUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes aiFade{from{opacity:0}to{opacity:1}}
+#aiClose{position:fixed;z-index:62;width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:#1b2a3a;font-size:22px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);right:14px;top:calc(16vh - 70px)}
+.aiHd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--line);position:relative}
+.aiHd .nm{font-size:17px;font-weight:600;flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+.aiAv{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);display:grid;place-items:center;flex:none}
+.aiIc{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.aiIc:hover{background:var(--soft)}
+.aiMenu{position:absolute;right:10px;top:58px;background:var(--panel);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);min-width:230px;z-index:3;overflow:hidden}
+.aiMenu button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;padding:14px 18px;border:0;background:none;font-size:16px;cursor:pointer;text-align:left}
+.aiMenu button+button{border-top:1px solid var(--line)}
+.aiMenu button:hover{background:var(--soft)}
+.aiBody{flex:1;overflow:auto;padding:14px}
+.aiWel{text-align:center;padding:10px 4px 0}
+.aiOrb{width:150px;height:150px;margin:6px auto 14px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,rgba(63,174,143,.10) 40%,transparent 70%)}
+.aiOrb:before{content:"";position:absolute;inset:-18px;border-radius:50%;border:1px solid rgba(63,174,143,.18)}
+.aiOrb:after{content:"";position:absolute;inset:-38px;border-radius:50%;border:1px solid rgba(63,174,143,.10)}
+.aiOrb>div{width:104px;height:104px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.12);border:4px solid transparent;background-image:linear-gradient(#fff,#fff),conic-gradient(#3fae8f,#5bc0de,#c8962e,#d98cd9,#3fae8f);background-origin:border-box;background-clip:padding-box,border-box}
+.aiWel h3{font-size:21px;margin:8px 0 6px;line-height:1.25}
+.aiWel p{color:var(--muted);margin:0 0 18px;font-size:15px}
+.aiFaqT{font-weight:600;font-size:14px;margin:4px 4px 10px;text-align:left}
+.aiFaq{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:0;border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;font-size:15px;box-shadow:var(--shadow)}
+.aiFaq:hover{background:var(--soft)}
+.aiFaq i{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(63,174,143,.15);color:var(--brand);display:grid;place-items:center;font:700 17px/1 system-ui;font-style:normal}
+.aiLock{background:var(--panel);border-radius:14px;padding:14px;margin:4px 0 12px;font-size:14px;line-height:1.5;border-left:4px solid var(--accent);text-align:left}
+.aiFoot{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.aiMic{display:flex;align-items:center;gap:4px;border:0;border-radius:999px;background:var(--soft);padding:0 12px;height:46px;cursor:pointer;font-weight:600;flex:none}
+.aiMic.on{background:var(--down);color:#fff;animation:aiPulse 1.5s infinite}
+.aiFoot input{flex:1;min-width:0;height:46px;border-radius:999px;border:1.5px solid var(--line);padding:0 16px;background:var(--bg);font-size:15px}
+.aiSend{width:46px;height:46px;border-radius:50%;border:0;background:var(--brand);color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+.aiSend:disabled{opacity:.4;cursor:default}
+.aiNote{font-size:11px;color:var(--muted);padding:0 14px 8px;background:var(--panel)}
+.aiHi{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--panel);border:0;border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-size:14px}
+.aiHi:hover{background:var(--soft)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -300,7 +346,7 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
       <a href="#compte" data-p="compte">Mon compte</a>
       <a href="#admin" data-p="admin" id="navAdmin" style="display:none">Admin</a>
     </nav>
-    <div class="user"><button class="btn small" id="alertBtn" title="Alertes : opportunités d’achat et ventes conseillées" style="position:relative;padding:6px 9px"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="alertNb" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--down);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center"></span></button><button class="btn small" id="aiBtn" title="Assistant IA : pose tes questions" style="padding:6px 9px"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="10.5" r="1.2" fill="currentColor"/><circle cx="15" cy="10.5" r="1.2" fill="currentColor"/></svg></button><span id="uDays" class="pill" style="display:none"></span><span id="uName"></span><button class="btn small" id="logout" title="Déconnexion"><svg class="lgi" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lgt">Déconnexion</span></button></div>
+    <div class="user"><button class="btn small" id="alertBtn" title="Alertes : opportunités d’achat et ventes conseillées" style="position:relative;padding:6px 9px"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="alertNb" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--down);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center"></span></button><span id="uDays" class="pill" style="display:none"></span><span id="uName"></span><button class="btn small" id="logout" title="Déconnexion"><svg class="lgi" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lgt">Déconnexion</span></button></div>
   </div></header>
   <main id="view"></main>
 </div>
@@ -733,19 +779,20 @@ const DUREES=[{m:1,nom:'1 mois',remise:0},{m:3,nom:'3 mois',remise:5},{m:6,nom:'
 const prixDuree=(prix,d)=>Math.round(prix*d.m*(100-d.remise))/100;
 const fmtDT=x=>x.toLocaleString('fr-FR',{minimumFractionDigits:x%1?1:0,maximumFractionDigits:3})+' DT';
 const PLANS={standard:{nom:'Standard',prix:10,texte:"L'accès complet à l'application : un portefeuille fictif pour vous entraîner à investir à la Bourse de Tunis, sans risquer votre argent. Les cours sont mis à jour une fois par jour, avec les cours de clôture de chaque séance.",points:['Portefeuille fictif et ordres d\'achat et de vente simulés','Cours de clôture mis à jour chaque jour de bourse','Analyse technique, conclusions et rubrique Apprendre']},
-  pro:{nom:'Pro',prix:20,texte:"Tout l'abonnement Standard, plus l'Assistant IA, qui répond à vos questions sur la bourse, sur un titre ou sur votre portefeuille, et la rubrique « Bourse en direct » : suivez le marché pendant la séance et entraînez-vous à investir en temps réel, avec les cours en direct.",points:['Tout le contenu de l\'abonnement Standard','Assistant IA : posez vos questions sur la bourse, un titre ou votre portefeuille (10 questions par jour)','Rubrique « Bourse en direct » : cours pendant la séance','Simulation d\'opérations en direct']}};
+  pro:{nom:'Pro',prix:20,texte:"Tout l'abonnement Standard, avec en plus un Assistant IA intégré et la rubrique « Bourse en direct » : suivez le marché pendant la séance et entraînez-vous à investir en temps réel, avec les cours en direct.",points:['Tout le contenu de l\'abonnement Standard','Équipé d\'un Assistant IA','Rubrique « Bourse en direct » : cours pendant la séance','Simulation d\'opérations en direct']}};
 const planOf=a=>a&&a.role==='admin'?'pro':(a&&a.plan==='pro'?'pro':'standard');
 const isPro=()=>planOf(acct())==='pro';
 function planPill(a){const p=planOf(a);return`<span class="pill${p==='pro'?' up':''}" title="Abonnement ${PLANS[p].nom} : ${PLANS[p].prix} DT par mois">${PLANS[p].nom}</span>`}
-function pageAbonnements(){const cur=planOf(acct()),adm=isAdmin();
+function pageAbonnements(focus){const cur=planOf(acct()),adm=isAdmin();
   V().innerHTML=`<h2>Abonnements</h2><p class="muted" style="margin-top:-6px">Deux formules pour s'entraîner à investir à la Bourse de Tunis avec un portefeuille fictif.</p>
-  <div class="grid2">${Object.entries(PLANS).map(([k,p])=>`<div class="card" style="${!adm&&k===cur?'border-color:var(--brand);border-width:2px':''}">
+  <div class="grid2">${Object.entries(PLANS).map(([k,p])=>`<div class="card" id="plan-${k}" style="${!adm&&k===cur||focus===k?'border-color:var(--brand);border-width:2px':''}">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Abonnement ${p.nom}</h3>${!adm&&k===cur?'<span class="pill up">Votre abonnement</span>':''}</div>
     <div style="font-size:30px;font-weight:700;margin:10px 0 2px">${p.prix} DT <span class="muted" style="font-size:15px;font-weight:400">par mois</span></div>
     <p>${p.texte}</p><ul style="margin:0;padding-left:20px;line-height:1.7">${p.points.map(x=>`<li>${x}</li>`).join('')}</ul>
     <table style="margin-top:12px"><thead><tr><th>Durée</th><th class="num">Prix</th></tr></thead><tbody>${DUREES.map(d=>`<tr><td>${d.nom}${d.remise?` <span class="pill up">remise de ${d.remise} %</span>`:''}</td><td class="num"><b>${fmtDT(prixDuree(p.prix,d))}</b>${d.remise?`<br><span class="muted" style="font-size:12px;text-decoration:line-through">${fmtDT(p.prix*d.m)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>
-  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Contact</h3><p style="margin:0">Pour souscrire, renouveler ou changer d'abonnement, contactez-nous au <b>${CONTACT_TEL}</b> ou par e-mail à <a href="mailto:${CONTACT_EMAIL}"><b>${CONTACT_EMAIL}</b></a>. L'abonnement peut être pris pour 1 mois, 3 mois (remise de 5 %), 6 mois (remise de 10 %) ou 1 an (remise de 15 %).</p></div>`}
-function pageDirect(){if(!isPro()){location.hash='#abonnements';return}
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Contact</h3><p style="margin:0">Pour souscrire, renouveler ou changer d'abonnement, contactez-nous au <b>${CONTACT_TEL}</b> ou par e-mail à <a href="mailto:${CONTACT_EMAIL}"><b>${CONTACT_EMAIL}</b></a>. L'abonnement peut être pris pour 1 mois, 3 mois (remise de 5 %), 6 mois (remise de 10 %) ou 1 an (remise de 15 %).</p></div>`;
+  if(focus&&$('plan-'+focus))setTimeout(()=>$('plan-'+focus).scrollIntoView({behavior:'smooth',block:'start'}),60)}
+function pageDirect(){if(!isPro()){location.hash='#abonnements/pro';return}
   V().innerHTML=`<h2>Bourse en direct</h2><div class="card"><p style="margin-top:0"><b>Rubrique réservée à l'abonnement Pro.</b></p><p class="muted" style="margin-bottom:0">Cette rubrique affichera bientôt les cours pendant la séance, pour suivre le marché et simuler vos opérations en direct.</p></div>`}
 function accessMsg(st){return st.blocked?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:`Votre abonnement est échu. Pour renouveler votre abonnement, merci de contacter le ${CONTACT_TEL}.`}
 function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a=>{if(ensureExpiry(a))ch=true});if(ch)saveUsers(u)}
@@ -1052,36 +1099,81 @@ function aiCtx(){const L=[],h=location.hash.slice(1).split('/'),pg=h[0]||'accuei
     if(al.sell.length)L.push('À vendre dans le portefeuille : '+al.sell.map(x=>`${x.n} (score ${x.r.score})`).join(', '))}catch(e){}
   return L.join('\n')}
 function aiSugg(){const h=location.hash.slice(1).split('/');if(h[0]==='action')return['Pourquoi cette conclusion ?','Explique-moi le stop et l’objectif','Que surveiller sur ce titre ?'];
-  return['Comment va mon portefeuille ?','Explique-moi les alertes du jour','C’est quoi le PER ?','Comment fonctionne le score ?']}
-function closeAI(){const p=$('aiPanel');if(p)p.remove()}
-function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();
-  const mob=innerWidth<600,r=$('aiBtn').getBoundingClientRect(),W=Math.min(400,innerWidth-16),p=document.createElement('div');p.id='aiPanel';
-  p.style.cssText=mob?'position:fixed;left:0;right:0;bottom:0;height:78vh;border-radius:16px 16px 0 0;':`position:fixed;top:${r.bottom+8}px;left:${Math.max(8,Math.min(r.right-W,innerWidth-W-8))}px;width:${W}px;height:min(560px,calc(100vh - ${r.bottom+24}px));border-radius:12px;`;
-  p.style.cssText+='background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.25);z-index:61;display:flex;flex-direction:column;overflow:hidden';
-  const head=`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)"><b style="font-size:17px;display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="color:var(--accent)"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14M12 17h.01"/></g></svg>Assistant IA <span class="pill up" style="font-size:11px;vertical-align:middle">Pro</span></b><button class="btn small" id="aiX" title="Fermer" style="padding:4px 10px">✕</button></div>`;
-  if(!isPro()){p.innerHTML=head+`<div style="padding:16px;font-size:14px;line-height:1.5">Pose toutes tes questions sur la bourse, sur un titre ou sur ton portefeuille : l’assistant te répond avec des mots simples, à partir des données de l’application.<div style="margin-top:14px"><a class="btn small primary" href="#abonnements" id="aiPro">Découvrir l’abonnement Pro</a></div></div>`;
-    document.body.appendChild(p);$('aiX').onclick=closeAI;$('aiPro').onclick=closeAI;return}
-  p.innerHTML=head+`<div id="aiLog" style="flex:1;overflow:auto;padding:10px 12px;font-size:14px;line-height:1.5"></div>
-    <div id="aiSug" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px"></div>
-    <div style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)"><input id="aiQ" maxlength="400" placeholder="Écris ta question…" style="flex:1;min-width:0"><button class="btn primary" id="aiGo">Envoyer</button></div>
-    <div class="muted" style="font-size:11px;padding:0 12px 8px">Réponses générées par une IA (Gemini) : elles peuvent contenir des erreurs. Ce n’est pas un conseil en investissement.</div>`;
-  document.body.appendChild(p);$('aiX').onclick=closeAI;
-  const log=$('aiLog'),q=$('aiQ'),go=$('aiGo');
+  return['Comment va mon portefeuille ?','Comment passer un ordre d’achat ?','Comment est calculée la commission ?','C’est quoi le PER ?']}
+/* robot de l'assistant (dessin original) */
+const AI_BOT=(w=34)=>`<svg viewBox="0 0 48 48" width="${w}" height="${w}" aria-hidden="true"><rect x="6" y="11" width="36" height="30" rx="13" fill="#24303b"/><rect x="2" y="21" width="5" height="10" rx="2.5" fill="#cfd8dc"/><rect x="41" y="21" width="5" height="10" rx="2.5" fill="#cfd8dc"/><rect x="11" y="16" width="26" height="20" rx="8" fill="#0d1820"/><rect x="16" y="20" width="4.5" height="6" rx="1.4" fill="#5ee0c0"/><rect x="27.5" y="20" width="4.5" height="6" rx="1.4" fill="#5ee0c0"/><path d="M17 29.5h14a7 4.5 0 0 1-14 0z" fill="#5ee0c0"/><circle cx="24" cy="7" r="3" fill="#c8962e"/><path d="M24 10v2" stroke="#cfd8dc" stroke-width="2"/></svg>`;
+const AI_SEND='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11.5 21 3l-8.5 18-2.2-7.3z" fill="currentColor"/></svg>';
+const AI_MIC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const AI_LANGS=[['FR','fr-FR'],['AR','ar-TN'],['EN','en-US']];
+let aiConv=null,aiBig=false,aiLang=0,aiRec=null;
+function aiKey(){return 'em_ai_'+(ME||'')}
+function aiLoad(){try{return JSON.parse(localStorage.getItem(aiKey())||'[]')}catch(e){return[]}}
+function aiSave(){if(!aiConv||!aiConv.m.length)return;try{const L=aiLoad().filter(c=>c.id!==aiConv.id);L.unshift(aiConv);localStorage.setItem(aiKey(),JSON.stringify(L.slice(0,30)))}catch(e){}}
+function aiNew(){aiConv={id:Date.now(),t:Date.now(),m:[]};aiHist=aiConv.m}
+function aiFab(){if(!ME||$('aiFab')||!$('app'))return;const b=document.createElement('button');b.id='aiFab';b.title='Assistant IA';b.setAttribute('aria-label','Ouvrir l’assistant IA');b.innerHTML=AI_BOT(38)+'<span class="zz">z<sup>z</sup></span>';b.className='pulse';
+  /* la bulle se déplace au doigt (glisser) ; un simple toucher ouvre le chat */
+  let sx,sy,ox,oy,mv=false;b.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;const r=b.getBoundingClientRect();ox=r.left;oy=r.top;mv=false;b.setPointerCapture(e.pointerId)};
+  b.onpointermove=e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!mv&&Math.hypot(dx,dy)<8)return;mv=true;b.style.left=Math.max(4,Math.min(innerWidth-66,ox+dx))+'px';b.style.top=Math.max(4,Math.min(innerHeight-66,oy+dy))+'px';b.style.right='auto';b.style.bottom='auto'};
+  b.onpointerup=()=>{if(sx==null)return;sx=null;if(mv){const r=b.getBoundingClientRect();b.style.left=(r.left+31<innerWidth/2?10:innerWidth-72)+'px';try{localStorage.setItem('em_ai_pos',JSON.stringify({l:parseFloat(b.style.left)/innerWidth,t:r.top/innerHeight}))}catch(e){}}else openAI()};
+  try{const ps=JSON.parse(localStorage.getItem('em_ai_pos')||'null');if(ps){b.style.left=Math.min(innerWidth-72,ps.l*innerWidth)+'px';b.style.top=Math.min(innerHeight-72,ps.t*innerHeight)+'px';b.style.right='auto';b.style.bottom='auto'}}catch(e){}
+  $('app').appendChild(b)}
+function closeAI(){['aiPanel','aiBack','aiClose'].forEach(i=>{const x=$(i);if(x)x.remove()});if(aiRec){try{aiRec.stop()}catch(e){}aiRec=null}const f=$('aiFab');if(f)f.style.display=''}
+function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiNew();
+  const mob=innerWidth<700,pro=isPro(),p=document.createElement('div');p.id='aiPanel';
+  if(mob){const bk=document.createElement('div');bk.id='aiBack';bk.onclick=closeAI;document.body.appendChild(bk)}
+  const lay=()=>{p.className=(mob?'mob':'desk')+(aiBig?' big':'');const x=$('aiClose');if(x)x.style.display=aiBig?'none':'';const hx=$('aiXh');if(hx)hx.style.display=mob&&!aiBig?'none':''};
+  p.innerHTML=`<div class="aiHd"><div class="aiAv">${AI_BOT(30)}</div><div class="nm">Assistant EM <span class="pill up" style="font-size:11px">Pro</span></div>
+    <button class="aiIc" id="aiDots" title="Options" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button>
+    <button class="aiIc" id="aiXh" title="Fermer" aria-label="Fermer" style="font-size:19px">✕</button></div>
+    <div class="aiBody" id="aiLog"></div>
+    <div class="aiFoot"><button class="aiMic" id="aiMic" title="Dicter la question (toucher la langue pour la changer)">${AI_MIC}<span id="aiLg">${AI_LANGS[aiLang][0]}</span></button><input id="aiQ" maxlength="400" placeholder="Votre message" autocomplete="off"><button class="aiSend" id="aiGo" title="Envoyer" aria-label="Envoyer">${AI_SEND}</button></div>
+    <div class="aiNote">Réponses générées par une IA (Gemini) : elles peuvent contenir des erreurs. Ce n’est pas un conseil en investissement.</div>`;
+  document.body.appendChild(p);
+  if(mob){const x=document.createElement('button');x.id='aiClose';x.innerHTML='✕';x.title='Fermer';x.setAttribute('aria-label','Fermer');x.onclick=closeAI;document.body.appendChild(x)}
+  const f=$('aiFab');if(f)f.style.display='none';lay();
+  const log=$('aiLog'),q=$('aiQ'),go=$('aiGo');$('aiXh').onclick=closeAI;
   const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|\s)_(.+?)_(?=\s|$)/g,'$1<i class=\"muted\" style=\"font-size:12px\">$2</i>').replace(/^\s*[-*]\s+/gm,'• ').replace(/\n/g,'<br>');
-  const bub=(who,html)=>`<div style="display:flex;justify-content:${who==='u'?'flex-end':'flex-start'};margin:6px 0"><div style="max-width:85%;padding:8px 11px;border-radius:12px;${who==='u'?'background:var(--accent);color:#fff':'background:rgba(127,127,127,.12)'}">${html}</div></div>`;
-  const draw=()=>{log.innerHTML=aiHist.length?aiHist.map(m=>bub(m.r,m.r==='u'?esc(m.t):fmt(m.t))).join(''):'<div class="muted" style="font-size:13px">Bonjour ! Pose ta question sur la bourse, sur un titre ou sur ton portefeuille, ou choisis une question ci-dessous.</div>';log.scrollTop=log.scrollHeight};
-  $('aiSug').innerHTML=aiSugg().map(t=>`<button class="btn small" data-aisug="${esc(t)}">${esc(t)}</button>`).join('');
+  const bub=(who,html)=>`<div style="display:flex;justify-content:${who==='u'?'flex-end':'flex-start'};gap:8px;margin:8px 0;align-items:flex-end">${who==='a'?`<div class="aiAv" style="width:30px;height:30px">${AI_BOT(22)}</div>`:''}<div style="max-width:82%;padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.5;${who==='u'?'background:var(--brand);color:#fff;border-bottom-right-radius:4px':'background:var(--panel);box-shadow:var(--shadow);border-bottom-left-radius:4px'}">${html}</div></div>`;
+  const lock=()=>`<div class="aiLock" id="aiLock"><b>Option réservée à l’abonnement Pro.</b><br>Pose toutes tes questions sur la bourse, sur un titre ou sur ton portefeuille : l’assistant te répond avec des mots simples, à partir des données de l’application.<div style="margin-top:12px"><a class="btn small primary" href="#abonnements/pro" id="aiPro">Découvrir l’abonnement Pro</a></div></div>`;
+  const welcome=()=>`<div class="aiWel"><div class="aiOrb"><div>${AI_BOT(64)}</div></div><h3>Bonjour, comment puis-je vous aider aujourd’hui ?</h3><p>N’hésitez pas à poser des questions ou à demander de l’aide.</p></div>${pro?'':lock()}
+    <div class="aiFaqT">Questions fréquentes :</div>${aiSugg().map(t=>`<button class="aiFaq" data-aisug="${esc(t)}"><i>?</i><span>${esc(t)}</span></button>`).join('')}`;
+  const wire=()=>{log.querySelectorAll('[data-aisug]').forEach(b=>b.onclick=()=>ask(b.dataset.aisug));const a=$('aiPro');if(a)a.onclick=closeAI};
+  const draw=()=>{log.innerHTML=aiHist.length?aiHist.map(m=>bub(m.r,m.r==='u'?esc(m.t):fmt(m.t))).join(''):welcome();wire();log.scrollTop=aiHist.length?log.scrollHeight:0};
+  const history=()=>{const L=aiLoad();log.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:16px">Historique</b><button class="btn small" id="aiBackH">← Retour</button></div>`+
+    (L.length?L.map(c=>`<button class="aiHi" data-aih="${c.id}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((c.m.find(m=>m.r==='u')||{t:'Discussion'}).t)}</span><span class="muted" style="flex:none;font-size:12px">${new Date(c.t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} ${new Date(c.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></button>`).join('')+`<button class="btn small" id="aiClr" style="margin-top:8px">Effacer l’historique</button>`:'<div class="empty">Aucune discussion enregistrée.</div>');
+    $('aiBackH').onclick=draw;log.querySelectorAll('[data-aih]').forEach(b=>b.onclick=()=>{const c=aiLoad().find(x=>x.id==b.dataset.aih);if(c){aiConv=c;aiHist=c.m;draw()}});
+    const cl=$('aiClr');if(cl)cl.onclick=()=>{try{localStorage.removeItem(aiKey())}catch(e){}aiNew();history()};log.scrollTop=0};
+  /* menu à trois points : agrandir ou réduire, historique, nouvelle discussion */
+  const menuOff=e=>{const m=$('aiMenu');if(m&&!m.contains(e.target)&&e.target.closest('#aiDots')==null){m.remove();document.removeEventListener('click',menuOff,true)}};
+  $('aiDots').onclick=()=>{let m=$('aiMenu');if(m){m.remove();return}m=document.createElement('div');m.id='aiMenu';m.className='aiMenu';
+    m.innerHTML=`<button data-m="big">${aiBig?'Réduire le chat':'Agrandir le chat'}<svg viewBox="0 0 24 24" width="22" height="22"><path d="${aiBig?'M10 4v6H4M14 20v-6h6M10 10 3 3M14 14l7 7':'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button data-m="hist">Historique<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button data-m="new">Nouvelle discussion<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`;
+    p.querySelector('.aiHd').appendChild(m);setTimeout(()=>document.addEventListener('click',menuOff,true),0);
+    m.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;m.remove();document.removeEventListener('click',menuOff,true);
+      if(b.dataset.m==='big'){aiBig=!aiBig;lay()}else if(b.dataset.m==='hist')history();else{aiNew();draw()}}};
+  /* saisie vocale (reconnaissance du navigateur) ; toucher « FR » change la langue */
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  $('aiLg').onclick=e=>{e.stopPropagation();aiLang=(aiLang+1)%AI_LANGS.length;$('aiLg').textContent=AI_LANGS[aiLang][0];toast('Langue de dictée : '+AI_LANGS[aiLang][0])};
+  $('aiMic').onclick=()=>{if(!SR){toast('La saisie vocale n’est pas disponible sur ce navigateur (essaie Chrome).');return}
+    if(aiRec){try{aiRec.stop()}catch(e){}return}
+    const r=new SR();aiRec=r;r.lang=AI_LANGS[aiLang][1];r.interimResults=true;r.continuous=false;const base=q.value?q.value.trim()+' ':'';
+    r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;q.value=base+t};
+    r.onend=()=>{aiRec=null;const m=$('aiMic');if(m)m.classList.remove('on');if(q.value.trim())q.focus()};
+    r.onerror=e=>{if(e.error==='not-allowed')toast('Autorise le micro pour dicter ta question.')};
+    $('aiMic').classList.add('on');try{r.start()}catch(e){aiRec=null;$('aiMic').classList.remove('on')}};
   const ask=async v=>{v=(v||'').trim();if(v.length<3){q.focus();return}
+    if(!pro){if(aiHist.length){aiNew()}draw();const l=$('aiLock');if(l){l.scrollIntoView({behavior:'smooth',block:'center'});l.animate([{transform:'scale(1)'},{transform:'scale(1.03)'},{transform:'scale(1)'}],{duration:400})}return}
     if(!sb){aiHist.push({r:'u',t:v},{r:'a',t:'L’assistant fonctionne seulement en ligne.'});draw();return}
-    const hist=aiHist.slice(-6);aiHist.push({r:'u',t:v});q.value='';draw();log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit…</span>'));log.scrollTop=log.scrollHeight;go.disabled=true;
+    const hist=aiHist.slice(-6);aiHist.push({r:'u',t:v});aiConv.t=Date.now();q.value='';draw();log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit…</span>'));log.scrollTop=log.scrollHeight;go.disabled=true;
     let ans;try{const call=async ses=>{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(),hist},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;if(error){try{d=await error.context.json()}catch(e){d=null}}return d};
       let ses=(await sb.auth.getSession()).data.session;if(!ses)throw new Error('session');let d=await call(ses);
       if(d&&d.error&&/^Connecte-toi/.test(d.error)){const rf=await sb.auth.refreshSession();if(rf.data&&rf.data.session)d=await call(rf.data.session)}
       ans=d&&d.answer?d.answer+(d.left!=null?`\n\n_${d.left} question(s) restante(s) aujourd’hui_`:''):((d&&d.error)||'L’assistant est indisponible pour le moment.')}
     catch(e){ans='L’assistant est indisponible pour le moment.'}
-    aiHist.push({r:'a',t:ans});go.disabled=false;draw();q.focus()};
-  go.onclick=()=>ask(q.value);q.onkeydown=e=>{if(e.key==='Enter')ask(q.value)};
-  p.querySelectorAll('[data-aisug]').forEach(b=>b.onclick=()=>ask(b.dataset.aisug));draw();if(!mob)q.focus()}
+    aiHist.push({r:'a',t:ans});aiSave();go.disabled=false;if($('aiPanel')){draw();q.focus()}};
+  go.onclick=()=>ask(q.value);q.onkeydown=e=>{if(e.key==='Enter')ask(q.value)};draw();if(!mob)q.focus()}
+
 function pageAction(name){
   if(!name||!DATA.stocks[name])name=(positions(acct())[0]||{}).n||'BIAT';
   const s=S(name),x=snap(name),r=reading(x),a=acct();const pos=positions(a).find(p=>p.n===name);
@@ -1884,12 +1976,12 @@ function pageApprendre(id){
 /* =========================================================
    Navigation
    ========================================================= */
-function route(){if(!ME)return;migrateStamp();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;if($('aiBtn')&&!$('aiBtn').onclick)$('aiBtn').onclick=openAI;let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
+function route(){if(!ME)return;migrateStamp();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client')&&!isAdmin())page='accueil';
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));{const on=document.querySelector('nav.tabs a.on'),nv=on&&on.parentNode;if(on&&nv.scrollWidth>nv.clientWidth){const l=on.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=l-12}}
-  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:pageAbonnements,direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
+  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'?'admin':page)));
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{closeAlerts();route()});
