@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
 
     const corps = await req.json().catch(() => ({}));
     const q = String(corps.q ?? "").trim().slice(0, 400);
-    const ctx = String(corps.ctx ?? "").slice(0, 8000);
+    const ctx = String(corps.ctx ?? "").slice(0, 16000);
     const hist = (Array.isArray(corps.hist) ? corps.hist : []).slice(-6)
       .filter((m: { r?: string; t?: unknown }) => (m?.r === "u" || m?.r === "a") && typeof m?.t === "string")
       .map((m: { r: string; t: string }) => ({ r: m.r, t: m.t.slice(0, 1500) }));

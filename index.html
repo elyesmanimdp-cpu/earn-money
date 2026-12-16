@@ -243,13 +243,13 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 @keyframes aiPulse{0%{box-shadow:0 6px 20px rgba(0,0,0,.22),0 0 0 0 rgba(63,174,143,.55)}100%{box-shadow:0 6px 20px rgba(0,0,0,.22),0 0 0 18px rgba(63,174,143,0)}}
 #aiBack{position:fixed;inset:0;background:rgba(20,30,40,.45);z-index:60;animation:aiFade .2s}
 #aiPanel{position:fixed;z-index:61;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.3);animation:aiUp .25s ease-out}
-#aiPanel.mob{left:0;right:0;bottom:0;height:84vh;border-radius:22px 22px 0 0}
+#aiPanel.mob{left:0;right:0;bottom:0;height:calc(100vh - 150px);height:calc(100dvh - 150px);border-radius:22px 22px 0 0}
 #aiPanel.desk{right:18px;bottom:96px;width:400px;height:min(620px,calc(100vh - 120px));border-radius:18px;border:1px solid var(--line)}
 #aiPanel.big{left:0;right:0;bottom:0;top:0;width:auto;height:auto;border-radius:0}
 #aiPanel.desk.big{left:50%;top:24px;bottom:24px;right:auto;width:min(860px,calc(100vw - 32px));transform:translateX(-50%);border-radius:18px;animation:none}
 @keyframes aiUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 @keyframes aiFade{from{opacity:0}to{opacity:1}}
-#aiClose{position:fixed;z-index:62;width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:#1b2a3a;font-size:22px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);right:14px;top:calc(16vh - 70px)}
+#aiClose{position:fixed;z-index:62;width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:#1b2a3a;font-size:22px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);right:14px;top:84px}
 .aiHd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--line);position:relative}
 .aiHd .nm{font-size:17px;font-weight:600;flex:1;display:flex;align-items:center;gap:6px;min-width:0}
 .aiAv{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);display:grid;place-items:center;flex:none}
@@ -1092,13 +1092,24 @@ function aiStockCtx(name){const x=snap(name),r=reading(x),pos=positions(acct()).
     `Indicateurs : MM20 ${f(x.m20)}, MM50 ${f(x.m50)}, MM200 ${f(x.m200)}, Bollinger ${f(x.bl)}–${f(x.bu)}, RSI ${x.rsi==null?'–':F1.format(x.rsi)}, MACD ${x.macd==null?'–':F3.format(x.macd)} / signal ${x.sig==null?'–':F3.format(x.sig)}, ADX ${x.adx==null?'–':F1.format(x.adx)} (DI+ ${x.pdi==null?'–':F0.format(x.pdi)} / DI− ${x.mdi==null?'–':F0.format(x.mdi)}), stochastique ${x.k==null?'–':F0.format(x.k)}, ATR ${x.atr?f(x.atr):'–'}`];
   if(r.fd)L.push(`Fondamentaux : BPA ${r.fd.bpa}, PER ${r.fd.per==null?'–':F1.format(r.fd.per)}, dividende par action ${r.fd.dpa??'–'}`);
   L.push(pos?`L’utilisateur détient ${F0.format(pos.q)} titres, prix de revient ${f(pos.pru)} DT, plus-value latente ${pct(pos.pvp)}`:'L’utilisateur ne détient pas ce titre.');return L}
-function aiCtx(){const L=[],h=location.hash.slice(1).split('/'),pg=h[0]||'accueil';let nm=null;try{nm=decodeURIComponent(h[1]||'')}catch(e){}
-  L.push(`Page ouverte : ${pg} · dernière séance : ${dfr(D[LAST])}`);
-  try{if(pg==='action'&&nm&&DATA.stocks[nm])L.push(...aiStockCtx(nm))}catch(e){}
+const aiNorm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+/* titres cités dans la question (ex. « cours de la BIAT ») */
+function aiNamed(q){const Q=' '+aiNorm(q).replace(/[^A-Z0-9]+/g,' ')+' ';return Object.keys(DATA.stocks).filter(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,' ').trim();return N&&Q.includes(' '+N+' ')}).sort((x,y)=>y.length-x.length).slice(0,3)}
+/* toutes les données utiles de l'application, de la plus liée à la question à la plus générale (le serveur garde 8 000 caractères) */
+function aiCtx(q=''){const L=[],h=location.hash.slice(1).split('/'),pg=h[0]||'accueil';let nm=null;try{nm=decodeURIComponent(h[1]||'')}catch(e){}
+  L.push(`Page ouverte : ${pg} · dernière séance : ${dfr(D[LAST])} (cours de clôture)`);
+  const seen=new Set();const det=n=>{if(seen.has(n)||!DATA.stocks[n])return;seen.add(n);try{L.push(...aiStockCtx(n).map((t,i)=>i?t:t.replace('Action affichée','Action '+(n===nm?'affichée':'citée'))))}catch(e){}};
+  try{aiNamed(q).forEach(det)}catch(e){}
+  if(pg==='action'&&nm)det(nm);
   try{const a=acct(),ps=positions(a);L.push(`Portefeuille fictif : liquidités ${dt(+a.cash||0)}, ${ps.length} ligne(s)`);
     ps.slice(0,25).forEach(p=>{let c='';try{c=reading(snap(p.n)).concl}catch(e){}L.push(`- ${p.n} : ${F0.format(p.q)} titres, PRU ${px(p.pru)}, cours ${px(p.c)}, plus-value ${pct(p.pvp)}${c?', lecture : '+c:''}`)})}catch(e){}
   try{const al=alertList();if(al.buy.length)L.push('Opportunités d’achat du jour : '+al.buy.slice(0,5).map(x=>`${x.n} (${x.r.concl}, score ${x.r.score})`).join(', '));
     if(al.sell.length)L.push('À vendre dans le portefeuille : '+al.sell.map(x=>`${x.n} (score ${x.r.score})`).join(', '))}catch(e){}
+  try{const M=Object.keys(DATA.stocks).map(n=>{try{const x=snap(n);if(!x||x.c==null)return null;let c='';try{c=reading(x).concl}catch(e){}return{n,x,c}}catch(e){return null}}).filter(Boolean);
+    const st=M.filter(m=>m.n!=='TUNINDEX'&&m.x.day!=null).sort((u,v)=>v.x.day-u.x.day);
+    if(st.length)L.push('Plus fortes hausses : '+st.slice(0,5).map(m=>`${m.n} ${pct(m.x.day)}`).join(', ')+' · plus fortes baisses : '+st.slice(-5).reverse().map(m=>`${m.n} ${pct(m.x.day)}`).join(', '));
+    L.push(`Tout le marché (${M.length} valeurs) — nom : clôture DT, variation du jour, depuis le 1er janvier, lecture technique :`);
+    M.forEach(m=>L.push(`${m.n} : ${px(m.x.c)}, ${pct(m.x.day)}, ${pct(m.x.ytd)}${m.c?', '+m.c:''}`))}catch(e){}
   return L.join('\n')}
 function aiSugg(){const h=location.hash.slice(1).split('/');if(h[0]==='action')return['Pourquoi cette conclusion ?','Explique-moi le stop et l’objectif','Que surveiller sur ce titre ?'];
   return['Comment va mon portefeuille ?','Comment passer un ordre d’achat ?','Comment est calculée la commission ?','C’est quoi le PER ?']}
@@ -1133,6 +1144,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
   document.body.appendChild(p);
   if(mob){const x=document.createElement('button');x.id='aiClose';x.innerHTML='✕';x.title='Fermer';x.setAttribute('aria-label','Fermer');x.onclick=closeAI;document.body.appendChild(x)}
   const f=$('aiFab');if(f)f.style.display='none';lay();
+  const pin=()=>{const x=$('aiClose');if(x&&$('aiPanel'))x.style.top=Math.max(6,$('aiPanel').getBoundingClientRect().top-66)+'px'};pin();setTimeout(pin,300);addEventListener('resize',pin);
   const log=$('aiLog'),q=$('aiQ'),go=$('aiGo');$('aiXh').onclick=closeAI;
   const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|\s)_(.+?)_(?=\s|$)/g,'$1<i class=\"muted\" style=\"font-size:12px\">$2</i>').replace(/^\s*[-*]\s+/gm,'• ').replace(/\n/g,'<br>');
   const bub=(who,html)=>`<div style="display:flex;justify-content:${who==='u'?'flex-end':'flex-start'};gap:8px;margin:8px 0;align-items:flex-end">${who==='a'?`<div class="aiAv" style="width:30px;height:30px">${AI_BOT(22)}</div>`:''}<div style="max-width:82%;padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.5;${who==='u'?'background:var(--brand);color:#fff;border-bottom-right-radius:4px':'background:var(--panel);box-shadow:var(--shadow);border-bottom-left-radius:4px'}">${html}</div></div>`;
@@ -1168,7 +1180,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     if(!pro){if(aiHist.length){aiNew()}draw();const l=$('aiLock');if(l){l.scrollIntoView({behavior:'smooth',block:'center'});l.animate([{transform:'scale(1)'},{transform:'scale(1.03)'},{transform:'scale(1)'}],{duration:400})}return}
     if(!sb){aiHist.push({r:'u',t:v},{r:'a',t:'L’assistant fonctionne seulement en ligne.'});draw();return}
     const hist=aiHist.slice(-6);aiHist.push({r:'u',t:v});aiConv.t=Date.now();q.value='';draw();log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit…</span>'));log.scrollTop=log.scrollHeight;go.disabled=true;
-    let ans;try{const call=async ses=>{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(),hist},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;if(error){try{d=await error.context.json()}catch(e){d=null}}return d};
+    let ans;try{const call=async ses=>{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(v),hist},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;if(error){try{d=await error.context.json()}catch(e){d=null}}return d};
       let ses=(await sb.auth.getSession()).data.session;if(!ses)throw new Error('session');let d=await call(ses);
       if(d&&d.error&&/^Connecte-toi/.test(d.error)){const rf=await sb.auth.refreshSession();if(rf.data&&rf.data.session)d=await call(rf.data.session)}
       ans=d&&d.answer?d.answer+(d.left!=null?`\n\n_${d.left} question(s) restante(s) aujourd’hui_`:''):((d&&d.error)||'L’assistant est indisponible pour le moment.')}
