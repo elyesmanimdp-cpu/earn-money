@@ -573,6 +573,9 @@ function reading(x){
   if(lv.res!=null&&lv.res<=x.c*1.02)add('down',`Cours proche de la résistance à ${px(lv.res)} : il faut qu’elle soit franchie pour continuer à monter.`);
   if(lv.sup!=null&&lv.sup>=x.c*.98)add('up',`Cours proche du support à ${px(lv.sup)} : zone où les acheteurs sont déjà intervenus.`);
   if(lv.resNone)add('up','Pas de résistance récente au-dessus du cours : le titre évolue sur ses plus hauts.');
+  if(lv.rr!=null&&isFinite(lv.rr)){if(lv.rr>=2)add('up',`Ratio gain / risque de ${F1.format(lv.rr)} : le gain visé (objectif ${px(lv.obj)}) vaut au moins deux fois le risque (stop ${px(lv.stop)}).`,1);
+    else if(lv.rr<1)add('down',`Ratio gain / risque de ${F1.format(lv.rr)} : on risque plus (stop ${px(lv.stop)}) qu’on ne peut gagner (objectif ${px(lv.obj)}).`,-1);
+    else add('muted',`Ratio gain / risque de ${F1.format(lv.rr)} : acceptable, sans plus.`)}
   if(x.atr)add('muted',`ATR 14 : ${px(x.atr)} DT, soit ${pct(x.atr/x.c,false)} du cours par séance en moyenne. Le stop indicatif en tient compte.`);
   // Fondamentaux
   const fd=fundOf(x.name,x.c);
