@@ -558,7 +558,7 @@ function reading(x){
     else if(x.v<.5*x.avgv)add('muted',`${x.day>0?'Hausse':'Baisse'} du jour sur un volume faible : mouvement peu confirmé.`)}
   // 6. Bollinger, ADX, cycle
   if(x.bu!=null){if(x.c>=x.bu)add('down','Cours sur ou au-dessus de la bande de Bollinger supérieure : mouvement étiré à la hausse.');else if(x.c<=x.bl)add('up','Cours sur ou sous la bande de Bollinger inférieure : mouvement étiré à la baisse.')}
-  if(x.adx!=null){if(x.adx>=25)add('muted',`ADX à ${F1.format(x.adx)} : tendance marquée (${x.pdi>x.mdi?'acheteurs':'vendeurs'} dominants).`);else add('muted',`ADX à ${F1.format(x.adx)} : pas de tendance nette, les signaux de tendance sont moins fiables.`)}
+  if(x.adx!=null){if(x.adx>=25)add(x.pdi>x.mdi?'up':'down',`ADX à ${F1.format(x.adx)} avec DI+ ${x.pdi>x.mdi?'au-dessus':'sous'} DI− : tendance ${x.pdi>x.mdi?'haussière':'baissière'} nette (${x.pdi>x.mdi?'acheteurs':'vendeurs'} dominants).`,x.pdi>x.mdi?1:-1);else add('muted',`ADX à ${F1.format(x.adx)} : pas de tendance nette, les signaux de tendance sont moins fiables.`)}
   // Alertes du jour (pic de part de volume, rejet ou rebond en séance, mouvement anormal)
   {const scored=pts.some(q=>/volume fort/.test(q[1]));alertes(x.name,i).forEach(a=>{const d=/Pic de volume/.test(a.txt)&&scored?0:a.dir;add(a.dir>0?'up':a.dir<0?'down':'muted','Alerte : '+a.txt,d)})}
   // Cycles de hausse / baisse (méthode STAT BOURSE) comparés aux records de la valeur
