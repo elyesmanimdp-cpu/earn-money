@@ -700,7 +700,7 @@ function users(){if(ONLINE)return memUsers||{};const u=store.get('sb_users',null
 function saveUsers(u){memUsers=u;if(!ONLINE){store.set('sb_users',u);return}clearTimeout(syncT);syncT=setTimeout(pushAccounts,800)}
 async function pushAccounts(){if(!sb||!ME||!memUsers)return;const adm=isAdmin(),me=ME,mu=memUsers;
   for(const[em,a]of Object.entries(mu)){const js=JSON.stringify(cleanAcc(a));if(synced[em]===js)continue;
-    if(em===me){const{error}=await sb.from('accounts').update({data:cleanAcc(a)}).eq('email',em);if(error){console.warn(error);continue}}
+    if(em===me){const m=await mergeMine(a);if(!m)continue;mu[em]=m}
     else if(adm){ // l'admin ne modifie que la période d'accès et le statut ; le reste vient de la version du client
       const{data:f,error:e1}=await sb.from('accounts').select('data').eq('email',em).single();if(e1){console.warn(e1);continue}
       const d=f.data||{};d.expires=a.expires;d.plan=a.plan||'standard';if(a.blocked)d.blocked=true;else delete d.blocked;
@@ -709,6 +709,33 @@ async function pushAccounts(){if(!sb||!ME||!memUsers)return;const adm=isAdmin(),
       mu[em]={...d};}
     else continue;
     synced[em]=JSON.stringify(cleanAcc(mu[em]))}}
+/* Plusieurs appareils connectés au même compte : avant d'enregistrer, on relit la version du serveur et on fusionne
+   (base = dernière version connue de cet appareil). Ce que l'autre appareil a ajouté (ordres, sessions, dividendes…) n'est plus écrasé. */
+const jsEq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+function mergeList(b,l,s){b=b||[];l=l||[];s=s||[];if(jsEq(l,b))return s;if(jsEq(s,b))return l;
+  const bk=new Set(b.map(x=>JSON.stringify(x))),sk=new Set(s.map(x=>JSON.stringify(x)));
+  return s.concat(l.filter(x=>{const k=JSON.stringify(x);return!bk.has(k)&&!sk.has(k)}))}
+function mergeSessions(l,s){const m=new Map();[...(s||[]),...(l||[])].forEach(x=>{const o=m.get(x.s);if(!o||(x.e||0)>(o.e||0))m.set(x.s,{...x})});return[...m.values()].sort((x,y)=>x.s-y.s)}
+function mergeAcc(base,loc,srv){const r={},keys=new Set([...Object.keys(base),...Object.keys(loc),...Object.keys(srv)]);
+  for(const k of keys){const b=base[k],l=loc[k],s=srv[k];
+    if(k==='sessions')r[k]=mergeSessions(l,s);
+    else if(k==='sessAgg')r[k]=(l&&s)?((l.n||0)>=(s.n||0)?l:s):(l||s);
+    else if(jsEq(l,b))r[k]=s; // pas modifié ici : on garde la version du serveur
+    else if(jsEq(s,b))r[k]=l; // modifié seulement ici
+    else if(k==='cash'&&typeof l==='number'&&typeof s==='number'&&typeof b==='number')r[k]=+(s+(l-b)).toFixed(3); // les deux ont bougé : on additionne les variations
+    else if(Array.isArray(l)&&Array.isArray(s))r[k]=mergeList(b,l,s);
+    else r[k]=l;
+    if(r[k]===undefined)delete r[k]}
+  trimSessions(r);return r}
+async function mergeMine(a){const em=ME;const{data:f,error:e1}=await sb.from('accounts').select('data').eq('email',em).single();if(e1){console.warn(e1);return null}
+  const srv=cleanAcc((f&&f.data)||{}),loc=cleanAcc(a),base=synced[em]?JSON.parse(synced[em]):srv;
+  const out=JSON.stringify(srv)===synced[em]?loc:mergeAcc(base,loc,srv);
+  if(!jsEq(out,srv)){const{error}=await sb.from('accounts').update({data:out}).eq('email',em);if(error){console.warn(error);return null}}
+  const keep={};['pass','mustChange','resetReq'].forEach(k=>{if(a[k]!==undefined)keep[k]=a[k]});const m={...out,...keep};
+  if(!jsEq(out,loc)&&memUsers&&ME===em){memUsers[em]=m;synced[em]=JSON.stringify(out);try{route()}catch(e){}} // l'autre appareil avait changé des choses : on rafraîchit l'écran
+  return m}
+async function refreshMine(){if(!ONLINE||!sb||!ME||!memUsers||!memUsers[ME])return;if(syncT){flushSync();return}
+  const a=memUsers[ME],m=await mergeMine(a);if(m){memUsers[ME]=m;synced[ME]=JSON.stringify(cleanAcc(m))}}
 function flushSync(){if(ONLINE&&syncT){clearTimeout(syncT);syncT=null;pushAccounts()}}
 async function pullAccounts(){if(!sb)return;const{data,error}=await sb.from('accounts').select('email,data');if(error){console.warn(error);return false}
   const u={};synced={};(data||[]).forEach(r=>{u[r.email]=r.data||{};synced[r.email]=JSON.stringify(cleanAcc(u[r.email]))});
@@ -760,18 +787,18 @@ const fdt=iso=>iso?new Date(iso).toLocaleString('fr-FR',{day:'2-digit',month:'2-
 /* Suivi des connexions : seul le temps où l'application est réellement affichée compte.
    Le temps de fond (onglet caché, téléphone verrouillé, PC en veille) n'est plus compté :
    au-delà de 3 min sans signe de vie, une nouvelle session commence. */
-let hb=null;const SESS_GAP=3*60000,OLD_CAP=60*60000;
+let hb=null,curS=0;const SESS_GAP=3*60000,OLD_CAP=60*60000;
 function sessDur(s){let d=Math.max(0,(s.e||0)-(s.s||0));if(!s.v)d=Math.min(d,OLD_CAP); // anciennes sessions (avant la correction) plafonnées à 1 h
   return Math.max(1,Math.round(d/60000))*60000} // arrondie à la minute, une session de moins d'1 min compte 1 min : le total = somme des durées affichées
-function startSession(){const a=acct();a.sessions=a.sessions||[];const now=Date.now();a.sessions.push({s:now,e:now,v:2});trimSessions(a);saveAcct(a);
+function startSession(){const a=acct();a.sessions=a.sessions||[];const now=Date.now();curS=now;a.sessions.push({s:now,e:now,v:2});trimSessions(a);saveAcct(a);
   clearInterval(hb);hb=setInterval(()=>{if(document.visibilityState==='visible')touch()},30000)}
 function trimSessions(a){const ss=a.sessions||[];if(ss.length<=100)return;const old=ss.slice(0,ss.length-100),g=a.sessAgg||{n:0,ms:0};
   g.n+=old.length;g.ms+=old.reduce((x,s)=>x+sessDur(s),0);a.sessAgg=g;a.sessions=ss.slice(-100)}
-function touch(){if(!ME)return;const u=users(),a=u[ME];if(!a||!a.sessions||!a.sessions.length)return;const now=Date.now(),l=a.sessions[a.sessions.length-1];
-  if(now-l.e>SESS_GAP||!l.v){if(document.visibilityState!=='visible')return;a.sessions.push({s:now,e:now,v:2});trimSessions(a)} // retour après une pause : nouvelle session
+function touch(){if(!ME)return;const u=users(),a=u[ME];if(!a||!a.sessions||!a.sessions.length)return;const now=Date.now(),l=a.sessions.find(x=>x.s===curS); // la session de CET appareil (un autre appareil peut en avoir ajouté une après)
+  if(!l||now-l.e>SESS_GAP||!l.v){if(document.visibilityState!=='visible')return;curS=now;a.sessions.push({s:now,e:now,v:2});trimSessions(a)} // retour après une pause : nouvelle session
   else l.e=now;
   saveUsers(u)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){touch();flushSync()}else touch()});window.addEventListener('pagehide',()=>{touch();flushSync()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){touch();flushSync()}else{touch();refreshMine()}});window.addEventListener('pagehide',()=>{touch();flushSync()});
 function isOnline(a){const ss=a.sessions||[];const l=ss[ss.length-1];if(!l)return false;if(a.out&&a.out>=l.e-1000)return false;return Date.now()-l.e<100000}
 function onlinePill(a){const on=isOnline(a);const ss=a.sessions||[],l=ss[ss.length-1];return on?'<span class="pill up" title="Actif sur l\'application en ce moment">● En ligne</span>':`<span class="pill" title="${l?'Vu pour la dernière fois le '+fdt(new Date(l.e).toISOString()):'Jamais connecté'}" style="opacity:.75">○ Hors ligne</span>`}
 let adminTimer=null;
