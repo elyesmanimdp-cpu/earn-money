@@ -1145,22 +1145,49 @@ function aiLev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const m=[...Array(
 function aiWords(q){const W=aiNorm(q).replace(/[^A-Z0-9]+/g,' ').trim().split(' ').filter(Boolean),out=[];
   for(let i=0;i<W.length;i++){if(W[i].length===1&&/[A-Z]/.test(W[i])){let j=i,t='';while(j<W.length&&W[j].length===1&&/[A-Z]/.test(W[j]))t+=W[j++];if(t.length>1){out.push(t);i=j-1;continue}}out.push(W[i])}return out}
 /* clé « phonétique » simple : sans accents, lettres doublées réunies, terminaisons muettes retirées (BIATTE → BIAT) */
-function aiPh(w){let k=aiNorm(w).replace(/[^A-Z0-9]/g,'').replace(/PH/g,'F').replace(/QU|CK|Q/g,'K').replace(/Y/g,'I').replace(/(.)\1+/g,'$1');if(k.length>4)k=k.replace(/(ES|E|S|X)$/,'');else if(k.length>3)k=k.replace(/(E|S)$/,'');return k}
+function aiPh(w){let k=aiNorm(w).replace(/[^A-Z0-9]/g,'').replace(/PH/g,'F').replace(/QU|CK|Q|CH/g,'K').replace(/Y/g,'I').replace(/(.)\1+/g,'$1');if(k.length>4)k=k.replace(/(ES|E|S|X)$/,'');else if(k.length>3)k=k.replace(/(E|S)$/,'');return k}
 function aiPhName(w){if(!w||w.length<4||AI_STOP.has(aiNorm(w).replace(/[^A-Z0-9]/g,'')))return null;const k=aiPh(w);const one=Object.keys(DATA.stocks).find(n=>{const N=aiNorm(n).trim();return!/ /.test(N)&&N.replace(/[^A-Z0-9]/g,'').length>=4&&aiPh(N)===k});if(one)return one;
-  if(k.length<5)return null;const firsts=Object.keys(DATA.stocks).filter(n=>/ /.test(aiNorm(n).trim())).map(n=>[n,aiNorm(n).trim().split(/\s+/)[0]]).filter(([n,f])=>f.length>=5&&aiPh(f)===k);return firsts.length===1?firsts[0][0]:null}
+  if(k.length<5)return null;const firsts=Object.keys(DATA.stocks).filter(n=>/ /.test(aiNorm(n).trim())).map(n=>[n,aiNorm(n).trim().split(/\s+/)[0]]).filter(([n,f])=>f.length>=5&&!AI_GEN.has(f)&&aiPh(f)===k);return firsts.length===1?firsts[0][0]:null}
 function aiNamed(q){const names=Object.keys(DATA.stocks),W=aiWords(q),Q=' '+W.join(' ')+' ',hit=new Set();
   names.forEach(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,' ').trim();if(N&&Q.includes(' '+N+' '))hit.add(n)});
   W.forEach(w=>{if(AI_ALIAS[w]&&DATA.stocks[AI_ALIAS[w]])hit.add(AI_ALIAS[w])});
   W.forEach(w=>{const n=aiPhName(w);if(n)hit.add(n)});
+  try{const F=' '+aiFixText(q)+' ';names.forEach(n=>{if(F.includes(' '+n+' '))hit.add(n)})}catch(e){}
   /* tolérance : une lettre d'écart pour les noms d'un mot (4 lettres et plus), deux pour les noms longs */
-  W.forEach(w=>{if(w.length<4||AI_STOP.has(w))return;names.forEach(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,'');if(N.length<4||/ /.test(aiNorm(n).trim()))return;const d=aiLev(w,N);if(d<=(N.length>=7?2:1))hit.add(n)})});
+  W.forEach(w=>{if(w.length<4||AI_STOP.has(w)||aiFindName(w))return;names.forEach(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,'');if(N.length<4||/ /.test(aiNorm(n).trim()))return;const d=aiLev(w,N);if(d<=(N.length>=7?2:1))hit.add(n)})});
   return[...hit].sort((x,y)=>y.length-x.length).slice(0,3)}
-/* corrige le texte dicté : remplace les noms mal transcrits par le nom exact du titre */
-function aiFixText(t){try{t=String(t).replace(/\bsciences\b/gi,'séances').replace(/\bscience\b/gi,'séance');const W=String(t).split(/(\s+)/);return W.map(w=>{const k=aiNorm(w).replace(/[^A-Z0-9]/g,'');if(!k)return w;
-    if(AI_ALIAS[k]&&DATA.stocks[AI_ALIAS[k]])return AI_ALIAS[k];
-    {const n=aiPhName(k);if(n&&!DATA.stocks[w])return n}
-    if(k.length>=4&&!AI_STOP.has(k)&&!DATA.stocks[w]){const n=Object.keys(DATA.stocks).find(n=>{const N=aiNorm(n).replace(/[^A-Z0-9]+/g,'');return N.length>=4&&!/ /.test(aiNorm(n).trim())&&aiLev(k,N)<=(N.length>=7?2:1)});if(n)return n}
-    return w}).join('').replace(/\b(\S+)\s+\1\b/gi,'$1').replace(/\b([A-Za-z])((?:\s[A-Za-z]){1,4})\b/g,(m)=>{const z=m.replace(/\s/g,'').toUpperCase();return DATA.stocks[z]?z:m})}catch(e){return t}}
+/* vocabulaire de la bourse : corrections des erreurs de dictée les plus courantes */
+const AI_VOCAB=[[/\bsciences?\b/gi,m=>/s$/i.test(m)?'séances':'séance'],[/\bs[ée]ances?\b/gi,m=>m],
+  [/\b(tune?|toune?|tu n)\s?index\b/gi,'TUNINDEX'],[/\btunindex\b/gi,'TUNINDEX'],
+  [/\b(r\s?s\s?i|air\s?[eè]s\s?i|erre\s?esse\s?i|[eè]re\s?[eè]s\s?i)\b/gi,'RSI'],[/\b(m\s?a\s?c\s?d|mac\s?d[ée]?|maque\s?d[ée])\b/gi,'MACD'],
+  [/\b(a\s?d\s?x|a\s?d[ée]\s?ix)\b/gi,'ADX'],[/\b(o\s?b\s?v|o\s?b[ée]\s?v[ée])\b/gi,'OBV'],[/\b(a\s?t\s?r|a\s?t[ée]\s?[eè]re?)\b/gi,'ATR'],
+  [/\b(p\s?e\s?r|p[ée]\s?e\s?[eè]re?)\b/gi,'PER'],[/\b(b\s?p\s?a|b[ée]\s?p[ée]\s?a)\b/gi,'BPA'],[/\b(p\s?r\s?u|p[ée]\s?[eè]re?\s?u)\b/gi,'PRU'],
+  [/\b(bol+ing[eu]r+|beaul+ing[eu]r+|bol+in\s?g[eè]re?|bowl+ing[eu]r)\b/gi,'Bollinger'],[/\bsto(c|k)h?astique\b/gi,'stochastique'],
+  [/\b(m\s?m|aime\s?aime|[eè]m+e?\s?[eè]m+e?)\s?(20|50|100|200)\b/gi,(m,a,n)=>'MM'+n],[/\bdivid(a|e)nd(e|es)?\b/gi,m=>/s$/i.test(m)?'dividendes':'dividende'],
+  [/\br[ée]sistan(ce|se)s?\b/gi,m=>/s$/i.test(m)?'résistances':'résistance'],[/\bsupp?ort(s)?\b/gi,m=>/s$/i.test(m)?'supports':'support'],
+  [/\b(bas+e?\s?cent|base\s?100)\b/gi,'base 100'],[/\bcapitalis?ation\b/gi,'capitalisation'],[/\bportes?\s?feuilles?\b/gi,'portefeuille']];
+const AI_FW=new Set(['ET','OU','LA','LE','LES','DE','DU','DES','UN','UNE','SUR','EN','AU','AUX','A','L','D','QUE','QUI','POUR','PAR','AVEC','DANS','EST','SA','SON','SES','MON','MA','MES','CE','CETTE','CES','JE','TU','IL','ON','NOUS','VOUS']);
+const AI_GEN=new Set(['ASSURANCES','ASSURANCE','BANQUE','BANK','SOCIETE','TUNISIE','TUNISIENNE','GROUPE','INDUSTRIES','INTERNATIONAL','GENERALE','COMPAGNIE','LEASING','HOLDING','ARAB','UNION','EURO']);
+let AI_IDX=null;
+function aiIdx(){if(AI_IDX)return AI_IDX;AI_IDX=Object.keys(DATA.stocks).map(n=>{const ws=aiNorm(n).replace(/[^A-Z0-9]+/g,' ').trim().split(' ').filter(Boolean);return{n,ws,flat:ws.join(''),ph:aiPh(ws.join(''))}}).filter(x=>x.flat.length>=2);return AI_IDX}
+function aiMatchKey(k,flat,L){const I=aiIdx();let e=I.find(x=>x.flat===flat);if(e)return e.n;if(flat.length<4)return null;
+  e=I.find(x=>x.ph===k&&x.flat.length>=4);if(e)return e.n;
+  const tol=k.length>=8?2:k.length>=5?1:0;let best=null,bd=9;if(tol)I.forEach(x=>{if(x.flat.length<4)return;const d=aiLev(k,x.ph);if(d<=tol&&d<bd){bd=d;best=x.n}});if(best)return best;
+  /* début d'un nom en plusieurs mots (« one tek » → ONE TECH HOLDING, « telnett » → TELNET HOLDING), seulement s'il est unique */
+  if(flat.length<5)return null;const P=I.filter(x=>x.ws.length>L&&!AI_GEN.has(x.ws[0])).filter(x=>{const pk=aiPh(x.ws.slice(0,L).join(''));return pk===k||(k.length>=6&&aiLev(k,pk)<=1)});return P.length===1?P[0].n:null}
+function aiFixText(t){try{t=String(t);AI_VOCAB.forEach(([re,r])=>{t=t.replace(re,r)});
+  /* lettres épelées d'abord : « s f b t » → SFBT */
+  t=t.replace(/\b[A-Za-z](?:\s+[A-Za-z]\b){1,4}/g,m=>{const z=m.replace(/\s+/g,'').toUpperCase();return DATA.stocks[z]?z:m});
+  const W=t.split(/\s+/).filter(Boolean),out=[];
+  for(let i=0;i<W.length;){let done=false;
+    for(let L=3;L>=1&&!done;L--){if(i+L>W.length)continue;const grp=W.slice(i,i+L),U=grp.map(w=>aiNorm(w).replace(/[^A-Z0-9]/g,'')),flat=U.join('');if(!flat)continue;
+      if(L>1&&(U.some(u=>!u||AI_FW.has(u)))&&!DATA.stocks[grp.join(' ')])continue;
+      let n=null;
+      if(L===1){if(AI_ALIAS[flat]&&DATA.stocks[AI_ALIAS[flat]])n=AI_ALIAS[flat];else if(!AI_STOP.has(flat)&&!AI_FW.has(flat)&&!/^\d+$/.test(flat)&&(flat.length>=4||DATA.stocks[flat]))n=aiMatchKey(aiPh(flat),flat,1)}
+      else if(flat.length>=5&&U.every(u=>/[A-Z]/.test(u)))n=aiMatchKey(aiPh(flat),flat,L);
+      if(n){out.push(L===1&&U[0]===aiNorm(n).replace(/[^A-Z0-9]/g,'')?grp[0]:n);i+=L;done=true}}
+    if(!done){out.push(W[i]);i++}}
+  return out.join(' ').replace(/\b(\S+)\s+\1\b/gi,'$1')}catch(e){return t}}
 /* graphiques demandés par l'assistant : [[GRAPHIQUE|NOM1,NOM2|N séances|cours|volume|base100]] → dessinés par l'application avec ses propres données */
 function aiFindName(x){x=String(x).trim();if(DATA.stocks[x])return x;const k=aiNorm(x).replace(/[^A-Z0-9]/g,'');return Object.keys(DATA.stocks).find(n=>aiNorm(n).replace(/[^A-Z0-9]/g,'')===k)||(AI_ALIAS[k]&&DATA.stocks[AI_ALIAS[k]]?AI_ALIAS[k]:null)}
 function aiChartSVG(spec){try{const P=spec.split('|').map(x=>x.trim());let names=(P[0]||'').split(',').map(aiFindName).filter(Boolean).slice(0,5);
@@ -1323,7 +1350,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
   $('aiLg').onclick=()=>{if(aiRec){try{aiRec.abort()}catch(e){}}aiLang=(aiLang+1)%AI_LANGS.length;$('aiLg').textContent=AI_LANGS[aiLang][0];toast('Langue de dictée : '+AI_LANGS[aiLang][0])};
   $('aiMic').onclick=()=>{if(!SR){toast('La saisie vocale n’est pas disponible sur ce navigateur (essaie Chrome).');return}
     if(aiRec){try{aiRec.stop()}catch(e){}return}
-    const r=new SR();aiRec=r;r.lang=AI_LANGS[aiLang][1];r.interimResults=true;r.continuous=false;r.maxAlternatives=5;const base=q.value?q.value.trim()+' ':'',ph=q.placeholder;q.placeholder='Je vous écoute…';
+    const r=new SR();aiRec=r;r.lang=AI_LANGS[aiLang][1];r.interimResults=true;r.continuous=false;r.maxAlternatives=5;try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...Object.keys(DATA.stocks),'TUNINDEX','RSI','MACD','ADX','OBV','ATR','PER','BPA','PRU','Bollinger','stochastique','MM20','MM50','MM200','séance','séances','dividende','support','résistance','stop','objectif','ratio gain risque','volume','capitalisation','portefeuille'].slice(0,400).map(n=>new SpeechRecognitionPhrase(n,5))}catch(e){}const base=q.value?q.value.trim()+' ':'',ph=q.placeholder;q.placeholder='Je vous écoute…';
     r.onresult=e=>{let t='';for(const x of e.results){let best=x[0];if(x.isFinal&&x.length>1){let sc=-1;for(let i=0;i<x.length;i++){const n=aiNamed(x[i].transcript).length;if(n>sc){sc=n;best=x[i]}}}t+=best.transcript}q.value=base+t};
     r.onend=()=>{aiRec=null;q.placeholder=ph;if(q.value.trim())q.value=aiFixText(q.value);const m=$('aiMic');if(m)m.classList.remove('on');if(q.value.trim())q.focus()};
     r.onerror=e=>{const M={'not-allowed':'Autorise le micro pour ce site dans les réglages du navigateur.','service-not-allowed':'Ce navigateur ne permet pas la dictée : ouvre le site dans Chrome.','no-speech':'Je n’ai rien entendu : touche le micro et parle.','audio-capture':'Aucun micro trouvé sur cet appareil.','network':'La dictée a besoin d’Internet.','language-not-supported':'Cette langue n’est pas prise en charge pour la dictée.'};if(e.error!=='aborted')toast(M[e.error]||('Dictée impossible ('+e.error+').'))};
