@@ -111,15 +111,25 @@ Deno.serve(async (req) => {
     } });
     const trace: string[] = [];
     let dernier = 0;
+    const debut = Date.now(), LIMITE = 110000; // la fonction a environ 150 s au total : on garde de la marge
     for (const { modeles, charge, calc } of essais) {
+      let tentes = 0;
       for (const m of modeles) {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
-          body: JSON.stringify(charge),
-        });
+        const reste = LIMITE - (Date.now() - debut);
+        if (reste < 8000) { trace.push("temps écoulé"); break; }
+        if (calc && tentes >= 2) break; // au plus deux modèles par méthode de calcul
+        let r: Response;
+        try {
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
+            body: JSON.stringify(charge),
+            signal: AbortSignal.timeout(Math.min(calc ? 70000 : 40000, reste - 3000)),
+          });
+        } catch (e) { trace.push(`${m}${calc ? "+code" : ""} délai dépassé`); tentes++; continue; }
         dernier = r.status;
         if (r.status === 404) { trace.push(`${m} 404`); continue; } // modèle inconnu : on essaie le suivant
+        tentes++;
         if (!r.ok) { const t = (await r.text()).slice(0, 200); trace.push(`${m}${calc ? "+code" : ""} ${r.status} ${t.replace(/\s+/g, " ").slice(0, 120)}`); if (r.status === 429) break; continue; }
         const g = await r.json();
         const parts = g?.candidates?.[0]?.content?.parts ?? [];
