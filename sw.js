@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
   if (r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('index.html')) {
     e.respondWith((async () => {
       const cache = await caches.open(C);
-      const net = fetch(r).then(res => { if (res.ok) cache.put(r.url.split('?')[0], res.clone()); return res; });
+      const net = fetch(r.url, { cache: 'no-store' }).then(res => { if (res.ok) cache.put(r.url.split('?')[0], res.clone()); return res; });
       const timeout = new Promise(ok => setTimeout(() => ok(null), 3000));
       const res = await Promise.race([net.catch(() => null), timeout]);
       return res || (await cache.match(r.url.split('?')[0])) || net;
