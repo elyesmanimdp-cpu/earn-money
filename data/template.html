@@ -1032,6 +1032,37 @@ function pageMarche(){
 }
 
 let per=250;
+/* ---------- Assistant IA (Gemini, via la fonction Supabase « assistant ») ---------- */
+const AI_SUGG=['Pourquoi cette conclusion ?','Explique-moi le stop et l’objectif','Que dois-je surveiller sur ce titre ?'];
+function aiCardHTML(){
+  const head='<h3 style="display:flex;justify-content:space-between;gap:8px;align-items:center">🤖 Demander à l’assistant <span class="pill up" style="font-size:11px">Pro</span></h3>';
+  if(!isPro())return head+`<p class="muted" style="font-size:14px;margin:0 0 10px">Pose tes questions sur ce titre : l’assistant t’explique la conclusion, le score et les niveaux avec des mots simples.</p><a class="btn small primary" href="#abonnements">Découvrir l’abonnement Pro</a>`;
+  return head+`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${AI_SUGG.map(t=>`<button class="btn small" data-aisug="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div style="display:flex;gap:8px"><input id="aiQ" maxlength="400" placeholder="Ta question sur ce titre…" style="flex:1;min-width:0"><button class="btn primary" id="aiGo">Envoyer</button></div>
+    <div id="aiOut" style="margin-top:10px;font-size:14px;line-height:1.5"></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Réponses générées par une IA (Gemini) à partir des données de l’application : elles peuvent contenir des erreurs. Ce n’est pas un conseil en investissement.</div>`}
+function aiCtx(name,x,r,pos,concl,conclTxt){const f=v=>v==null?'–':px(v),strip=t=>String(t).replace(/<[^>]+>/g,'');
+  const L=[`Action : ${name} · clôture du ${dfr(x.date)} : ${f(x.c)} DT (${pct(x.day)} sur la séance) · volume ${vol(x.v)} · volume moyen 20 j ${F0.format(x.avgv||0)} · perf. depuis le 1er janvier ${pct(x.ytd)}`,
+    `Conclusion affichée : ${concl} (score ${r.score>0?'+':''}${r.score} ; Achat à partir de +3, Vente à partir de −3). ${strip(conclTxt||'')}`,
+    `Niveaux : support ${f(r.lv.sup)}, résistance ${r.lv.res==null?'aucune proche':f(r.lv.res)}, stop indicatif ${f(r.lv.stop)}, objectif ${f(r.lv.obj)}, ratio gain/risque ${r.lv.rr==null?'–':F1.format(r.lv.rr)}`,
+    'Lignes de la lecture technique (point de score entre crochets) :',...r.pts.map(([c,t,d])=>`- [${d>0?'+'+d:d}] ${strip(t)}`),
+    `Indicateurs : MM20 ${f(x.m20)}, MM50 ${f(x.m50)}, MM200 ${f(x.m200)}, Bollinger ${f(x.bl)}–${f(x.bu)}, RSI ${x.rsi==null?'–':F1.format(x.rsi)}, MACD ${x.macd==null?'–':F3.format(x.macd)} / signal ${x.sig==null?'–':F3.format(x.sig)}, ADX ${x.adx==null?'–':F1.format(x.adx)} (DI+ ${x.pdi==null?'–':F0.format(x.pdi)} / DI− ${x.mdi==null?'–':F0.format(x.mdi)}), stochastique ${x.k==null?'–':F0.format(x.k)}, ATR ${x.atr?f(x.atr):'–'}`];
+  if(r.fd)L.push(`Fondamentaux : BPA ${r.fd.bpa}, PER ${r.fd.per==null?'–':F1.format(r.fd.per)}, dividende par action ${r.fd.dpa??'–'}`);
+  L.push(pos?`Portefeuille fictif de l’utilisateur : ${F0.format(pos.q)} titres, prix de revient ${f(pos.pru)} DT, plus-value latente ${pct(pos.pvp)}`:'L’utilisateur ne détient pas ce titre.');
+  return L.join('\n')}
+function aiWire(name,x,r,pos,concl,conclTxt){const go=$('aiGo');if(!go)return;const q=$('aiQ'),out=$('aiOut');
+  const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'• ').replace(/\n/g,'<br>');
+  const ask=async()=>{const v=q.value.trim();if(v.length<3){q.focus();return}
+    if(!sb){out.innerHTML='<span class="muted">L’assistant fonctionne seulement en ligne.</span>';return}
+    go.disabled=true;out.innerHTML='<span class="muted">L’assistant réfléchit…</span>';
+    try{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(name,x,r,pos,concl,conclTxt),name}});
+      let d=data;if(error){try{d=await error.context.json()}catch(e){d={error:'L’assistant est indisponible pour le moment.'}}}
+      if(!d||d.error){out.innerHTML=`<span class="down">${esc((d&&d.error)||'L’assistant est indisponible pour le moment.')}</span>`;return}
+      out.innerHTML=`<div style="background:var(--bg2,rgba(127,127,127,.08));border-radius:10px;padding:10px 12px"><div class="muted" style="font-size:12px;margin-bottom:4px">${esc(v)}</div>${fmt(d.answer)}</div>${d.left!=null?`<div class="muted" style="font-size:12px;margin-top:4px">${d.left} question(s) restante(s) aujourd’hui</div>`:''}`}
+    catch(e){out.innerHTML='<span class="down">L’assistant est indisponible pour le moment.</span>'}
+    finally{go.disabled=false}};
+  go.onclick=ask;q.onkeydown=e=>{if(e.key==='Enter')ask()};
+  document.querySelectorAll('[data-aisug]').forEach(b=>b.onclick=()=>{q.value=b.dataset.aisug;ask()})}
 function pageAction(name){
   if(!name||!DATA.stocks[name])name=(positions(acct())[0]||{}).n||'BIAT';
   const s=S(name),x=snap(name),r=reading(x),a=acct();const pos=positions(a).find(p=>p.n===name);
@@ -1076,6 +1107,7 @@ function pageAction(name){
         </div>
         <div style="text-align:right;margin-top:4px"><a href="#apprendre/niveaux" style="font-size:13px;font-weight:600">Comprendre ces niveaux →</a></div>
         <ul class="reading" style="padding-left:18px;font-size:14px">${r.pts.map(([c,t,d])=>`<li class="${c==='muted'?'':c}"><span style="color:var(--ink)">${t}</span>${ptBadge(d)}</li>`).join('')}</ul></div>
+      <div class="card" id="aiCard">${aiCardHTML()}</div>
       <div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px">Indicateurs <a href="#apprendre" style="font-size:13px;font-weight:600">Comprendre ces indicateurs →</a></h3><div class="ind num">
         <div>MM 20 / MM 50</div><div>${px(x.m20)} / ${px(x.m50)}</div>
         <div>MM 200</div><div>${px(x.m200)}</div>
@@ -1114,7 +1146,7 @@ function pageAction(name){
     {h:70,title:'Stochastique (14, 3, 3)',fixed:[0,100],ticks:[20,80],refs:[20,80],fmt:v=>F0.format(v),lines:[{v:s.st.k,color:'var(--c1)',label:'%K'},{v:s.st.d,color:'var(--c2)',label:'%D'}]},
     {h:70,title:'OBV',fmt:v=>Math.abs(v)>=1e6?F1.format(v/1e6)+' M':F0.format(v),lines:[{v:s.obv,color:'var(--c3)',label:'OBV'},{v:s.obvm,color:'var(--muted)',w:1,label:'OBV MM 20'}]}
   ]})};
-  draw();window._redraw=draw;glossify(document.querySelector('.reading'));
+  draw();window._redraw=draw;glossify(document.querySelector('.reading'));aiWire(name,x,r,pos,concl,conclTxt);
   $('btRun').onclick=()=>{$('btBox').innerHTML='<div class="muted">Calcul en cours…</div>';setTimeout(()=>{$('btBox').innerHTML=btHTML(backtest(name))},30)};
   if($('fdSave'))$('fdSave').onclick=()=>{const bpa=$('fdBpa').value,dpa=$('fdDpa').value;if(bpa===''){toast('Indique au moins le bénéfice par action.');return}const all=fundAll();all[name]={bpa:+bpa,dpa:dpa===''?0:+dpa,annee:$('fdAn').value.trim()};saveFund(all);toast('Fondamentaux enregistrés pour '+name+'.');route()};
   if($('fdDel'))$('fdDel').onclick=()=>{const all=fundAll();delete all[name];saveFund(all);toast('Fondamentaux effacés.');route()};

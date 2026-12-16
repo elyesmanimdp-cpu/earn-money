@@ -1,0 +1,90 @@
+// Assistant IA d'Earn Money (Gemini). Fonction Supabase « assistant ».
+// Secret à définir dans Supabase (Edge Functions > Secrets) : GEMINI_API_KEY.
+// Facultatif : GEMINI_MODEL (un ou plusieurs modèles séparés par des virgules), AI_MAX_JOUR.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const MAX_JOUR = Number(Deno.env.get("AI_MAX_JOUR") ?? 10);
+const MODELES = (Deno.env.get("GEMINI_MODEL") ??
+  "gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-flash-latest,gemini-2.5-flash").split(",").map((s) => s.trim()).filter(Boolean);
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (o: unknown, status = 200) =>
+  new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const CONSIGNE = `Tu es l'assistant pédagogique d'Earn Money, un simulateur pour s'entraîner à investir à la Bourse de Tunis avec un portefeuille fictif.
+Règles :
+- Réponds en français simple et clair, en 150 mots au plus, sans titres. Tutoie l'utilisateur, comme l'application.
+- Appuie-toi uniquement sur les données fournies (lecture technique, score, niveaux, indicateurs, portefeuille). N'invente aucun chiffre, aucune actualité, aucun résultat de société.
+- Explique le « pourquoi » des signaux et des niveaux (support, résistance, stop, objectif, ratio gain/risque) de façon pédagogique.
+- Ne donne pas d'ordre ni de conseil d'investissement personnalisé : présente ce que disent les signaux et rappelle, si la question le demande, que la décision revient à l'utilisateur.
+- Si la question n'a rien à voir avec la bourse, l'investissement ou l'application, réponds en une phrase que tu ne traites que ces sujets.`;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
+  try {
+    const cle = Deno.env.get("GEMINI_API_KEY");
+    if (!cle) return json({ error: "L'assistant n'est pas encore configuré." });
+
+    const url = Deno.env.get("SUPABASE_URL")!;
+    let srv = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!srv) { try { const o = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); srv = o.default ?? Object.values(o)[0] ?? ""; } catch { /* rien */ } }
+    const db = createClient(url, srv, { auth: { persistSession: false } });
+
+    const jeton = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: u, error: ue } = await db.auth.getUser(jeton);
+    if (ue || !u?.user) return json({ error: "Connecte-toi pour utiliser l'assistant." }, 401);
+    const user = u.user;
+
+    const { data: acc } = await db.from("accounts").select("data").eq("user_id", user.id).maybeSingle();
+    const d = (acc?.data ?? {}) as Record<string, unknown>;
+    const admin = d.role === "admin";
+    if (!admin) {
+      if (d.plan !== "pro") return json({ error: "L'assistant est réservé aux abonnés Pro." }, 403);
+      if (d.blocked || (d.expires && new Date(String(d.expires)) < new Date())) return json({ error: "Ton abonnement a expiré." }, 403);
+    }
+
+    const corps = await req.json().catch(() => ({}));
+    const q = String(corps.q ?? "").trim().slice(0, 400);
+    const ctx = String(corps.ctx ?? "").slice(0, 6000);
+    if (q.length < 3) return json({ error: "Écris ta question." }, 400);
+
+    const jour = new Date().toISOString().slice(0, 10);
+    const max = admin ? Math.max(MAX_JOUR, 50) : MAX_JOUR;
+    const { data: n, error: qe } = await db.rpc("ai_use", { p_user: user.id, p_day: jour, p_max: max });
+    if (qe) return json({ error: "L'assistant n'est pas encore configuré (compteur)." }, 500);
+    if (n === -1) return json({ error: `Tu as utilisé tes ${max} questions d'aujourd'hui. Reviens demain !`, left: 0 }, 429);
+
+    const rendre = () => db.rpc("ai_refund", { p_user: user.id, p_day: jour });
+    const charge = {
+      systemInstruction: { parts: [{ text: CONSIGNE }] },
+      contents: [{ role: "user", parts: [{ text: `Données de l'application :\n${ctx}\n\nQuestion : ${q}` }] }],
+      generationConfig: { maxOutputTokens: 2048, temperature: 0.4 },
+    };
+    let dernier = 0;
+    for (const m of MODELES) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
+        body: JSON.stringify(charge),
+      });
+      dernier = r.status;
+      if (r.status === 404) continue; // modèle inconnu : on essaie le suivant
+      if (!r.ok) { console.log("Gemini", m, r.status, (await r.text()).slice(0, 300)); if (r.status === 429) break; continue; }
+      const g = await r.json();
+      const parts = g?.candidates?.[0]?.content?.parts ?? [];
+      const texte = parts.filter((p: { text?: string; thought?: boolean }) => p.text && !p.thought).map((p: { text: string }) => p.text).join("").trim();
+      if (!texte) continue;
+      return json({ answer: texte, left: max - Number(n), model: m });
+    }
+    await rendre();
+    return json({ error: dernier === 429 ? "L'assistant est très demandé : réessaie dans une minute." : "L'assistant n'a pas pu répondre. Réessaie plus tard." }, 502);
+  } catch (e) {
+    console.log("erreur", String(e));
+    return json({ error: "Erreur de l'assistant. Réessaie plus tard." }, 500);
+  }
+});

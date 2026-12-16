@@ -1,0 +1,29 @@
+-- Assistant IA (Gemini) : compteur de questions par jour et par utilisateur.
+-- Seule la fonction « assistant » (clé de service) y accède.
+create table if not exists public.ai_usage(
+  user_id uuid not null,
+  day date not null,
+  n int not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security;
+
+-- Ajoute 1 au compteur du jour si la limite n'est pas atteinte ; renvoie le nouveau total, ou -1 si la limite est atteinte.
+create or replace function public.ai_use(p_user uuid, p_day date, p_max int)
+returns int language plpgsql security definer set search_path = public as $$
+declare v int;
+begin
+  insert into ai_usage(user_id, day, n) values (p_user, p_day, 1)
+  on conflict (user_id, day) do update set n = ai_usage.n + 1 where ai_usage.n < p_max
+  returning n into v;
+  return coalesce(v, -1);
+end $$;
+
+-- Rend la question si l'IA n'a pas pu répondre.
+create or replace function public.ai_refund(p_user uuid, p_day date)
+returns void language sql security definer set search_path = public as $$
+  update ai_usage set n = greatest(n - 1, 0) where user_id = p_user and day = p_day;
+$$;
+
+revoke execute on function public.ai_use(uuid, date, int) from public, anon, authenticated;
+revoke execute on function public.ai_refund(uuid, date) from public, anon, authenticated;
