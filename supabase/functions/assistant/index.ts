@@ -18,7 +18,8 @@ const json = (o: unknown, status = 200) =>
 const CONSIGNE = `Tu es l'assistant pédagogique d'Earn Money, un simulateur pour s'entraîner à investir à la Bourse de Tunis avec un portefeuille fictif.
 Règles :
 - Réponds en français simple et clair, en 150 mots au plus, sans titres. Tutoie l'utilisateur, comme l'application.
-- Appuie-toi uniquement sur les données fournies (lecture technique, score, niveaux, indicateurs, portefeuille). N'invente aucun chiffre, aucune actualité, aucun résultat de société.
+- Tu peux répondre aux questions générales sur la bourse, l'investissement et les notions financières (PER, dividende, indicateurs techniques…), et aux questions sur l'application.
+- Pour les chiffres d'un titre ou du portefeuille, appuie-toi uniquement sur les données fournies. N'invente aucun chiffre, aucune actualité, aucun résultat de société ; si une donnée manque, dis-le.
 - Explique le « pourquoi » des signaux et des niveaux (support, résistance, stop, objectif, ratio gain/risque) de façon pédagogique.
 - Ne donne pas d'ordre ni de conseil d'investissement personnalisé : présente ce que disent les signaux et rappelle, si la question le demande, que la décision revient à l'utilisateur.
 - Si la question n'a rien à voir avec la bourse, l'investissement ou l'application, réponds en une phrase que tu ne traites que ces sujets.`;
@@ -50,7 +51,10 @@ Deno.serve(async (req) => {
 
     const corps = await req.json().catch(() => ({}));
     const q = String(corps.q ?? "").trim().slice(0, 400);
-    const ctx = String(corps.ctx ?? "").slice(0, 6000);
+    const ctx = String(corps.ctx ?? "").slice(0, 8000);
+    const hist = (Array.isArray(corps.hist) ? corps.hist : []).slice(-6)
+      .filter((m: { r?: string; t?: unknown }) => (m?.r === "u" || m?.r === "a") && typeof m?.t === "string")
+      .map((m: { r: string; t: string }) => ({ r: m.r, t: m.t.slice(0, 1500) }));
     if (q.length < 3) return json({ error: "Écris ta question." }, 400);
 
     const jour = new Date().toISOString().slice(0, 10);
@@ -62,7 +66,10 @@ Deno.serve(async (req) => {
     const rendre = () => db.rpc("ai_refund", { p_user: user.id, p_day: jour });
     const charge = {
       systemInstruction: { parts: [{ text: CONSIGNE }] },
-      contents: [{ role: "user", parts: [{ text: `Données de l'application :\n${ctx}\n\nQuestion : ${q}` }] }],
+      contents: [
+        ...hist.map((m) => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: m.t }] })),
+        { role: "user", parts: [{ text: `Données de l'application :\n${ctx}\n\nQuestion : ${q}` }] },
+      ],
       generationConfig: { maxOutputTokens: 2048, temperature: 0.4 },
     };
     let dernier = 0;
