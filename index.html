@@ -1074,7 +1074,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();
   const ask=async v=>{v=(v||'').trim();if(v.length<3){q.focus();return}
     if(!sb){aiHist.push({r:'u',t:v},{r:'a',t:'L’assistant fonctionne seulement en ligne.'});draw();return}
     const hist=aiHist.slice(-6);aiHist.push({r:'u',t:v});q.value='';draw();log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit…</span>'));log.scrollTop=log.scrollHeight;go.disabled=true;
-    let ans;try{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(),hist}});let d=data;
+    let ans;try{const ses=(await sb.auth.getSession()).data.session;if(!ses)throw new Error('session');const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(),hist},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;
       if(error){try{d=await error.context.json()}catch(e){d=null}}
       ans=d&&d.answer?d.answer+(d.left!=null?`\n\n_${d.left} question(s) restante(s) aujourd’hui_`:''):((d&&d.error)||'L’assistant est indisponible pour le moment.')}
     catch(e){ans='L’assistant est indisponible pour le moment.'}
