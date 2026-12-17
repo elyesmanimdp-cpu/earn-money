@@ -52,6 +52,7 @@ create policy ai_chats_admin_read on public.ai_chats for select to authenticated
 notify pgrst, 'reload schema';
 
 -- Nouvelles inscriptions : abonnement Pro d'essai pendant 30 jours (avant : Standard).
+-- « panier » (panier d'investissement) : seul l'administrateur peut l'activer.
 create or replace function public.protect_account() returns trigger language plpgsql as $function$
 begin
   new.updated_at := now();
@@ -59,14 +60,14 @@ begin
     return new;
   end if;
   if tg_op = 'INSERT' then
-    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan')
+    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier')
       || jsonb_build_object('role', 'client', 'plan', 'pro', 'trialPro', true,
            'expires', to_char((now() + interval '30 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
   else
     new.email := old.email;
     new.user_id := old.user_id;
-    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan')
-      || jsonb_strip_nulls(jsonb_build_object('blocked', old.data->'blocked', 'role', old.data->'role', 'expires', old.data->'expires', 'plan', old.data->'plan'));
+    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier')
+      || jsonb_strip_nulls(jsonb_build_object('blocked', old.data->'blocked', 'role', old.data->'role', 'expires', old.data->'expires', 'plan', old.data->'plan', 'panier', old.data->'panier'));
   end if;
   return new;
 end $function$;
