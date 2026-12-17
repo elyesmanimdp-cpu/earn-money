@@ -111,6 +111,18 @@ def portfolio(a, raw, i):
             'perf': tot / cap - 1 if cap else 0, 'gain': tot - cap}
 
 
+def prenom(a):
+    """Prénom pour saluer (« Bonjour Elyes »), jamais le nom de famille : champ Prénom, sinon le premier mot
+    de l'ancien nom complet qui n'est ni le champ Nom ni un mot en MAJUSCULES (« MANI Elyes » -> « Elyes »)."""
+    nom = (a.get('nom') or '').strip().lower()
+    caps = lambda w: len(w) > 1 and w == w.upper() and any(c.isalpha() for c in w)
+    p = (a.get('prenom') or '').strip()
+    if p and p.lower() != nom:
+        return ' '.join(w for w in p.split() if not caps(w)) or p
+    mots = [w for w in (a.get('name') or '').split() if w.lower() != nom]
+    return next((w for w in mots if not caps(w)), mots[0] if mots else '')
+
+
 def signaux(date):
     """Lecture technique du jour calculée par scripts/signaux.js (même code que la page Analyse)."""
     f = os.path.join(ROOT, 'signaux.json')
@@ -247,7 +259,7 @@ def main():
                 continue
             if (a.get('expires') or '') < now:
                 continue
-        name = (a.get('prenom') or a.get('name') or 'cher client').strip()
+        name = prenom(a) or 'cher client'
         msgs.append({'From': sender, 'To': [{'Email': em, 'Name': name}],
                      'Subject': f"Earn Money · Lettre de clôture du {dt.date.fromisoformat(m['date']).strftime('%d/%m/%Y')}" + (' (test)' if test else ''),
                      'HTMLPart': (lambda pf: letter(name, m, pf, alertes(pf, sig, raw, m['date'])))(portfolio(a, raw, m['i']))})

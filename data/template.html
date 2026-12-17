@@ -823,6 +823,11 @@ async function seedAdmin(){if(ONLINE)return;const u=users();
   const OLD='ilies.mani.mdp@gmail.com';if(u[OLD]&&u[OLD].role==='admin'){if(!u[ADMIN_EMAIL])u[ADMIN_EMAIL]=u[OLD];delete u[OLD];saveUsers(u);try{if(store.get('sb_remember',null)===OLD)store.set('sb_remember',ADMIN_EMAIL);if(store.get('sb_last','')===OLD)store.set('sb_last',ADMIN_EMAIL);if(sessionStorage.getItem('sb_me')===OLD)sessionStorage.setItem('sb_me',ADMIN_EMAIL)}catch(e){}}if(!u[ADMIN_EMAIL]){u[ADMIN_EMAIL]={prenom:'Administrateur',nom:'',name:'Administrateur',role:'admin',pass:await hash(ADMIN_PASS_INITIAL),mustChange:true,
   createdAt:new Date().toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],newsletter:false};saveUsers(u)}}
 const isAdmin=()=>{const a=acct();return!!a&&(a.role==='admin'||normEmail(ME)===ADMIN_EMAIL)};
+/* prénom pour saluer : le champ Prénom ; sinon, dans l'ancien champ « nom complet », le premier mot qui n'est pas le nom de famille
+   (le nom de famille est le champ Nom, ou un mot écrit en MAJUSCULES comme « MANI Elyes ») */
+function firstName(a){if(!a)return'';const p=String(a.prenom||'').trim(),nm=String(a.nom||'').trim().toLowerCase();
+  if(p&&p.toLowerCase()!==nm)return p.split(/\s+/).filter(w=>!(w.length>1&&w===w.toUpperCase()&&/[A-Z]/.test(w))).join(' ')||p;
+  const W=String(a.name||'').trim().split(/\s+/).filter(Boolean).filter(w=>w.toLowerCase()!==nm);const low=W.find(w=>!(w.length>1&&w===w.toUpperCase()&&/[A-Z]/.test(w)));return low||W[0]||''}
 const fullName=a=>a.prenom!=null?(a.prenom+' '+(a.nom||'')).trim():(a.name||'');
 function normPhone(s){let d=String(s||'').replace(/[^0-9]/g,'');if(d.startsWith('00216'))d=d.slice(5);else if(d.startsWith('216')&&d.length===11)d=d.slice(3);return d}
 const fmtPhone=d=>d&&d.length===8?`+216 ${d.slice(0,2)} ${d.slice(2,5)} ${d.slice(5)}`:(d||'–');
@@ -1085,7 +1090,7 @@ function pageAccueil(){
   const sur=market().filter(x=>x.rsi!=null&&x.rsi<=30),surA=market().filter(x=>x.rsi!=null&&x.rsi>=70);
   const mini=(arr)=>arr.map(x=>`<tr class="click" data-go="${esc(x.name)}"><td>${esc(x.name)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td></tr>`).join('');
   V().innerHTML=`
-  <h2>Bonjour ${esc(a.prenom||fullName(a).split(' ')[0])}</h2>
+  <h2>Bonjour ${esc(firstName(a))}</h2>
   <div class="sub">Séance du ${dlong(D[LAST])} · cours de clôture</div>
   ${isAdmin()?`<a href="#admin" class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;text-decoration:none;color:var(--ink);border-color:var(--accent)"><div><b>Espace administrateur</b><div class="muted" style="font-size:13px">${clients().length} client(s) inscrit(s) : fiches, connexions et portefeuilles</div></div><span class="btn primary small">Voir les utilisateurs →</span></a>`:''}
   <div class="grid g4">
@@ -1774,7 +1779,7 @@ function letterHTML(a){
   return `<div style="max-width:640px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden">
    <div style="background:var(--brand);color:var(--brand-ink);padding:16px 20px"><b style="font-size:20px">EM · Earn Money</b><br><span style="opacity:.85">Lettre de clôture · séance du ${dlong(D[LAST])}</span></div>
    <div style="padding:18px 20px;font-size:15px">
-    <p style="margin-top:0">Bonjour ${esc(a.prenom||fullName(a)||'cher client')},</p>
+    <p style="margin-top:0">Bonjour ${esc(firstName(a)||'cher client')},</p>
     <p>Le <b>TUNINDEX</b> a clôturé à <b>${F2.format(idx.c)}</b> points (<b style="color:${C(idx.day)}">${pct(idx.day)}</b>). ${up} valeurs en hausse, ${dn} en baisse, ${f0(cap)} DT échangés.</p>
     <h3 style="margin:18px 0 6px">Votre portefeuille fictif</h3>
     <p style="margin:0 0 8px">Valeur totale <b style="white-space:nowrap">${dt(t.tot)}</b><br>Titres <span style="white-space:nowrap">${dt(t.inv)}</span> · liquidités <span style="white-space:nowrap">${dt(t.cash)}</span><br>
