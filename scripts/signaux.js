@@ -10,6 +10,15 @@ const ROOT = path.resolve(__dirname, '..');
   await p.route(/jsdelivr|google|supabase/, r => r.abort());
   await p.goto('file://' + path.join(ROOT, 'index.html'));
   await p.waitForFunction(() => typeof readingAt === 'function' && typeof DATA !== 'undefined', null, { timeout: 30000 });
+  // réglage du score choisi par l'administrateur (table settings), pour que la lettre utilise le même score que l'application
+  try {
+    const { url, key } = await p.evaluate(() => ({ url: SB_URL, key: SB_KEY }));
+    const r = await fetch(url + '/rest/v1/settings?key=eq.score&select=value', { headers: { apikey: key, Authorization: 'Bearer ' + key } });
+    const rows = r.ok ? await r.json() : [];
+    const cfg = rows && rows[0] ? rows[0].value : null;
+    await p.evaluate(c => applyScoreCfg(c), cfg);
+    console.log('Réglage du score :', cfg ? (cfg.nom + ' · achat ≥ ' + cfg.achat + ' · filtre ' + (cfg.filtre !== false ? 'oui' : 'non')) : 'par défaut');
+  } catch (e) { console.log('Réglage du score non lu (par défaut) :', e.message); }
   const out = await p.evaluate(() => {
     const R = {}, txt = s => String(s || '').replace(/<[^>]*>/g, '');
     for (const n of TRADABLE) {
