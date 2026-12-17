@@ -298,6 +298,7 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 @keyframes nbRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes nbBlink{50%{opacity:.25}}
 body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 @media(prefers-reduced-motion:reduce){#newsBar .nbT{animation-duration:400s}}
+#proBadge{margin-left:6px;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55);vertical-align:2px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -350,7 +351,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 <!-- ===== Application ===== -->
 <div id="app">
   <header class="top"><div class="top-in">
-    <div class="logo"><div class="logo-mark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h4v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="line-height:1.05"><b style="letter-spacing:.06em">EM</b><div class="logo-sub">Earn Money</div></div></div>
+    <div class="logo"><div class="logo-mark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h4v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="line-height:1.05"><b style="letter-spacing:.06em">EM</b><span id="proBadge" style="display:none">PRO</span><div class="logo-sub">Earn Money</div></div></div>
     <nav class="tabs">
       <a href="#accueil" data-p="accueil">Accueil</a>
       <a href="#marche" data-p="marche">Marché</a>
@@ -2192,7 +2193,7 @@ function pageApprendre(id){
    ========================================================= */
 /* fil d'actualité (abonnés Pro) : bandeau défilant en bas de toutes les pages */
 let nbTimer=null;
-function newsBar(){const on=ME&&isPro()&&$('app');let b=$('newsBar');
+function newsBar(){const on=ME&&isPro()&&$('app');{const pb=$('proBadge');if(pb)pb.style.display=on?'inline-block':'none'}let b=$('newsBar');
   if(!on){if(b)b.remove();document.body.classList.remove('hasNews');clearInterval(nbTimer);nbTimer=null;return}
   if(b)return;b=document.createElement('div');b.id='newsBar';b.innerHTML='<div class="nbL"><i></i>Actualités</div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des dernières actualités de la Bourse de Tunis…</span></div></div>';
   $('app').appendChild(b);document.body.classList.add('hasNews');b.addEventListener('touchstart',()=>b.classList.toggle('pause'),{passive:true});
