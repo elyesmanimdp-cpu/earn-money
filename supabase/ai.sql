@@ -87,3 +87,25 @@ create policy settings_admin_write on public.settings for all to authenticated u
 grant select on public.settings to anon, authenticated;
 grant insert, update, delete on public.settings to authenticated;
 notify pgrst, 'reload schema';
+
+-- L'administrateur modifie la fiche d'un client par clés ciblées (accès, abonnement, panier, capital, liquidités),
+-- sans réécrire tout le compte : un ordre passé par le client au même moment n'est plus écrasé.
+create or replace function public.admin_patch(p_email text, p_set jsonb, p_drop text[] default '{}', p_cash_delta numeric default 0)
+returns jsonb language plpgsql security definer set search_path = public as $function$
+declare r jsonb;
+begin
+  if not public.is_admin() then
+    raise exception 'réservé à l''administrateur';
+  end if;
+  update public.accounts
+     set data = (coalesce(data, '{}'::jsonb) - coalesce(p_drop, '{}'::text[])) || coalesce(p_set, '{}'::jsonb)
+       || case when coalesce(p_cash_delta, 0) <> 0
+               then jsonb_build_object('cash', round(coalesce((data->>'cash')::numeric, 0) + p_cash_delta, 3))
+               else '{}'::jsonb end
+   where lower(email) = lower(p_email)
+  returning data into r;
+  return r;
+end $function$;
+revoke all on function public.admin_patch(text, jsonb, text[], numeric) from public, anon;
+grant execute on function public.admin_patch(text, jsonb, text[], numeric) to authenticated;
+notify pgrst, 'reload schema';

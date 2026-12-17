@@ -745,10 +745,14 @@ async function pushAccounts(){if(!sb||!ME||!memUsers)return;const adm=isAdmin(),
     if(em===me){const m=await mergeMine(a);if(!m)continue;mu[em]=m}
     else if(adm){ // l'admin ne modifie que la période d'accès et le statut ; le reste vient de la version du client
       const{data:f,error:e1}=await sb.from('accounts').select('data').eq('email',em).single();if(e1){console.warn(e1);continue}
-      const d=f.data||{};d.expires=a.expires;d.plan=a.plan||'standard';if(a.blocked)d.blocked=true;else delete d.blocked;if(a.panier)d.panier=true;else delete d.panier;if(a.fixCash){d.cash=expectedCash(d);delete a.fixCash}
-      if(a.capital!=null&&a.capital!==(d.capital||CAPITAL_INITIAL)){const diff=a.capital-(d.capital||CAPITAL_INITIAL);d.capital=a.capital;d.cash=+((+d.cash||0)+diff).toFixed(3);d.capHist=a.capHist||d.capHist}
-      const{error}=await sb.from('accounts').update({data:d}).eq('email',em);if(error){console.warn(error);continue}
-      mu[em]={...d};}
+      /* modification ciblée côté serveur (fonction admin_patch) : seules ces clés changent, les opérations et les liquidités
+         enregistrées entre-temps par le client ne sont jamais écrasées */
+      const d=f.data||{},set={expires:a.expires,plan:a.plan||'standard'},drop=[];let delta=0;
+      if(a.blocked)set.blocked=true;else drop.push('blocked');if(a.panier)set.panier=true;else drop.push('panier');
+      if(a.capital!=null&&a.capital!==(d.capital||CAPITAL_INITIAL)){delta=a.capital-(d.capital||CAPITAL_INITIAL);set.capital=a.capital;if(a.capHist)set.capHist=a.capHist}
+      if(a.fixCash){set.cash=+(expectedCash(d)+delta).toFixed(3);delta=0}
+      const{data:nd,error}=await sb.rpc('admin_patch',{p_email:em,p_set:set,p_drop:drop,p_cash_delta:delta});
+      if(error){console.warn(error);continue}delete a.fixCash;mu[em]={...(nd||d)};}
     else continue;
     synced[em]=JSON.stringify(cleanAcc(mu[em]))}}
 /* Plusieurs appareils connectés au même compte : avant d'enregistrer, on relit la version du serveur et on fusionne
@@ -1700,7 +1704,8 @@ function pagePortefeuille(){
   $('pfDate').onchange=e=>{const v=e.target.value;if(!v)return;let i=LAST;while(i>0&&D[i]>v)i--;pfIdx=i;pagePortefeuille()};if($('pfNow'))$('pfNow').onclick=()=>{pfIdx=LAST;pagePortefeuille()};
   $('fSave').onclick=()=>{const r=+$('fRate').value,s=+$('fStamp').value,v=+$('fVat').value;if(!(r>=0&&r<=5)||!(s>=0)||!(v>=0&&v<=30)){toast('Valeurs invalides : commission entre 0 et 5 %, TVA entre 0 et 30 %, timbre positif.');return}const x=acct();x.feeRate=r;x.stamp=s;x.vat=v;x.stampDay=1;const d=refees(x);saveAcct(x);
     toast(`Frais enregistrés (commission ${F2.format(r)} % HT + TVA ${F0.format(v)} % + timbre ${F3.format(s)} DT par jour d'opérations) et appliqués aux ${x.tx.length} opérations. ${x.pfImported?`Liquidités actuelles conservées, capital de départ recalculé : ${dt(x.capital)}.`:`Effet sur les liquidités : ${d>=0?'−':'+'}${F3.format(Math.abs(d))} DT.`}`);pagePortefeuille()};
-  $('reset').onclick=()=>{if(confirmReset()){const x=acct();x.cash=CAPITAL_INITIAL;x.tx=[];delete x.capital;saveAcct(x);toast('Portefeuille remis à 40 000 DT.');route()}};
+  $('reset').onclick=()=>{if(confirmReset()){const x=acct(),K=+(x.capital||CAPITAL_INITIAL);/* retour au jour zéro : capital de départ en liquidités, aucune opération, aucun dividende */
+    x.cash=K;x.tx=[];x.divs=[];x.divPaid=[];x.alertSeen=[];x.resetAt=Date.now();saveAcct(x);flushSync();toast(`Portefeuille remis à zéro : ${dt(K)} de liquidités, aucune position.`);route()}};
 }
 let resetArmed=0;function confirmReset(){const b=$('reset');if(Date.now()-resetArmed<4000)return true;resetArmed=Date.now();b.textContent='Clique encore pour confirmer';b.classList.add('sell');setTimeout(()=>{if(b.isConnected){b.textContent='Réinitialiser mon portefeuille';b.classList.remove('sell')}},4000);return false}
 
