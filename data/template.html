@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Earn Money (EM)</title>
+<script>/* mode sombre par défaut ; le choix clair ou sombre est gardé sur l’appareil */try{if(localStorage.getItem('em_theme')!=='light')document.documentElement.classList.add('dark')}catch(e){document.documentElement.classList.add('dark')}</script>
 <style>
 :root{
   --bg:#f4f5f2; --panel:#ffffff; --ink:#1b1f1c; --muted:#68706a; --line:#e2e5df;
@@ -12,14 +13,12 @@
   --c1:#0f5b4a; --c2:#c8962e; --c3:#5b6fd6; --band:rgba(15,91,74,.08);
   --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.04);
 }
-@media (prefers-color-scheme: dark){
-  :root{
+html.dark{
     --bg:#121614; --panel:#1a201d; --ink:#e7ebe8; --muted:#97a19a; --line:#2a322e;
     --brand:#3fae8f; --brand-ink:#08140f; --accent:#e0b456;
     --up:#46c486; --down:#ef6a5a; --soft:#222a26;
     --c1:#3fae8f; --c2:#e0b456; --c3:#8b9cf0; --band:rgba(63,174,143,.10);
-    --shadow:none;
-  }
+    --shadow:none;color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -220,7 +219,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* champs de date lisibles en mode sombre ; résultats de Mon labo en fiches sur téléphone */
 :root{color-scheme:light}
-@media (prefers-color-scheme: dark){:root{color-scheme:dark}}
+#themeBtn .ts{display:none}html.dark #themeBtn .ts{display:inline}html.dark #themeBtn .tm{display:none}
 input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 @media (max-width:700px){
   .lbres thead{display:none}
@@ -372,7 +371,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <a href="#compte" data-p="compte">Mon compte</a>
       <a href="#admin" data-p="admin" id="navAdmin" style="display:none">Admin</a>
     </nav>
-    <div class="user"><button class="btn small" id="alertBtn" title="Alertes : opportunités d’achat et ventes conseillées" style="position:relative;padding:6px 9px"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="alertNb" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--down);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center"></span></button><span id="uDays" class="pill" style="display:none"></span><span id="uName"></span><button class="btn small" id="logout" title="Déconnexion"><svg class="lgi" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lgt">Déconnexion</span></button></div>
+    <div class="user"><button class="btn small" id="alertBtn" title="Alertes : opportunités d’achat et ventes conseillées" style="position:relative;padding:6px 9px"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="alertNb" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--down);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center"></span></button><span id="uDays" class="pill" style="display:none"></span><span id="uName"></span><button class="btn small" id="themeBtn" title="Mode clair ou sombre" aria-label="Mode clair ou sombre" style="padding:6px 9px"><svg class="tm" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><svg class="ts" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button class="btn small" id="logout" title="Déconnexion"><svg class="lgi" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lgt">Déconnexion</span></button></div>
   </div></header>
   <main id="view"></main>
 </div>
@@ -915,6 +914,7 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
     store.set('sb_last',em);enter()}
   catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
   finally{btn.disabled=false}}
+$('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('em_theme',d?'dark':'light')}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#121614':'#0f5b4a';try{route()}catch(e){}};
 $('logout').onclick=()=>{touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 
 function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.innerHTML=PLANS[planOf(a)].nom+' · '+(d>0?`${d}<span class="dl"> jour${d>1?'s':''} restant${d>1?'s':''}</span><span class="ds"> j</span>`:'expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
