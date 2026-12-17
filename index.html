@@ -731,7 +731,7 @@ async function pushAccounts(){if(!sb||!ME||!memUsers)return;const adm=isAdmin(),
     if(em===me){const m=await mergeMine(a);if(!m)continue;mu[em]=m}
     else if(adm){ // l'admin ne modifie que la période d'accès et le statut ; le reste vient de la version du client
       const{data:f,error:e1}=await sb.from('accounts').select('data').eq('email',em).single();if(e1){console.warn(e1);continue}
-      const d=f.data||{};d.expires=a.expires;d.plan=a.plan||'standard';if(a.blocked)d.blocked=true;else delete d.blocked;
+      const d=f.data||{};d.expires=a.expires;d.plan=a.plan||'standard';if(a.blocked)d.blocked=true;else delete d.blocked;if(a.panier)d.panier=true;else delete d.panier;
       if(a.capital!=null&&a.capital!==(d.capital||CAPITAL_INITIAL)){const diff=a.capital-(d.capital||CAPITAL_INITIAL);d.capital=a.capital;d.cash=+((+d.cash||0)+diff).toFixed(3);d.capHist=a.capHist||d.capHist}
       const{error}=await sb.from('accounts').update({data:d}).eq('email',em);if(error){console.warn(error);continue}
       mu[em]={...d};}
