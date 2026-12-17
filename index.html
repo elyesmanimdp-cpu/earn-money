@@ -1342,14 +1342,15 @@ function auInit(){if(AU)return;try{const C=new(window.AudioContext||window.webki
 function auRoll(speed){if(!AU)return;const t=AU.C.currentTime,v=document.hidden?0:Math.min(.03,Math.max(0,speed-25)/1600*.03);AU.g.gain.setTargetAtTime(v,t,.06);AU.f.frequency.setTargetAtTime(180+Math.min(500,speed*.35),t,.08)}
 function auBump(v){if(!AU||document.hidden)return;const vol=Math.min(.07,Math.abs(v)/14000);if(vol<.008)return;const C=AU.C,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.12);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(C.destination);o.start(t);o.stop(t+.18)}
-const BALL={x:null,y:null,vx:0,vy:0,rot:0,gx:0,gy:0,b0:null,ok:false,run:false,drag:false,asked:false,last:0,R:31};
+const BALL={x:null,y:null,vx:0,vy:0,rot:0,gx:0,gy:1800,b0:null,ok:false,run:false,drag:false,asked:false,last:0,R:31};
 function ballBounds(){const R=BALL.R,nb=$('newsBar'),floor=(nb&&nb.isConnected&&getComputedStyle(nb).display!=='none'?nb.getBoundingClientRect().top:innerHeight)-4;return{minX:4,maxX:innerWidth-2*R-4,minY:4,maxY:floor-2*R}}
 function ballInit(b){if(BALL.run)return;BALL.run=true;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  addEventListener('deviceorientation',e=>{if(e.gamma==null||e.beta==null)return;BALL.ok=true;if(BALL.b0==null)BALL.b0=e.beta;
-    const dz=v=>Math.abs(v)<3?0:v;const g=dz(Math.max(-60,Math.min(60,e.gamma))),bt=dz(Math.max(-60,Math.min(60,e.beta-BALL.b0)));
-    BALL.gx=Math.sin(g*Math.PI/180)*2200;BALL.gy=Math.sin(bt*Math.PI/180)*2200});
-  let lastShake=0;addEventListener('devicemotion',e=>{const a=e.acceleration;if(!a||a.x==null)return;const m=Math.hypot(a.x,a.y||0,a.z||0),t=performance.now();
-    if(m>14&&t-lastShake>350){lastShake=t;ballDribble(m)}});
+  /* vraie pesanteur : la gravité mesurée par le téléphone, projetée sur l'écran (téléphone debout → le ballon tombe sur le bandeau ; posé à plat → il reste immobile) */
+  const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let lastShake=0;addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(g&&g.x!=null&&g.y!=null){BALL.ok=true;
+      let x=iOS?g.x:-g.x,y=iOS?-g.y:g.y;const ang=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
+      const sx=x*Math.cos(ang)+y*Math.sin(ang),sy=-x*Math.sin(ang)+y*Math.cos(ang);BALL.gx=sx/9.81*2000;BALL.gy=sy/9.81*2000}
+    const a=e.acceleration;if(a&&a.x!=null){const m=Math.hypot(a.x,a.y||0,a.z||0),t=performance.now();if(m>14&&t-lastShake>350){lastShake=t;ballDribble(m)}}});
   addEventListener('resize',()=>{const B=ballBounds();if(BALL.x!=null){BALL.x=Math.min(Math.max(BALL.x,B.minX),B.maxX);BALL.y=Math.min(Math.max(BALL.y,B.minY),B.maxY)}});
   const step=t=>{const f=$('aiFab');if(!f){BALL.run=false;return}const dt=Math.min(.033,(t-(BALL.last||t))/1000);BALL.last=t;
     if(BALL.x==null){const r=f.getBoundingClientRect();BALL.x=r.left;BALL.y=r.top}
