@@ -1776,6 +1776,51 @@ function letterHTML(a){
 }
 function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><div class="sub">Aperçu de la lettre envoyée par e-mail à ${esc(ME)} chaque jour de bourse vers 16 h, après la mise à jour des cours ${a.newsletter?'':'(tu n’es pas abonné : coche la case dans Mon compte)'}.</div>${letterHTML(a)}`}
 
+/* ---------- Admin : comparer les scénarios de pondération (alertes et backtest) ---------- */
+const SCENARIOS=[
+ ['actuelle','Actuelle (fond 2 · moyen 1 · nerveux 0,5)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},4],
+ ['ancienne','Ancienne (tout à 1)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:1,stoch:1,vol:1,alerte:1,cycle:1},3],
+ ['tendance','Tendance forte (fond 3)',{mm200:3,x50200:3,adx:3,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},5],
+ ['retournement','Retournement (RSI, stochastique, divergence, cycles à 2)',{mm200:.5,x50200:.5,adx:.5,mm50:.5,x2050:.5,macd:1,obv:1,div:2,per:1,rdt:1,rr:1,rsi:2,stoch:2,vol:.5,alerte:1,cycle:2},3],
+ ['volumes','Volumes (OBV, volume du jour, alertes à 2)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:2,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:2,alerte:2,cycle:.5},4],
+ ['valeur','Valeur (PER, rendement, gain/risque à 2)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:1,div:1,per:2,rdt:2,rr:2,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},4],
+ ['court','Court terme (MM 50, croisement 20/50, MACD à 2)',{mm200:1,x50200:1,adx:1,mm50:2,x2050:2,macd:2,obv:1,div:1,per:.5,rdt:.5,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},4],
+ ['calme','Sans signaux nerveux (RSI, stochastique, volume, alertes, cycles à 0)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:0,stoch:0,vol:0,alerte:0,cycle:0},4]];
+const SC_LAB={mm200:'MM 200',x50200:'Croisement MM 50 / MM 200',adx:'ADX',mm50:'MM 50',x2050:'Croisement MM 20 / MM 50',macd:'MACD',obv:'OBV',div:'Divergence RSI',per:'PER',rdt:'Rendement',rr:'Ratio gain / risque',rsi:'RSI',stoch:'Stochastique',vol:'Volume du jour',alerte:'Alertes de séance',cycle:'Cycles'};
+let SCN={id:'actuelle',filtre:true,achat:4,vente:-4,idx:null};
+function withW(W,f){const keep={...W_SC};Object.assign(W_SC,W);try{return f()}finally{Object.assign(W_SC,keep)}}
+function scenAlerts(sc,o,i){return withW(sc[2],()=>{const buy=[],sell=[],mk=mktOk(i);
+  TRADABLE.forEach(n=>{const x=snap(n,i);if(!x||x.tresIlliquide||x.c==null)return;let r;try{r=reading(x)}catch(e){return}
+    if(r.score>=o.achat){if(!o.filtre||mk)buy.push({n,c:x.c,sc:r.score,pr:x.illiquid,r})}else if(r.score<=o.vente)sell.push({n,c:x.c,sc:r.score,r})});
+  buy.sort((a,b)=>b.sc-a.sc);sell.sort((a,b)=>a.sc-b.sc);return{buy,sell,mk}})}
+function scenBT(sc,o,from){return withW(sc[2],()=>{let n=0,w=0,sr=0,ns=0,ws=0;TRADABLE.forEach(nm=>{const s=S(nm);let pb=false,ps=false;
+  for(let i=Math.max(210,from);i+H_BT<=LAST;i++){const a=scoreAt(s,i);const j=lastIdx(s.c,i+H_BT);if(!a||s.c[j]==null||s.c[i]==null){pb=ps=false;continue}const r=s.c[j]/s.c[i]-1;
+    const b=a.ok&&a.sc>=o.achat&&(!o.filtre||mktOk(i)),v=a.ok&&a.sc<=o.vente;if(b&&!pb){n++;sr+=r;if(r>0)w++}if(v&&!ps){ns++;if(r<0)ws++}pb=b;ps=v}});
+  return{n,win:n?w/n:null,avg:n?sr/n:null,ns,wins:ns?ws/ns:null}})}
+function pageScenarios(){if(!isAdmin()){location.hash='#accueil';return}
+  const sc=SCENARIOS.find(x=>x[0]===SCN.id)||SCENARIOS[0],i=SCN.idx==null?LAST:SCN.idx,A=scenAlerts(sc,SCN,i);
+  const row=(x,up)=>`<tr data-go="${esc(x.n)}" style="cursor:pointer"><td style="text-align:left"><b>${esc(x.n)}</b>${x.pr?' <span class="muted" style="font-size:11px">peu liquide</span>':''}<div class="muted" style="font-size:11px;white-space:normal">${esc(((x.r.pts.find(q=>q[0]===(up?'up':'down'))||['',''])[1]))}</div></td><td class="num">${px(x.c)}</td><td class="num"><b class="${up?'up':'down'}">${scF(x.sc)}</b></td></tr>`;
+  const tab=(L,up)=>L.length?`<div class="tw"><table><thead><tr><th style="text-align:left">Valeur</th><th>Cours</th><th>Score</th></tr></thead><tbody>${L.map(x=>row(x,up)).join('')}</tbody></table></div>`:`<div class="empty">Aucune valeur.</div>`;
+  V().innerHTML=`<div class="toolbar"><a href="#admin" class="btn small" style="text-decoration:none">← Espace administrateur</a></div>
+  <h2>Scénarios de score</h2><div class="sub">Choisis une pondération et un filtre : les alertes d’achat et de vente sont recalculées aussitôt. Cette page ne change rien pour les clients : l’application garde la pondération actuelle avec le filtre de marché.</div>
+  <div class="card" style="margin-bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
+    <label style="margin:0;flex:1 1 260px">Scénario<select id="scSel">${SCENARIOS.map(x=>`<option value="${x[0]}"${x[0]===sc[0]?' selected':''}>${esc(x[1])}${x[0]==='actuelle'?' · en service':''}</option>`).join('')}</select></label>
+    <label style="margin:0;width:110px">Seuil d’achat<input type="number" id="scA" step="0.5" value="${SCN.achat}"></label>
+    <label style="margin:0;width:110px">Seuil de vente<input type="number" id="scV" step="0.5" value="${SCN.vente}"></label>
+    <label style="margin:0;width:170px">Séance<input type="date" id="scD" value="${D[i]}" min="${D[260]}" max="${D[LAST]}"></label>
+    <label style="margin:0 0 8px;display:flex;gap:8px;align-items:center;color:var(--ink);flex-basis:100%"><input type="checkbox" id="scF"${SCN.filtre?' checked':''}> Filtre de marché : pas d’achat quand le TUNINDEX est sous sa MM 50 <span class="muted">(le ${dfr(D[i])}, le TUNINDEX est ${A.mk?'<b class="up">au-dessus</b>':'<b class="down">en dessous</b>'} de sa MM 50)</span></label></div>
+  <div class="grid g2">
+    <div class="card"><h3 style="margin-top:0">Alertes d’achat <span class="pill up">${A.buy.length}</span></h3>${SCN.filtre&&!A.mk?'<div class="muted" style="margin-bottom:8px">Le filtre de marché bloque tous les achats ce jour-là.</div>':''}${tab(A.buy,true)}</div>
+    <div class="card"><h3 style="margin-top:0">Alertes de vente <span class="pill down">${A.sell.length}</span></h3>${tab(A.sell,false)}</div></div>
+  <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Backtest de ce réglage</h3><button class="btn small" id="scBt">Calculer sur 2 ans</button></div>
+    <div id="scBtR" class="muted" style="margin-top:8px;font-size:14px">Signaux comptés le jour où ils apparaissent, action gardée ${H_BT} séances. Le calcul prend quelques secondes.</div></div>
+  <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Pondérations de ce scénario</summary><div class="tw" style="margin-top:8px"><table><tbody>${Object.keys(SC_LAB).map(k=>`<tr><td style="text-align:left">${SC_LAB[k]}</td><td class="num">${String(sc[2][k]).replace('.',',')}</td></tr>`).join('')}</tbody></table></div></details>`;
+  $('scSel').onchange=()=>{const x=SCENARIOS.find(y=>y[0]===$('scSel').value);SCN.id=x[0];SCN.achat=x[3];pageScenarios()};
+  $('scA').onchange=()=>{const v=+$('scA').value;if(isFinite(v))SCN.achat=v;pageScenarios()};$('scV').onchange=()=>{const v=+$('scV').value;if(isFinite(v))SCN.vente=v;pageScenarios()};
+  $('scF').onchange=()=>{SCN.filtre=$('scF').checked;pageScenarios()};
+  $('scD').onchange=()=>{const k=dIdx($('scD').value);SCN.idx=k>=LAST?null:k;pageScenarios()};
+  $('scBt').onclick=()=>{$('scBtR').textContent='Calcul en cours…';setTimeout(()=>{const B=scenBT(sc,SCN,LAST-500),H=(()=>{let n=0,t=0;TRADABLE.forEach(nm=>{const s=S(nm);for(let i=LAST-500;i+H_BT<=LAST;i++){if(s.c[i]==null)continue;const j=lastIdx(s.c,i+H_BT);if(s.c[j]==null)continue;n++;t+=s.c[j]/s.c[i]-1}});return{avg:n?t/n:0}})();
+    $('scBtR').innerHTML=`<b>Achats :</b> ${F0.format(B.n)} signaux · <b>${B.win==null?'–':pct(B.win,false)}</b> gagnants · <b class="${cls(B.avg||0)}">${B.avg==null?'–':pct(B.avg)}</b> en moyenne à ${H_BT} séances<br><b>Ventes :</b> ${F0.format(B.ns)} signaux · ${B.wins==null?'–':pct(B.wins,false)} suivis d’une baisse<br><span class="muted">Repère : une action prise au hasard fait ${pct(H.avg)} en moyenne à ${H_BT} séances sur la même période.</span>`},30)}}
 /* ---------- Espace administrateur ---------- */
 function clients(){migrateExpiry();const u=users();return Object.entries(u).filter(([e,a])=>a.role!=='admin').map(([e,a])=>{const t=totals(a),us=usage(a);return{e,a,t,us}})}
 let aSort={k:'created',d:-1};
@@ -1796,7 +1841,7 @@ function pageAdmin(){
   const bars=days.map(d=>{const i=ins[key(d)]||0,c=con[key(d)]||0;return`<div title="${d.toLocaleDateString('fr-FR')} : ${i} inscription(s), ${c} connexion(s)" style="flex:1;display:flex;gap:1px;align-items:flex-end;height:100%"><div style="flex:1;background:var(--c2);height:${i/mx*100}%;min-height:${i?2:0}px;border-radius:2px 2px 0 0"></div><div style="flex:1;background:var(--c1);height:${c/mx*100}%;min-height:${c?2:0}px;border-radius:2px 2px 0 0"></div></div>`}).join('');
   const rows=[...cs].sort((x,y)=>{const v=c=>({name:fullName(c.a).toLowerCase(),created:c.a.createdAt||'',acc:c.a.blocked?-1e6:daysLeft(c.a),n:c.us.n,tot:c.us.tot,last:c.us.last||'',val:c.t.tot,perf:c.t.perf}[aSort.k]);const A=v(x),B=v(y);return(A<B?-1:A>B?1:0)*aSort.d});
   const th=(k,l)=>`<th class="sort" data-k="${k}">${l}${aSort.k===k?(aSort.d>0?' ▲':' ▼'):''}</th>`;
-  V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div>
+  V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div><div class="toolbar" style="margin:-4px 0 12px"><a href="#scenarios" class="btn small primary" style="text-decoration:none">Scénarios de score : alertes d’achat et de vente →</a></div>
   ${(()=>{const rq=cs.filter(c=>c.a.resetReq);return rq.length?`<div class="card" style="margin-bottom:14px;border-color:var(--accent)"><h3>Demandes de mot de passe oublié (${rq.length})</h3><table><tbody>${rq.map(c=>`<tr><td>${esc(fullName(c.a))}<br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td>${fmtPhone(c.a.phone)}</td><td>demandé le ${fdt(c.a.resetReq)}</td><td style="text-align:right"><button class="btn small primary" data-acc="pw" data-em="${esc(c.e)}">Créer un mot de passe provisoire</button></td></tr>`).join('')}</tbody></table><div class="muted" style="font-size:12px;margin-top:6px">Vérifie l'identité du client, par exemple en l'appelant à son numéro, avant de lui communiquer le mot de passe provisoire.</div></div>`:''})()}
   <div class="card" id="adminNote" style="margin-bottom:14px;font-size:13px;${ONLINE?'display:none':''}" class="muted">Version d'essai : seuls les comptes créés dans ce navigateur apparaissent ici. Une fois l'application en ligne, cet espace affichera tous les clients inscrits.</div>
   <div class="grid g4">
@@ -2336,10 +2381,10 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
 function route(){if(!ME)return;migrateStamp();migrateFee();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
-  if((page==='admin'||page==='client')&&!isAdmin())page='accueil';
+  if((page==='admin'||page==='client'||page==='scenarios')&&!isAdmin())page='accueil';
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));{const on=document.querySelector('nav.tabs a.on'),nv=on&&on.parentNode;if(on&&nv.scrollWidth>nv.clientWidth){const l=on.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=l-12}}
-  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
-  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'?'admin':page)));
+  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'||page==='scenarios'?'admin':page)));
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{closeAlerts();route()});
 // un clic sur l'onglet déjà ouvert actualise la page (ex. Admin après une nouvelle inscription)
