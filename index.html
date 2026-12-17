@@ -300,8 +300,9 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 @media(prefers-reduced-motion:reduce){#newsBar .nbT{animation-duration:400s}}
 #proBadge{margin-left:6px;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55);vertical-align:2px}
 .planPts details{border-bottom:1px solid var(--line);padding:7px 0}.planPts summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}.planPts summary::-webkit-details-marker{display:none}.planPts summary::before{content:'✓';color:var(--brand);margin-right:8px}.planPts summary::after{content:'+';color:var(--muted,#888);font-weight:700;margin-left:auto}.planPts details[open] summary::after{content:'−'}.planPts details>div{font-size:13.5px;line-height:1.55;color:var(--muted,#666);padding:6px 0 2px 22px}
-.aiSway{display:grid;place-items:center;width:100%;height:100%;position:relative}
-#aiFab{transform-origin:50% 150%;will-change:transform;transition:none!important}#aiFab::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:26px;margin-left:-1px;background:linear-gradient(rgba(140,150,145,.9),rgba(140,150,145,0));border-radius:1px;pointer-events:none}#aiFab::before{content:'';position:absolute;left:50%;top:calc(100% - 3px);width:9px;height:6px;margin-left:-4.5px;background:#e9f4ef;border-radius:0 0 50% 50%;box-shadow:0 1px 1px rgba(0,0,0,.12);pointer-events:none}
+.aiSway{display:grid;place-items:center;width:100%;height:100%;position:relative;will-change:transform}
+#aiFab{transition:none!important}
+.proGold{display:inline-block;padding:1px 10px;border-radius:7px;font-weight:800;letter-spacing:.06em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -853,7 +854,7 @@ function planPill(a){const p=planOf(a);return`<span class="pill${p==='pro'?' up'
 function pageAbonnements(focus){const cur=planOf(acct()),adm=isAdmin();
   V().innerHTML=`<h2>Abonnements</h2><p class="muted" style="margin-top:-6px">Deux formules pour s'entraîner à investir à la Bourse de Tunis avec un portefeuille fictif.</p>
   <div class="grid2">${Object.entries(PLANS).map(([k,p])=>`<div class="card" id="plan-${k}" style="${!adm&&k===cur||focus===k?'border-color:var(--brand);border-width:2px':''}">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Abonnement ${p.nom}</h3>${!adm&&k===cur?'<span class="pill up">Votre abonnement</span>':''}</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Abonnement ${k==='pro'?'<span class="proGold">Pro</span>':p.nom}</h3>${!adm&&k===cur?'<span class="pill up">Votre abonnement</span>':''}</div>
     <div style="font-size:30px;font-weight:700;margin:10px 0 2px">${p.prix} DT <span class="muted" style="font-size:15px;font-weight:400">par mois</span></div>
     <p>${p.texte}</p><div class="planPts">${p.points.map(([t,d])=>`<details><summary>${t}</summary><div>${d}</div></details>`).join('')}</div><div class="muted" style="font-size:12px;margin-top:4px">Touchez une ligne pour plus de détails.</div>
     <table style="margin-top:12px"><thead><tr><th>Durée</th><th class="num">Prix</th></tr></thead><tbody>${DUREES.map(d=>`<tr><td>${d.nom}${d.remise?` <span class="pill up">remise de ${d.remise} %</span>`:''}</td><td class="num"><b>${fmtDT(prixDuree(p.prix,d))}</b>${d.remise?`<br><span class="muted" style="font-size:12px;text-decoration:line-through">${fmtDT(p.prix*d.m)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>
@@ -1331,26 +1332,56 @@ async function aiPull(){if(!sb||aiPulled)return false;const id=await aiUid();if(
     const R=(data&&Array.isArray(data.convs))?data.convs:[],M=new Map();[...aiLoad(),...R].forEach(c=>{if(!c||!c.id||!Array.isArray(c.m))return;const o=M.get(c.id);if(!o||(c.t||0)>(o.t||0)||c.m.length>o.m.length)M.set(c.id,c)});
     const L=[...M.values()].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,30);localStorage.setItem(aiKey(),JSON.stringify(L));return true}catch(e){return false}}
 function aiNew(){aiConv={id:Date.now(),t:Date.now(),m:[]};aiHist=aiConv.m}
-/* bulle de l'assistant : balancement comme un ballon quand on incline le téléphone */
-let SW={a:0,v:0,tilt:0,kick:0,run:false,ok:false,asked:false};
-function aiSway(b){if(SW.run||matchMedia('(prefers-reduced-motion: reduce)').matches)return;SW.run=true;
-  const onOri=e=>{if(e.gamma==null)return;SW.ok=true;const g=Math.max(-45,Math.min(45,e.gamma));SW.tilt=-g*0.6};
-  addEventListener('deviceorientation',onOri);
-  SW.onOri=onOri;let last=performance.now();
-  const step=t=>{const f=$('aiFab');if(!f){SW.run=false;return}const dt=Math.min(.05,(t-last)/1000);last=t;
-    const idle=SW.ok?0:4*Math.sin(t/900);const target=Math.max(-28,Math.min(28,SW.tilt+idle+SW.kick));SW.kick*=.9;
-    SW.v+=((target-SW.a)*38-SW.v*4.2)*dt;SW.a+=SW.v*dt;if(!document.hidden){const bob=Math.sin(t/650)*2.2;f.style.transform=`translateY(${bob.toFixed(2)}px) rotate(${SW.a.toFixed(2)}deg)`}requestAnimationFrame(step)};
+/* bulle de l'assistant : un ballon de foot. Quand on incline le téléphone, il roule sur l'écran (le bandeau d'actualité sert de sol) ;
+   quand on secoue le téléphone, il rebondit (dribble). Au doigt : on le fait glisser ou on le lance ; un simple toucher ouvre le chat. */
+/* sons du ballon (discrets) : roulement et rebond, synthétisés, sans fichier */
+let AU=null;
+function auInit(){if(AU)return;try{const C=new(window.AudioContext||window.webkitAudioContext)();const n=C.createBuffer(1,C.sampleRate,C.sampleRate),d=n.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}
+  const src=C.createBufferSource();src.buffer=n;src.loop=true;const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=260;const g=C.createGain();g.gain.value=0;src.connect(f);f.connect(g);g.connect(C.destination);src.start();AU={C,g,f}}catch(e){AU=null}}
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{auInit();if(AU&&AU.C.state==='suspended')AU.C.resume()},{passive:true}));
+function auRoll(speed){if(!AU)return;const t=AU.C.currentTime,v=document.hidden?0:Math.min(.03,Math.max(0,speed-25)/1600*.03);AU.g.gain.setTargetAtTime(v,t,.06);AU.f.frequency.setTargetAtTime(180+Math.min(500,speed*.35),t,.08)}
+function auBump(v){if(!AU||document.hidden)return;const vol=Math.min(.07,Math.abs(v)/14000);if(vol<.008)return;const C=AU.C,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.12);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(C.destination);o.start(t);o.stop(t+.18)}
+const BALL={x:null,y:null,vx:0,vy:0,rot:0,gx:0,gy:0,b0:null,ok:false,run:false,drag:false,asked:false,last:0,R:31};
+function ballBounds(){const R=BALL.R,nb=$('newsBar'),floor=(nb&&nb.isConnected&&getComputedStyle(nb).display!=='none'?nb.getBoundingClientRect().top:innerHeight)-4;return{minX:4,maxX:innerWidth-2*R-4,minY:4,maxY:floor-2*R}}
+function ballInit(b){if(BALL.run)return;BALL.run=true;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  addEventListener('deviceorientation',e=>{if(e.gamma==null||e.beta==null)return;BALL.ok=true;if(BALL.b0==null)BALL.b0=e.beta;
+    const dz=v=>Math.abs(v)<3?0:v;const g=dz(Math.max(-60,Math.min(60,e.gamma))),bt=dz(Math.max(-60,Math.min(60,e.beta-BALL.b0)));
+    BALL.gx=Math.sin(g*Math.PI/180)*2200;BALL.gy=Math.sin(bt*Math.PI/180)*2200});
+  let lastShake=0;addEventListener('devicemotion',e=>{const a=e.acceleration;if(!a||a.x==null)return;const m=Math.hypot(a.x,a.y||0,a.z||0),t=performance.now();
+    if(m>14&&t-lastShake>350){lastShake=t;ballDribble(m)}});
+  addEventListener('resize',()=>{const B=ballBounds();if(BALL.x!=null){BALL.x=Math.min(Math.max(BALL.x,B.minX),B.maxX);BALL.y=Math.min(Math.max(BALL.y,B.minY),B.maxY)}});
+  const step=t=>{const f=$('aiFab');if(!f){BALL.run=false;return}const dt=Math.min(.033,(t-(BALL.last||t))/1000);BALL.last=t;
+    if(BALL.x==null){const r=f.getBoundingClientRect();BALL.x=r.left;BALL.y=r.top}
+    const B=ballBounds();
+    if(!BALL.drag&&!reduce&&!document.hidden&&f.style.display!=='none'){
+      BALL.vx+=BALL.gx*dt;BALL.vy+=BALL.gy*dt;
+      const onFloor=BALL.y>=B.maxY-0.5;BALL.vx*=Math.pow(onFloor?0.35:0.75,dt);BALL.vy*=Math.pow(0.75,dt);
+      BALL.x+=BALL.vx*dt;BALL.y+=BALL.vy*dt;
+      if(BALL.x<B.minX){BALL.x=B.minX;auBump(BALL.vx);BALL.vx=-BALL.vx*.55}if(BALL.x>B.maxX){BALL.x=B.maxX;auBump(BALL.vx);BALL.vx=-BALL.vx*.55}
+      if(BALL.y<B.minY){BALL.y=B.minY;auBump(BALL.vy);BALL.vy=-BALL.vy*.55}if(BALL.y>B.maxY){BALL.y=B.maxY;auBump(BALL.vy);BALL.vy=Math.abs(BALL.vy)>60?-BALL.vy*.55:0}
+      auRoll(BALL.y>=B.maxY-1?Math.abs(BALL.vx):0);
+      if(Math.abs(BALL.vx)<2&&Math.abs(BALL.gx)<1)BALL.vx=0;
+    }else{auRoll(0);if(BALL.y>B.maxY&&!BALL.drag)BALL.y=B.maxY}
+    BALL.rot+=(BALL.vx*dt)/BALL.R*180/Math.PI;
+    f.style.left=BALL.x.toFixed(1)+'px';f.style.top=BALL.y.toFixed(1)+'px';f.style.right='auto';f.style.bottom='auto';
+    const sp=f.querySelector('.aiSway');if(sp)sp.style.transform=`rotate(${(BALL.rot%360).toFixed(1)}deg)`;
+    requestAnimationFrame(step)};
   requestAnimationFrame(step)}
-function aiSwayKick(dx){SW.kick=Math.max(-25,Math.min(25,SW.kick-dx*1.5))}
-function aiSwayAsk(){if(SW.asked||!window.DeviceOrientationEvent||typeof DeviceOrientationEvent.requestPermission!=='function')return;SW.asked=true;
-  DeviceOrientationEvent.requestPermission().catch(()=>{})}
-function aiFab(){if(!ME||$('aiFab')||!$('app'))return;const b=document.createElement('button');b.id='aiFab';b.title='Assistant IA';b.setAttribute('aria-label','Ouvrir l’assistant IA');b.innerHTML='<span class="aiSway">'+AI_BOT(38)+'<span class="zz">z<sup>z</sup></span></span>';b.className='pulse';aiSway(b);
-  /* la bulle se déplace au doigt (glisser) ; un simple toucher ouvre le chat */
-  let sx,sy,ox,oy,mv=false;b.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;const r=b.getBoundingClientRect();ox=r.left;oy=r.top;mv=false;b.setPointerCapture(e.pointerId)};
-  b.onpointermove=e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!mv&&Math.hypot(dx,dy)<8)return;mv=true;aiSwayKick(e.movementX||0);b.style.left=Math.max(4,Math.min(innerWidth-66,ox+dx))+'px';b.style.top=Math.max(4,Math.min(innerHeight-66,oy+dy))+'px';b.style.right='auto';b.style.bottom='auto'};
-  b.onpointerup=()=>{aiSwayAsk();if(sx==null)return;sx=null;if(mv){const r=b.getBoundingClientRect();b.style.left=(r.left+31<innerWidth/2?10:innerWidth-72)+'px';try{localStorage.setItem('em_ai_pos',JSON.stringify({l:parseFloat(b.style.left)/innerWidth,t:r.top/innerHeight}))}catch(e){}}else openAI()};
-  try{const ps=JSON.parse(localStorage.getItem('em_ai_pos')||'null');if(ps){b.style.left=Math.min(innerWidth-72,ps.l*innerWidth)+'px';b.style.top=Math.min(innerHeight-72,ps.t*innerHeight)+'px';b.style.right='auto';b.style.bottom='auto'}}catch(e){}
-  $('app').appendChild(b)}
+function ballDribble(m){const B=ballBounds();BALL.vy=-Math.min(1400,500+m*40);BALL.vx+=(Math.random()-.5)*500;if(BALL.y>B.maxY-1)BALL.y=B.maxY-1}
+function ballAsk(){if(BALL.asked)return;BALL.asked=true;
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
+  try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
+function aiFab(){if(!ME||$('aiFab')||!$('app'))return;const b=document.createElement('button');b.id='aiFab';b.title='Assistant IA';b.setAttribute('aria-label','Ouvrir l’assistant IA');b.innerHTML='<span class="aiSway">'+AI_BOT(38)+'</span><span class="zz">z<sup>z</sup></span>';b.className='pulse';
+  /* au doigt : glisser ou lancer le ballon ; un simple toucher ouvre le chat */
+  let sx,sy,ox,oy,mv=false,lx,ly,lt;b.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;const r=b.getBoundingClientRect();ox=r.left;oy=r.top;mv=false;lx=sx;ly=sy;lt=performance.now();b.setPointerCapture(e.pointerId)};
+  b.onpointermove=e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!mv&&Math.hypot(dx,dy)<8)return;mv=true;BALL.drag=true;const B=ballBounds();
+    const t=performance.now(),k=Math.max(8,t-lt);BALL.vx=(e.clientX-lx)/k*1000;BALL.vy=(e.clientY-ly)/k*1000;lx=e.clientX;ly=e.clientY;lt=t;
+    BALL.x=Math.max(B.minX,Math.min(B.maxX,ox+dx));BALL.y=Math.max(B.minY,Math.min(B.maxY,oy+dy))};
+  b.onpointerup=()=>{ballAsk();if(sx==null)return;sx=null;BALL.drag=false;if(mv){BALL.vx=Math.max(-1800,Math.min(1800,BALL.vx));BALL.vy=Math.max(-1800,Math.min(1800,BALL.vy))}else{BALL.vx=BALL.vy=0;openAI()}};
+  try{const ps=JSON.parse(localStorage.getItem('em_ai_pos')||'null');if(ps){BALL.x=Math.min(innerWidth-72,ps.l*innerWidth);BALL.y=Math.min(innerHeight-110,ps.t*innerHeight)}}catch(e){}
+  $('app').appendChild(b);ballInit(b)}
+addEventListener('pagehide',()=>{try{if(BALL.x!=null)localStorage.setItem('em_ai_pos',JSON.stringify({l:BALL.x/innerWidth,t:BALL.y/innerHeight}))}catch(e){}});
 function closeAI(){['aiPanel','aiBack','aiClose'].forEach(i=>{const x=$(i);if(x)x.remove()});if(aiRec){try{aiRec.stop()}catch(e){}aiRec=null}const f=$('aiFab');if(f)f.style.display=''}
 function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiNew();
   const mob=innerWidth<700,pro=isPro(),p=document.createElement('div');p.id='aiPanel';
