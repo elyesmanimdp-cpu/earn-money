@@ -50,3 +50,23 @@ notify pgrst, 'reload schema';
 drop policy if exists ai_chats_admin_read on public.ai_chats;
 create policy ai_chats_admin_read on public.ai_chats for select to authenticated using (public.is_admin());
 notify pgrst, 'reload schema';
+
+-- Nouvelles inscriptions : abonnement Pro d'essai pendant 30 jours (avant : Standard).
+create or replace function public.protect_account() returns trigger language plpgsql as $function$
+begin
+  new.updated_at := now();
+  if public.is_admin() then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan')
+      || jsonb_build_object('role', 'client', 'plan', 'pro', 'trialPro', true,
+           'expires', to_char((now() + interval '30 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+  else
+    new.email := old.email;
+    new.user_id := old.user_id;
+    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan')
+      || jsonb_strip_nulls(jsonb_build_object('blocked', old.data->'blocked', 'role', old.data->'role', 'expires', old.data->'expires', 'plan', old.data->'plan'));
+  end if;
+  return new;
+end $function$;

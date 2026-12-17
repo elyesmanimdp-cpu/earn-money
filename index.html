@@ -757,7 +757,7 @@ async function pullAccounts(){if(!sb)return;const{data,error}=await sb.from('acc
   if(ME&&memUsers&&memUsers[ME]&&!u[ME])u[ME]=memUsers[ME];memUsers=u;
   const fr=await sb.from('settings').select('value').eq('key','fund').maybeSingle();fundMem=(fr.data&&fr.data.value)||{};return true}
 function newAccount(em,extra){const adm=normEmail(em)===ADMIN_EMAIL;return{prenom:adm?'Administrateur':'',nom:'',name:adm?'Administrateur':'',phone:'',address:'',city:'',newsletter:false,role:adm?'admin':'client',
-  createdAt:new Date().toISOString(),expires:adm?undefined:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'standard',...(extra||{})}}
+  createdAt:new Date().toISOString(),expires:adm?undefined:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'pro',trialPro:true,...(extra||{})}}
 async function openOnline(user){ // après connexion Supabase : charge les comptes, crée la fiche si besoin
   const em=normEmail(user.email);ME=em;if(!(await pullAccounts()))throw new Error('load');
   if(!memUsers[em]){let pend=null;try{pend=(store.get('sb_pending',{})||{})[em]||null}catch(e){}
@@ -831,17 +831,16 @@ const CONTACT_EMAIL='elyes.mani.mdp@gmail.com'; // à remplacer par contact@earn
 const DUREES=[{m:1,nom:'1 mois',remise:0},{m:3,nom:'3 mois',remise:5},{m:6,nom:'6 mois',remise:10},{m:12,nom:'1 an',remise:15}];
 const prixDuree=(prix,d)=>Math.round(prix*d.m*(100-d.remise))/100;
 const fmtDT=x=>x.toLocaleString('fr-FR',{minimumFractionDigits:x%1?1:0,maximumFractionDigits:3})+' DT';
-const PLANS={standard:{nom:'Standard',prix:10,texte:"Tout pour s'entraîner à investir à la Bourse de Tunis avec un portefeuille fictif, sur les cours de clôture.",points:[
+const PLANS={standard:{nom:'Standard',prix:20,texte:"Tout pour s'entraîner à investir à la Bourse de Tunis avec un portefeuille fictif, sur les cours de clôture.",points:[
   ['Portefeuille fictif et ordres simulés',"Un capital fictif de départ pour acheter et vendre des actions de la cote comme chez un intermédiaire : commissions et droit de timbre réglables, relevé des opérations, plus-values réalisées et latentes, dividendes versés automatiquement le jour du détachement (après retenue à la source), relevé mensuel en PDF."],
   ['Cours de clôture chaque jour de bourse',"Les cours, volumes, plus hauts et plus bas de toutes les valeurs sont mis à jour chaque jour de bourse vers 16 h, avec la lettre de clôture envoyée par e-mail : récapitulatif de la séance, de votre portefeuille et de vos alertes."],
   ['Analyse technique et conclusions',"Pour chaque valeur : graphique (moyennes mobiles, Bollinger, support, résistance), indicateurs (RSI, MACD, stochastique, ADX, OBV…), lecture expliquée ligne par ligne, score et conclusion (Achat, Conserver, Vente), niveaux de stop et d'objectif, PER et dividende, fiches mémo de vos opérations."],
   ['Alertes, Mon labo et Apprendre',"Alertes sur vos titres et opportunités du marché, un laboratoire pour tester vos propres stratégies, et des leçons pour comprendre les indicateurs et les notions de bourse."]]},
- pro:{nom:'Pro',prix:20,texte:"Tout l'abonnement Standard, avec en plus un Assistant IA, un bandeau d'information et la rubrique « Bourse en direct ».",points:[
+ pro:{nom:'Pro',prix:30,texte:"Tout l'abonnement Standard, avec en plus un Assistant IA, un bandeau d'information et la rubrique « Bourse en direct ».",points:[
   ['Tout le contenu de l\'abonnement Standard',"Portefeuille fictif, cours de clôture, analyse technique, alertes, Mon labo, Apprendre, lettre de clôture et relevé mensuel."],
   ['Assistant IA',"Posez vos questions par écrit ou à la voix, sur toutes les pages. L'assistant explique les signaux d'un titre, analyse votre portefeuille et réalise des études sur l'historique des cours (plus fortes hausses et baisses, comportement le lendemain, classements, comparaisons…). Il présente les résultats en tableau, trace des graphiques (cours, volumes, comparaison de valeurs) et chaque réponse se télécharge en PDF."],
   ['Bandeau d\'information',"Un bandeau défilant en bas de toutes les pages. Pendant la séance : l'activité du marché en cours (plus fortes hausses et baisses, volumes, cours). En dehors de la séance : les dernières nouvelles de la Bourse de Tunis et des sociétés cotées, mises à jour régulièrement."],
-  ['Bourse en direct',"Suivez les cours pendant la séance et entraînez-vous à investir dans les conditions du marché, avec des cours mis à jour plusieurs fois par heure."],
-  ['Badge PRO',"Un badge PRO doré à côté du logo, sur toutes les pages."]]}};
+  ['Bourse en direct',"Suivez les cours pendant la séance et entraînez-vous à investir dans les conditions du marché, avec des cours mis à jour plusieurs fois par heure."]]}};
 const planOf=a=>a&&a.role==='admin'?'pro':(a&&a.plan==='pro'?'pro':'standard');
 const isPro=()=>planOf(acct())==='pro';
 function planPill(a){const p=planOf(a);return`<span class="pill${p==='pro'?' up':''}" title="Abonnement ${PLANS[p].nom} : ${PLANS[p].prix} DT par mois">${PLANS[p].nom}</span>`}
@@ -885,7 +884,7 @@ $('authForm').onsubmit=async e=>{e.preventDefault();if(ONLINE)return onlineSubmi
     if(pw.length<6)return err('Le mot de passe doit contenir au moins 6 caractères.');
     if(u[em])return err('Un compte existe déjà avec cette adresse.');
     u[em]={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked,role:'client',
-      pass:h,createdAt:new Date().toISOString(),expires:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[]};saveUsers(u)}
+      pass:h,createdAt:new Date().toISOString(),expires:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'pro',trialPro:true};saveUsers(u)}
   else{if(!u[em]||u[em].pass!==h){$('authErr').textContent='Adresse e-mail ou mot de passe incorrect.';return}
     ensureExpiry(u[em]);const st=accessState(u[em]);if(!st.ok){saveUsers(u);$('authErr').textContent=accessMsg(st);return}}
   ME=em;try{sessionStorage.setItem('sb_me',em)}catch(e){}store.set('sb_last',em);store.set('sb_remember',$('fRemember').checked?em:null);enter()};
