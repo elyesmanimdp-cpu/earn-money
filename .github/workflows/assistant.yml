@@ -37,6 +37,8 @@ jobs:
         run: supabase secrets set GEMINI_API_KEY="$GEMINI_API_KEY" --project-ref $REF --yes
       - name: Deployer la fonction
         run: supabase functions deploy assistant --project-ref $REF --no-verify-jwt --use-api --yes
+      - name: Deployer le fil d'actualite
+        run: supabase functions deploy actus --project-ref $REF --no-verify-jwt --use-api --yes
       - name: Test (sans connexion, doit repondre 401)
         run: |
           sleep 5
