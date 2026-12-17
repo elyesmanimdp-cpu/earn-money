@@ -300,7 +300,8 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 @media(prefers-reduced-motion:reduce){#newsBar .nbT{animation-duration:400s}}
 #proBadge{margin-left:6px;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55);vertical-align:2px}
 .planPts details{border-bottom:1px solid var(--line);padding:7px 0}.planPts summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}.planPts summary::-webkit-details-marker{display:none}.planPts summary::before{content:'✓';color:var(--brand);margin-right:8px}.planPts summary::after{content:'+';color:var(--muted,#888);font-weight:700;margin-left:auto}.planPts details[open] summary::after{content:'−'}.planPts details>div{font-size:13.5px;line-height:1.55;color:var(--muted,#666);padding:6px 0 2px 22px}
-.aiSway{display:grid;place-items:center;width:100%;height:100%;transform-origin:50% 135%;will-change:transform;position:relative}
+.aiSway{display:grid;place-items:center;width:100%;height:100%;position:relative}
+#aiFab{transform-origin:50% 150%;will-change:transform;transition:none!important}#aiFab::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:26px;margin-left:-1px;background:linear-gradient(rgba(140,150,145,.9),rgba(140,150,145,0));border-radius:1px;pointer-events:none}#aiFab::before{content:'';position:absolute;left:50%;top:calc(100% - 3px);width:9px;height:6px;margin-left:-4.5px;background:#e9f4ef;border-radius:0 0 50% 50%;box-shadow:0 1px 1px rgba(0,0,0,.12);pointer-events:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1335,9 +1336,9 @@ function aiSway(b){if(SW.run||matchMedia('(prefers-reduced-motion: reduce)').mat
   const onOri=e=>{if(e.gamma==null)return;SW.ok=true;const g=Math.max(-45,Math.min(45,e.gamma));SW.tilt=-g*0.6};
   addEventListener('deviceorientation',onOri);
   SW.onOri=onOri;let last=performance.now();
-  const step=t=>{const f=$('aiFab'),el=f&&f.querySelector('.aiSway');if(!el){SW.run=false;return}const dt=Math.min(.05,(t-last)/1000);last=t;
+  const step=t=>{const f=$('aiFab');if(!f){SW.run=false;return}const dt=Math.min(.05,(t-last)/1000);last=t;
     const idle=SW.ok?0:4*Math.sin(t/900);const target=Math.max(-28,Math.min(28,SW.tilt+idle+SW.kick));SW.kick*=.9;
-    SW.v+=((target-SW.a)*38-SW.v*4.2)*dt;SW.a+=SW.v*dt;if(!document.hidden)el.style.transform=`rotate(${SW.a.toFixed(2)}deg)`;requestAnimationFrame(step)};
+    SW.v+=((target-SW.a)*38-SW.v*4.2)*dt;SW.a+=SW.v*dt;if(!document.hidden){const bob=Math.sin(t/650)*2.2;f.style.transform=`translateY(${bob.toFixed(2)}px) rotate(${SW.a.toFixed(2)}deg)`}requestAnimationFrame(step)};
   requestAnimationFrame(step)}
 function aiSwayKick(dx){SW.kick=Math.max(-25,Math.min(25,SW.kick-dx*1.5))}
 function aiSwayAsk(){if(SW.asked||!window.DeviceOrientationEvent||typeof DeviceOrientationEvent.requestPermission!=='function')return;SW.asked=true;
