@@ -570,19 +570,23 @@ function levels(name,i){
 function flat(v,from){const a=Array(N).fill(null);for(let k=Math.max(0,from-1);k<N;k++)a[k]=v;return a}
 function lastCross(a,b,i,look){for(let k=i;k>i-look&&k>0;k--){if(a[k]==null||b[k]==null||a[k-1]==null||b[k-1]==null)return null;
   const d1=Math.sign(a[k]-b[k]),d0=Math.sign(a[k-1]-b[k-1]);if(d1!==d0&&d1!==0)return{dir:d1,ago:i-k}}return null}
+/* pondération des critères du score : 2 = signaux de fond, 1 = signaux moyens, 0,5 = signaux nerveux */
+const W_SC={mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5};
+const SEUIL_ACHAT=4,SEUIL_VENTE=-4;
+const scF=v=>(v>0?'+':v<0?'−':'')+String(Math.abs(Math.round(v*10)/10)).replace('.',',');
 /* Score simplifié à une séance passée (règles principales de la lecture) pour le backtest */
-function scoreAt(s,i){const c=s.c[i];if(c==null)return null;let sc=0;
-  if(s.m50[i]!=null)sc+=c>s.m50[i]?1:-1;if(s.m200[i]!=null)sc+=c>s.m200[i]?1:-1;
-  const x1=lastCross(s.m20,s.m50,i,10);if(x1)sc+=x1.dir;const x2=lastCross(s.m50,s.m200,i,20);if(x2)sc+=x2.dir;
-  const r=s.rsi[i];if(r!=null){if(r>=70)sc--;else if(r<=30)sc++}const h=s.macd.h[i];if(h!=null)sc+=h>0?1:h<0?-1:0;
-  const k=s.st.k[i],d=s.st.d[i];if(k!=null&&d!=null){if(k<=20&&k>d)sc++;else if(k>=80&&k<d)sc--}
-  if(i>=20&&s.obv[i]!=null&&s.obv[i-20]!=null){const dO=s.obv[i]-s.obv[i-20];if(dO>0)sc++;else if(dO<0)sc--}
+function scoreAt(s,i){const c=s.c[i];if(c==null)return null;let sc=0;const W=W_SC;
+  if(s.m50[i]!=null)sc+=(c>s.m50[i]?1:-1)*W.mm50;if(s.m200[i]!=null)sc+=(c>s.m200[i]?1:-1)*W.mm200;
+  const x1=lastCross(s.m20,s.m50,i,10);if(x1)sc+=x1.dir*W.x2050;const x2=lastCross(s.m50,s.m200,i,20);if(x2)sc+=x2.dir*W.x50200;
+  const r=s.rsi[i];if(r!=null){if(r>=70)sc-=W.rsi;else if(r<=30)sc+=W.rsi}const h=s.macd.h[i];if(h!=null)sc+=(h>0?1:h<0?-1:0)*W.macd;
+  const k=s.st.k[i],d=s.st.d[i];if(k!=null&&d!=null){if(k<=20&&k>d)sc+=W.stoch;else if(k>=80&&k<d)sc-=W.stoch}
+  if(i>=20&&s.obv[i]!=null&&s.obv[i-20]!=null){const dO=s.obv[i]-s.obv[i-20];if(dO>0)sc+=W.obv;else if(dO<0)sc-=W.obv}
   let z=0,sv=0;for(let j=Math.max(0,i-19);j<=i;j++){sv+=s.v[j]||0;if(!s.v[j])z++}const av=sv/Math.min(20,i+1);
   return{sc,ok:!(av<SEUIL_TRES_LIQ||z>SEUIL_JOURS_TRES)}}
 const H_BT=20;
 function backtest(name){const s=S(name);const buys=[],sells=[],all=[];let prev=null;
   for(let i=210;i+H_BT<=LAST;i++){const a=scoreAt(s,i);const j=lastIdx(s.c,i+H_BT);if(!a||s.c[j]==null){prev=a;continue}const r=s.c[j]/s.c[i]-1;all.push(r);
-    if(a.ok&&a.sc>=3&&!(prev&&prev.sc>=3))buys.push({i,r});if(a.ok&&a.sc<=-3&&!(prev&&prev.sc<=-3))sells.push({i,r});prev=a}
+    if(a.ok&&a.sc>=SEUIL_ACHAT&&!(prev&&prev.sc>=SEUIL_ACHAT))buys.push({i,r});if(a.ok&&a.sc<=SEUIL_VENTE&&!(prev&&prev.sc<=SEUIL_VENTE))sells.push({i,r});prev=a}
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,win=(a,f)=>a.length?a.filter(f).length/a.length:null;
   return{n:all.length,base:avg(all),buys,sells,bAvg:avg(buys.map(x=>x.r)),bWin:win(buys,x=>x.r>0),sAvg:avg(sells.map(x=>x.r)),sWin:win(sells,x=>x.r<0)}}
 function btHTML(b){if(!b.n)return'<div class="muted">Historique insuffisant pour tester les signaux.</div>';
@@ -595,62 +599,62 @@ function reading(x){
   const s=S(x.name),i=x.i,pts=[];let score=0;const add=(c,t,d=0)=>{score+=d;pts.push([c,t,d])};
   const lv=levels(x.name,i);
   // 1. Tendance
-  if(x.m50!=null){x.c>x.m50?add('up','Cours au-dessus de la MM 50 : tendance de moyen terme positive.',1):add('down','Cours sous la MM 50 : tendance de moyen terme négative.',-1)}
-  if(x.m200!=null){x.c>x.m200?add('up','Cours au-dessus de la MM 200 : tendance de fond haussière.',1):add('down','Cours sous la MM 200 : tendance de fond baissière.',-1)}
+  if(x.m50!=null){x.c>x.m50?add('up','Cours au-dessus de la MM 50 : tendance de moyen terme positive.',W_SC.mm50):add('down','Cours sous la MM 50 : tendance de moyen terme négative.',-W_SC.mm50)}
+  if(x.m200!=null){x.c>x.m200?add('up','Cours au-dessus de la MM 200 : tendance de fond haussière.',W_SC.mm200):add('down','Cours sous la MM 200 : tendance de fond baissière.',-W_SC.mm200)}
   // 2. Croisements de moyennes mobiles
-  const x1=lastCross(s.m20,s.m50,i,10);if(x1)add(x1.dir>0?'up':'down',`La MM 20 a croisé la MM 50 ${x1.dir>0?'à la hausse':'à la baisse'} il y a ${x1.ago} séance(s) : signal ${x1.dir>0?'d’achat':'de vente'} de court terme.`,x1.dir);
-  const x2=lastCross(s.m50,s.m200,i,20);if(x2)add(x2.dir>0?'up':'down',`${x2.dir>0?'Croisement doré':'Croisement de la mort'} : la MM 50 a croisé la MM 200 ${x2.dir>0?'à la hausse':'à la baisse'} il y a ${x2.ago} séance(s).`,x2.dir);
+  const x1=lastCross(s.m20,s.m50,i,10);if(x1)add(x1.dir>0?'up':'down',`La MM 20 a croisé la MM 50 ${x1.dir>0?'à la hausse':'à la baisse'} il y a ${x1.ago} séance(s) : signal ${x1.dir>0?'d’achat':'de vente'} de court terme.`,x1.dir*W_SC.x2050);
+  const x2=lastCross(s.m50,s.m200,i,20);if(x2)add(x2.dir>0?'up':'down',`${x2.dir>0?'Croisement doré':'Croisement de la mort'} : la MM 50 a croisé la MM 200 ${x2.dir>0?'à la hausse':'à la baisse'} il y a ${x2.ago} séance(s).`,x2.dir*W_SC.x50200);
   // 3. Momentum
-  if(x.rsi!=null){if(x.rsi>=70)add('down',`RSI à ${F1.format(x.rsi)} : zone de surachat, risque de correction.`,-1);else if(x.rsi<=30)add('up',`RSI à ${F1.format(x.rsi)} : zone de survente, un rebond technique est possible.`,1);else add('muted',`RSI à ${F1.format(x.rsi)} : zone neutre.`)}
-  if(x.hist!=null){if(x.hist>0)add('up','MACD au-dessus de sa ligne de signal : dynamique haussière.',1);else if(x.hist<0)add('down','MACD sous sa ligne de signal : dynamique baissière.',-1)}
+  if(x.rsi!=null){if(x.rsi>=70)add('down',`RSI à ${F1.format(x.rsi)} : zone de surachat, risque de correction.`,-W_SC.rsi);else if(x.rsi<=30)add('up',`RSI à ${F1.format(x.rsi)} : zone de survente, un rebond technique est possible.`,W_SC.rsi);else add('muted',`RSI à ${F1.format(x.rsi)} : zone neutre.`)}
+  if(x.hist!=null){if(x.hist>0)add('up','MACD au-dessus de sa ligne de signal : dynamique haussière.',W_SC.macd);else if(x.hist<0)add('down','MACD sous sa ligne de signal : dynamique baissière.',-W_SC.macd)}
   // Stochastique : confirmation du RSI
   if(x.k!=null&&x.kd!=null){const up=x.kp!=null&&x.kdp!=null&&x.kp<=x.kdp&&x.k>x.kd,dn=x.kp!=null&&x.kdp!=null&&x.kp>=x.kdp&&x.k<x.kd;
-    if(x.k<=20&&(up||x.k>x.kd))add('up',`Stochastique à ${F0.format(x.k)} : zone de survente et %K repasse au-dessus de %D, signal de rebond.`,1);
-    else if(x.k>=80&&(dn||x.k<x.kd))add('down',`Stochastique à ${F0.format(x.k)} : zone de surachat et %K repasse sous %D, signal de repli.`,-1);
+    if(x.k<=20&&(up||x.k>x.kd))add('up',`Stochastique à ${F0.format(x.k)} : zone de survente et %K repasse au-dessus de %D, signal de rebond.`,W_SC.stoch);
+    else if(x.k>=80&&(dn||x.k<x.kd))add('down',`Stochastique à ${F0.format(x.k)} : zone de surachat et %K repasse sous %D, signal de repli.`,-W_SC.stoch);
     else add('muted',`Stochastique à ${F0.format(x.k)} (%D ${F0.format(x.kd)}) : ${x.k<=20?'survente, sans retournement pour l’instant':x.k>=80?'surachat, sans retournement pour l’instant':'zone neutre'}.`)}
   // OBV : le volume suit-il le prix sur 20 séances ?
   if(x.obv!=null&&x.obv20!=null&&x.c20){const dO=x.obv-x.obv20,dP=x.c/x.c20-1;
-    if(dO>0&&dP>=0)add('up','OBV en hausse sur 20 séances : les volumes accompagnent la hausse, elle est solide.',1);
-    else if(dO<0&&dP<=0)add('down','OBV en baisse sur 20 séances : les volumes accompagnent la baisse.',-1);
-    else if(dO>0&&dP<0)add('up','OBV en hausse alors que le cours baisse : des acheteurs accumulent discrètement, signe de retournement possible.',1);
-    else if(dO<0&&dP>0)add('down','OBV en baisse alors que le cours monte : la hausse n’est pas suivie par les volumes, elle est fragile.',-1)}
+    if(dO>0&&dP>=0)add('up','OBV en hausse sur 20 séances : les volumes accompagnent la hausse, elle est solide.',W_SC.obv);
+    else if(dO<0&&dP<=0)add('down','OBV en baisse sur 20 séances : les volumes accompagnent la baisse.',-W_SC.obv);
+    else if(dO>0&&dP<0)add('up','OBV en hausse alors que le cours baisse : des acheteurs accumulent discrètement, signe de retournement possible.',W_SC.obv);
+    else if(dO<0&&dP>0)add('down','OBV en baisse alors que le cours monte : la hausse n’est pas suivie par les volumes, elle est fragile.',-W_SC.obv)}
   // 4. Divergences RSI / cours (30 dernières séances)
   if(!x.illiquid&&i>=30){let pA=-Infinity,pB=-Infinity,rA=-Infinity,rB=-Infinity,qA=Infinity,qB=Infinity,sA=Infinity,sB=Infinity;
     for(let k=i-29;k<=i;k++){const c=s.c[k],r=s.rsi[k];if(c==null||r==null)continue;if(k<=i-15){pA=Math.max(pA,c);rA=Math.max(rA,r);qA=Math.min(qA,c);sA=Math.min(sA,r)}else{pB=Math.max(pB,c);rB=Math.max(rB,r);qB=Math.min(qB,c);sB=Math.min(sB,r)}}
-    if(pB>pA&&rB<rA-3&&x.c>=pB*.97)add('down','Divergence baissière : le cours fait un plus haut plus élevé, mais pas le RSI. La hausse s’essouffle.',-1);
-    else if(qB<qA&&sB>sA+3&&x.c<=qB*1.03)add('up','Divergence haussière : le cours fait un plus bas plus bas, mais pas le RSI. La baisse s’essouffle.',1)}
+    if(pB>pA&&rB<rA-3&&x.c>=pB*.97)add('down','Divergence baissière : le cours fait un plus haut plus élevé, mais pas le RSI. La hausse s’essouffle.',-W_SC.div);
+    else if(qB<qA&&sB>sA+3&&x.c<=qB*1.03)add('up','Divergence haussière : le cours fait un plus bas plus bas, mais pas le RSI. La baisse s’essouffle.',W_SC.div)}
   // 5. Volume
-  if(x.day!=null&&Math.abs(x.day)>=.01&&x.avgv>0){if(x.v>=1.5*x.avgv)add(x.day>0?'up':'down',`${x.day>0?'Hausse':'Baisse'} du jour confirmée par un volume fort (${F1.format(x.v/x.avgv)} fois la moyenne de 20 séances).`,x.day>0?1:-1);
+  if(x.day!=null&&Math.abs(x.day)>=.01&&x.avgv>0){if(x.v>=1.5*x.avgv)add(x.day>0?'up':'down',`${x.day>0?'Hausse':'Baisse'} du jour confirmée par un volume fort (${F1.format(x.v/x.avgv)} fois la moyenne de 20 séances).`,(x.day>0?1:-1)*W_SC.vol);
     else if(x.v<.5*x.avgv)add('muted',`${x.day>0?'Hausse':'Baisse'} du jour sur un volume faible : mouvement peu confirmé.`)}
   // 6. Bollinger, ADX, cycle
   if(x.bu!=null){if(x.c>=x.bu)add('down','Cours sur ou au-dessus de la bande de Bollinger supérieure : mouvement étiré à la hausse.');else if(x.c<=x.bl)add('up','Cours sur ou sous la bande de Bollinger inférieure : mouvement étiré à la baisse.')}
-  if(x.adx!=null){if(x.adx>=25)add(x.pdi>x.mdi?'up':'down',`ADX à ${F1.format(x.adx)} avec DI+ ${x.pdi>x.mdi?'au-dessus':'sous'} DI− : tendance ${x.pdi>x.mdi?'haussière':'baissière'} nette (${x.pdi>x.mdi?'acheteurs':'vendeurs'} dominants).`,x.pdi>x.mdi?1:-1);else add('muted',`ADX à ${F1.format(x.adx)} : pas de tendance nette, les signaux de tendance sont moins fiables.`)}
+  if(x.adx!=null){if(x.adx>=25)add(x.pdi>x.mdi?'up':'down',`ADX à ${F1.format(x.adx)} avec DI+ ${x.pdi>x.mdi?'au-dessus':'sous'} DI− : tendance ${x.pdi>x.mdi?'haussière':'baissière'} nette (${x.pdi>x.mdi?'acheteurs':'vendeurs'} dominants).`,(x.pdi>x.mdi?1:-1)*W_SC.adx);else add('muted',`ADX à ${F1.format(x.adx)} : pas de tendance nette, les signaux de tendance sont moins fiables.`)}
   // Alertes du jour (pic de part de volume, rejet ou rebond en séance, mouvement anormal)
-  {const scored=pts.some(q=>/volume fort/.test(q[1]));alertes(x.name,i).forEach(a=>{const d=/Pic de volume/.test(a.txt)&&scored?0:a.dir;add(a.dir>0?'up':a.dir<0?'down':'muted','Alerte : '+a.txt,d)})}
+  {const scored=pts.some(q=>/volume fort/.test(q[1]));alertes(x.name,i).forEach(a=>{const d=/Pic de volume/.test(a.txt)&&scored?0:a.dir;add(a.dir>0?'up':a.dir<0?'down':'muted','Alerte : '+a.txt,d*W_SC.alerte)})}
   // Cycles de hausse / baisse (méthode STAT BOURSE) comparés aux records de la valeur
   {const y=cycles(x.name,i);const k=y&&y.cur;
    if(k&&k.n){const H=k.t==='h',R=H?y.U:y.B,rec=H?y.maxAug:y.maxBai,txt=`${H?'Hausse':'Baisse'} depuis ${k.n} séance${k.n>1?'s':''} (record ${R.max}, moyenne ${F1.format(R.moy)}), ${pct(k.rMin)} depuis le début de la série (record ${pct(rec)})`;
      const nearDur=R.max>=3&&k.n>=Math.max(3,.75*R.max),nearAmp=rec&&(H?k.rMin>=.8*rec:k.rMin<=.8*rec)&&Math.abs(k.rMin)>=.02;
-     if(H&&(nearDur||nearAmp))add('down',`${txt} : la hausse approche de son maximum habituel, risque d’essoufflement.`,-1);
-     else if(!H&&(nearDur||nearAmp))add('up',`${txt} : la baisse approche de son maximum habituel, un rebond devient probable.`,1);
+     if(H&&(nearDur||nearAmp))add('down',`${txt} : la hausse approche de son maximum habituel, risque d’essoufflement.`,-W_SC.cycle);
+     else if(!H&&(nearDur||nearAmp))add('up',`${txt} : la baisse approche de son maximum habituel, un rebond devient probable.`,W_SC.cycle);
      else add('muted',`${txt} : série dans la normale.`)}}
   // 7. Supports et résistances
   if(lv.res!=null&&lv.res<=x.c*1.02)add('down',`Cours proche de la résistance à ${px(lv.res)} : il faut qu’elle soit franchie pour continuer à monter.`);
   if(lv.sup!=null&&lv.sup>=x.c*.98)add('up',`Cours proche du support à ${px(lv.sup)} : zone où les acheteurs sont déjà intervenus.`);
   if(lv.resNone)add('up','Pas de résistance récente au-dessus du cours : le titre évolue sur ses plus hauts.');
-  if(lv.rr!=null&&isFinite(lv.rr)){if(lv.rr>=2)add('up',`Ratio gain / risque de ${F1.format(lv.rr)} : le gain visé (objectif ${px(lv.obj)}) vaut au moins deux fois le risque (stop ${px(lv.stop)}).`,1);
-    else if(lv.rr<1)add('down',`Ratio gain / risque de ${F1.format(lv.rr)} : on risque plus (stop ${px(lv.stop)}) qu’on ne peut gagner (objectif ${px(lv.obj)}).`,-1);
+  if(lv.rr!=null&&isFinite(lv.rr)){if(lv.rr>=2)add('up',`Ratio gain / risque de ${F1.format(lv.rr)} : le gain visé (objectif ${px(lv.obj)}) vaut au moins deux fois le risque (stop ${px(lv.stop)}).`,W_SC.rr);
+    else if(lv.rr<1)add('down',`Ratio gain / risque de ${F1.format(lv.rr)} : on risque plus (stop ${px(lv.stop)}) qu’on ne peut gagner (objectif ${px(lv.obj)}).`,-W_SC.rr);
     else add('muted',`Ratio gain / risque de ${F1.format(lv.rr)} : acceptable, sans plus.`)}
   if(x.atr)add('muted',`ATR 14 : ${px(x.atr)} DT, soit ${pct(x.atr/x.c,false)} du cours par séance en moyenne. Le stop indicatif en tient compte.`);
   // Fondamentaux
   const fd=fundOf(x.name,x.c);
-  if(fd){if(fd.per!=null){if(fd.per<10)add('up',`PER de ${F1.format(fd.per)} : le titre est peu cher par rapport à ses bénéfices.`,1);else if(fd.per>25)add('down',`PER de ${F1.format(fd.per)} : le titre est cher par rapport à ses bénéfices.`,-1);else add('muted',`PER de ${F1.format(fd.per)} : valorisation dans la moyenne.`)}
-    else if(+fd.bpa<0)add('down','Bénéfice par action négatif : la société est en perte.',-1);
-    if(fd.rdt!=null){if(fd.rdt>=.05)add('up',`Rendement du dividende de ${pct(fd.rdt,false)} : rémunération élevée de l’actionnaire.`,1);else add('muted',`Rendement du dividende de ${pct(fd.rdt,false)}.`)}}
+  if(fd){if(fd.per!=null){if(fd.per<10)add('up',`PER de ${F1.format(fd.per)} : le titre est peu cher par rapport à ses bénéfices.`,W_SC.per);else if(fd.per>25)add('down',`PER de ${F1.format(fd.per)} : le titre est cher par rapport à ses bénéfices.`,-W_SC.per);else add('muted',`PER de ${F1.format(fd.per)} : valorisation dans la moyenne.`)}
+    else if(+fd.bpa<0)add('down','Bénéfice par action négatif : la société est en perte.',-W_SC.per);
+    if(fd.rdt!=null){if(fd.rdt>=.05)add('up',`Rendement du dividende de ${pct(fd.rdt,false)} : rémunération élevée de l’actionnaire.`,W_SC.rdt);else add('muted',`Rendement du dividende de ${pct(fd.rdt,false)}.`)}}
   if(x.tresIlliquide)add('down',`Titre très peu liquide : ${F0.format(x.avgv)} titres/jour en moyenne, ${x.zero} séance(s) sans échange sur 20. Les signaux techniques ne sont pas fiables.`);
   else if(x.illiquid)add('down',`Titre peu liquide : ${F0.format(x.avgv)} titres/jour en moyenne, ${x.zero} séance(s) sans échange sur 20. Les signaux sont moins fiables.`);
   // Conclusion
-  let concl,c;if(x.tresIlliquide){concl='Non fiable';c='muted'}else if(score>=3){concl=x.illiquid?'Achat prudent':'Achat';c='up'}else if(score<=-3){concl='Vente';c='down'}else{concl='Conserver';c='muted'}
+  let concl,c;if(x.tresIlliquide){concl='Non fiable';c='muted'}else if(score>=SEUIL_ACHAT){concl=x.illiquid?'Achat prudent':'Achat';c='up'}else if(score<=SEUIL_VENTE){concl='Vente';c='down'}else{concl='Conserver';c='muted'}
   return {score,label:concl,concl,c,pts,lv,fd};
 }
 
@@ -1145,7 +1149,7 @@ let per=250;
 let aiHist=[];
 function aiStockCtx(name){const x=snap(name),r=reading(x),pos=positions(acct()).find(p=>p.n===name);const f=v=>v==null?'–':px(v),strip=t=>String(t).replace(/<[^>]+>/g,'');
   const L=[`Action affichée : ${name} · clôture du ${dfr(x.date)} : ${f(x.c)} DT (${pct(x.day)} sur la séance) · volume ${vol(x.v)} · volume moyen 20 j ${F0.format(x.avgv||0)} · perf. depuis le 1er janvier ${pct(x.ytd)}`,
-    `Conclusion de la lecture technique : ${r.concl} (score ${r.score>0?'+':''}${r.score} ; Achat à partir de +3, Vente à partir de −3)`,
+    `Conclusion de la lecture technique : ${r.concl} (score ${scF(r.score)} ; Achat à partir de +4, Vente à partir de −4)`,
     `Niveaux : support ${f(r.lv.sup)}, résistance ${r.lv.res==null?'aucune proche':f(r.lv.res)}, stop indicatif ${f(r.lv.stop)}, objectif ${f(r.lv.obj)}, ratio gain/risque ${r.lv.rr==null?'–':F1.format(r.lv.rr)}`,
     'Lignes de la lecture technique (point de score entre crochets) :',...r.pts.map(([c,t,d])=>`- [${d>0?'+'+d:d}] ${strip(t)}`),
     `Indicateurs : MM20 ${f(x.m20)}, MM50 ${f(x.m50)}, MM200 ${f(x.m200)}, Bollinger ${f(x.bl)}–${f(x.bu)}, RSI ${x.rsi==null?'–':F1.format(x.rsi)}, MACD ${x.macd==null?'–':F3.format(x.macd)} / signal ${x.sig==null?'–':F3.format(x.sig)}, ADX ${x.adx==null?'–':F1.format(x.adx)} (DI+ ${x.pdi==null?'–':F0.format(x.pdi)} / DI− ${x.mdi==null?'–':F0.format(x.mdi)}), stochastique ${x.k==null?'–':F0.format(x.k)}, ATR ${x.atr?f(x.atr):'–'}`];
@@ -1293,8 +1297,8 @@ function aiCtx(q=''){const L=[],h=location.hash.slice(1).split('/'),pg=h[0]||'ac
   if(pg==='action'&&nm)det(nm);
   try{const a=acct(),ps=positions(a);L.push(`Portefeuille fictif : liquidités ${dt(+a.cash||0)}, ${ps.length} ligne(s)`);
     ps.slice(0,25).forEach(p=>{let c='';try{c=reading(snap(p.n)).concl}catch(e){}L.push(`- ${p.n} : ${F0.format(p.q)} titres, PRU ${px(p.pru)}, cours ${px(p.c)}, plus-value ${pct(p.pvp)}${c?', lecture : '+c:''}`)})}catch(e){}
-  try{const al=alertList();if(al.buy.length)L.push('Opportunités d’achat du jour : '+al.buy.slice(0,5).map(x=>`${x.n} (${x.r.concl}, score ${x.r.score})`).join(', '));
-    if(al.sell.length)L.push('À vendre dans le portefeuille : '+al.sell.map(x=>`${x.n} (score ${x.r.score})`).join(', '))}catch(e){}
+  try{const al=alertList();if(al.buy.length)L.push('Opportunités d’achat du jour : '+al.buy.slice(0,5).map(x=>`${x.n} (${x.r.concl}, score ${scF(x.r.score)})`).join(', '));
+    if(al.sell.length)L.push('À vendre dans le portefeuille : '+al.sell.map(x=>`${x.n} (score ${scF(x.r.score)})`).join(', '))}catch(e){}
   try{const M=Object.keys(DATA.stocks).map(n=>{try{const x=snap(n);if(!x||x.c==null)return null;let c='';try{c=reading(x).concl}catch(e){}return{n,x,c}}catch(e){return null}}).filter(Boolean);
     const st=M.filter(m=>m.n!=='TUNINDEX'&&m.x.day!=null).sort((u,v)=>v.x.day-u.x.day);
     if(st.length)L.push('Plus fortes hausses : '+st.slice(0,5).map(m=>`${m.n} ${pct(m.x.day)}`).join(', ')+' · plus fortes baisses : '+st.slice(-5).reverse().map(m=>`${m.n} ${pct(m.x.day)}`).join(', '));
@@ -1423,7 +1427,7 @@ function pageAction(name){
         <div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.05em">Conclusion</div>
         <div class="score ${r.c}">${concl}</div>
         <div style="font-size:14px;margin-top:4px">${conclTxt}</div>
-        <div class="muted" style="font-size:12px;margin-top:4px">score ${r.score>0?'+':''}${r.score} · Achat à partir de +3, Vente à partir de −3${x.tresIlliquide?' · titre trop peu échangé : conclusion bloquée':''}</div>
+        <div class="muted" style="font-size:12px;margin-top:4px">score ${scF(r.score)} · Achat à partir de +4, Vente à partir de −4${x.tresIlliquide?' · titre trop peu échangé : conclusion bloquée':''}</div>
         <div class="ind num" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
           <div>Support</div><div>${px(r.lv.sup)}</div>
           <div>Résistance</div><div>${r.lv.res==null?'aucune proche':px(r.lv.res)}</div>
@@ -1489,7 +1493,7 @@ function pageAction(name){
 let pfIdx=LAST,hFilter='';
 /* conclusion de la lecture technique, formulée pour un titre déjà détenu */
 function pfReading(n){const sn=snap(n);if(!sn)return'–';const r=reading(sn);const lab=r.concl==='Non fiable'?'Non fiable':r.concl==='Vente'?'Vente':r.concl==='Achat'?'Renforcer':r.concl==='Achat prudent'?'Renforcer (prudent)':'Maintien';
-  return`<a href="#action/${encodeURIComponent(n)}" class="pill ${r.c}" style="text-decoration:none" title="Score ${r.score>0?'+':''}${r.score} · voir l'analyse détaillée">${lab}</a>`}
+  return`<a href="#action/${encodeURIComponent(n)}" class="pill ${r.c}" style="text-decoration:none" title="Score ${scF(r.score)} · voir l'analyse détaillée">${lab}</a>`}
 /* Relevé des opérations : une ligne par opération (montant brut) et une ligne de frais rattachée.
    Vue « par valeur » : chaque valeur regroupée, les ventes au-dessus des achats, puis le gain ou la perte réalisé.
    Vue « chronologique » : toutes les opérations dans l'ordre, avec le solde des liquidités. */
@@ -1503,17 +1507,17 @@ function ficheOpHTML(x,k,editable){const r=readingAt(x.n,x.d);const lab=r?(r.con
    <div style="margin-top:10px"><b>Ma fiche mémo</b></div>
    ${editable?`<textarea data-memo="${k}" rows="3" maxlength="1000" placeholder="Aucune fiche pour cette opération. Tu peux en écrire une maintenant." style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;resize:vertical;margin-top:4px">${esc(x.memo||'')}</textarea><div style="text-align:right;margin-top:4px"><button class="btn small" data-memosave="${k}">Enregistrer la fiche</button></div>`
      :`<div style="margin-top:4px;white-space:pre-wrap">${x.memo?esc(x.memo):'<span class="muted">Aucune fiche pour cette opération.</span>'}</div>`}
-   <div style="margin-top:10px"><b>Lecture technique du ${dfr(x.d)}</b> ${r?`<span class="pill ${r.c}">${lab}</span> <span class="muted" style="font-size:12px">score ${r.score>0?'+':''}${r.score}</span>`:''}</div>
+   <div style="margin-top:10px"><b>Lecture technique du ${dfr(x.d)}</b> ${r?`<span class="pill ${r.c}">${lab}</span> <span class="muted" style="font-size:12px">score ${scF(r.score)}</span>`:''}</div>
    ${r&&r.lv?`<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:13.5px"><div>Support : <b class="num">${r.lv.sup!=null?px(r.lv.sup)+' DT':'–'}</b>${r.lv.sup!=null?` <span class="muted">(cours ${pct(x.p/r.lv.sup-1)} au-dessus)</span>`:''}</div><div>Résistance : <b class="num">${r.lv.res!=null?px(r.lv.res)+' DT':'aucune proche'}</b>${r.lv.res!=null?` <span class="muted">(${pct(r.lv.res/x.p-1)} au-dessus du cours)</span>`:''}</div></div>`:''}
    ${r?`<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55">${r.pts.map(([c,t,d])=>`<li class="${c==='muted'?'muted':''}"${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}${ptBadge(d)}</li>`).join('')}</ul>`:'<div class="muted">Historique insuffisant à cette date.</div>'}
   </div>`}
 function openFiche(title,list,editable){$('fTitle').textContent=title;$('fBody').innerHTML=list.length?[...new Set(list.map(([x])=>x.n))].map(divHTML).join('')+list.map(([x,k])=>ficheOpHTML(x,k,editable)).join(''):'<div class="empty">Aucune opération.</div>';
   $('fBody').querySelectorAll('[data-memosave]').forEach(b=>b.onclick=()=>{const k=+b.dataset.memosave,a=acct(),t=$('fBody').querySelector(`[data-memo="${k}"]`).value.trim().slice(0,1000);if(!a.tx[k])return;if(t)a.tx[k].memo=t;else delete a.tx[k].memo;saveAcct(a);toast('Fiche mémo enregistrée.');if(location.hash.startsWith('#portefeuille'))pagePortefeuille();else if(location.hash.startsWith('#action'))route()});
   $('ficheModal').classList.add('on')}
-const ptBadge=d=>d?` <span class="pill ${d>0?'up':'down'}" style="font-size:11px;padding:0 6px;font-weight:700">${d>0?'+':'−'}${Math.abs(d)}</span>`:'';
+const ptBadge=d=>d?` <span class="pill ${d>0?'up':'down'}" style="font-size:11px;padding:0 6px;font-weight:700">${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')}</span>`:'';
 function lvHTML(r,ref,lab){if(!r||!r.lv)return'';const L=r.lv;return`<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:13.5px"><div>Support : <b class="num">${L.sup!=null?px(L.sup)+' DT':'–'}</b>${L.sup!=null&&ref?` <span class="muted">(${lab} ${pct(ref/L.sup-1)} au-dessus)</span>`:''}</div><div>Résistance : <b class="num">${L.res!=null?px(L.res)+' DT':'aucune proche'}</b>${L.res!=null&&ref?` <span class="muted">(${pct(L.res/ref-1)} au-dessus du ${lab})</span>`:''}</div></div>`}
 function openLecture(n,d){const r=readingAt(n,d),ix=D.indexOf(d),cl=ix>=0?(DATA.stocks[n]||{c:[]}).c[ix]:null;$('fTitle').textContent='Lecture technique · '+n+' · '+dfr(d);
-  $('fBody').innerHTML=`<div class="card" style="margin:10px 0;padding:12px 14px"><div><b>Lecture technique du ${dfr(d)}</b> ${r?`<span class="pill ${r.c}">${r.concl}</span> <span class="muted" style="font-size:12px">score ${r.score>0?'+':''}${r.score}</span>`:''}</div>
+  $('fBody').innerHTML=`<div class="card" style="margin:10px 0;padding:12px 14px"><div><b>Lecture technique du ${dfr(d)}</b> ${r?`<span class="pill ${r.c}">${r.concl}</span> <span class="muted" style="font-size:12px">score ${scF(r.score)}</span>`:''}</div>
    ${lvHTML(r,cl,'cours de clôture')}
    ${r?`<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55">${r.pts.map(([c,t,d])=>`<li class="${c==='muted'?'muted':''}"${c==='up'?' style="color:var(--up)"':c==='down'?' style="color:var(--down)"':''}>${t}${ptBadge(d)}</li>`).join('')}</ul>`:'<div class="muted">Historique insuffisant à cette date.</div>'}</div>
    <div class="muted" style="font-size:12px">Lecture pédagogique calculée avec les cours connus à cette date. Ce n'est pas un conseil en investissement.</div>`;
@@ -1527,7 +1531,7 @@ function diagOp(x){const s=S(x.n),i=dIdx(x.d);const j=Math.min(LAST,i+H_DIAG),la
   if(nb<5)return{x,r,recent:true};
   const ch=s.c[later]/x.p-1;let v;
   if(x.s==='A')v=ch>.02?'bon':ch<-.02?'mauvais':'neutre';else v=ch<-.02?'bon':ch>.02?'mauvais':'neutre';
-  const sig=r?(x.s==='A'?(r.score>=3?'ok':r.score<=-3?'contre':'neutre'):(r.score<=-3?'ok':r.score>=3?'contre':'neutre')):'neutre';
+  const sig=r?(x.s==='A'?(r.score>=SEUIL_ACHAT?'ok':r.score<=SEUIL_VENTE?'contre':'neutre'):(r.score<=SEUIL_VENTE?'ok':r.score>=SEUIL_ACHAT?'contre':'neutre')):'neutre';
   return{x,r,ch,nb,v,pos,sig}}
 function diagHTML(a){const ops=a.tx.map(diagOp);if(!ops.length)return'<div class="empty">Aucune opération à diagnostiquer. Passe un premier ordre depuis l’onglet Marché.</div>';
   const done=ops.filter(o=>!o.recent),good=done.filter(o=>o.v==='bon').length,bad=done.filter(o=>o.v==='mauvais').length,sigOk=done.filter(o=>o.sig==='ok').length,sigC=done.filter(o=>o.sig==='contre').length;
@@ -1684,7 +1688,7 @@ function letterHTML(a){
   for(const [n,evs] of Object.entries((typeof DATA!=='undefined'&&DATA.divh)||{}))for(const e of evs){if(e.d!==D[LAST]||e.m==null)continue;
     const q=a.tx.filter(o=>o.n===n&&o.d<e.d).reduce((s,o)=>s+(o.s==='A'?o.q:-o.q),0);
     if(q>0)rows.push(li('💰',`<b>${esc(n)}</b> : dividende de ${F3.format(e.m)} DT par action détaché aujourd'hui sur vos ${F0.format(q)} titres, soit <b class="up">${dt(q*e.m*(1-RAS_DIV))} net</b> (retenue à la source 10 %), crédités sur vos liquidités.`))}
-  if(L.sell.length){rows.push(hd('À VENDRE DANS VOTRE PORTEFEUILLE'));L.sell.forEach(x=>rows.push(li('<span class="down">▼</span>',`<b>${esc(x.n)}</b> · Vente · <span style="white-space:nowrap">score ${x.r.score}</span> · <span style="white-space:nowrap">${px(x.c)} DT</span>`)))}
+  if(L.sell.length){rows.push(hd('À VENDRE DANS VOTRE PORTEFEUILLE'));L.sell.forEach(x=>rows.push(li('<span class="down">▼</span>',`<b>${esc(x.n)}</b> · Vente · <span style="white-space:nowrap">score ${scF(x.r.score)}</span> · <span style="white-space:nowrap">${px(x.c)} DT</span>`)))}
   const buy=L.buy.slice(0,5);if(buy.length){rows.push(hd('OPPORTUNITÉS D’ACHAT'));buy.forEach(x=>rows.push(li('<span class="up">▲</span>',`<b>${esc(x.n)}</b> · ${x.r.concl} · <span style="white-space:nowrap">score +${x.r.score}</span> · <span style="white-space:nowrap">${px(x.c)} DT</span>`)))}
   const al=rows.length?`<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:34px"><col></colgroup>${rows.join('')}</table>`:'<p class="muted" style="margin:0">Aucune alerte aujourd’hui : rien à vendre dans votre portefeuille et pas de nouvelle opportunité d’achat.</p>';
   return `<div style="max-width:640px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden">
@@ -1901,7 +1905,7 @@ const LESSONS=[
  {id:'stoch',t:'Le stochastique',d:'Confirmer le RSI : la position du cours dans sa fourchette récente.',
   txt:`<p>Le <b>stochastique</b> situe le cours de clôture dans la fourchette des 14 dernières séances, entre le plus bas (0) et le plus haut (100). Il a deux lignes : <b>%K</b>, la ligne rapide, et <b>%D</b>, sa moyenne sur 3 séances.</p>
   <ul><li><b>Au-dessus de 80</b> : le cours clôture près de ses plus hauts récents, zone de <b>surachat</b>.</li><li><b>En dessous de 20</b> : il clôture près de ses plus bas, zone de <b>survente</b>.</li><li>Le signal le plus utile est le <b>croisement</b> : en zone de survente, quand %K repasse au-dessus de %D, un rebond se prépare. En zone de surachat, quand %K repasse sous %D, un repli se prépare.</li></ul>
-  <p><b>Pourquoi l'ajouter au RSI ?</b> Les deux mesurent l'essoufflement d'un mouvement, mais de façon différente. Quand le RSI et le stochastique donnent le même signal, il est plus fiable. La lecture technique compte +1 pour une sortie de survente confirmée, −1 pour une sortie de surachat.</p>
+  <p><b>Pourquoi l'ajouter au RSI ?</b> Les deux mesurent l'essoufflement d'un mouvement, mais de façon différente. Quand le RSI et le stochastique donnent le même signal, il est plus fiable. La lecture technique compte +0,5 pour une sortie de survente confirmée, −0,5 pour une sortie de surachat.</p>
   <div class="tip-box">Le stochastique réagit vite et donne beaucoup de signaux. Utilise-le pour choisir le moment d'entrée, jamais seul pour décider.</div>`,
   demo:(s,f,t)=>{const m=[];for(let i=Math.max(1,f);i<=t;i++){const k=s.st.k[i],d=s.st.d[i],kp=s.st.k[i-1],dp=s.st.d[i-1];if(k==null||d==null||kp==null||dp==null)continue;if(kp<=dp&&k>d&&k<=25)m.push({i,color:'var(--up)'});else if(kp>=dp&&k<d&&k>=75)m.push({i,color:'var(--down)'})}
     return{panels:[PX(s),{h:110,title:'Stochastique (14, 3, 3)',fixed:[0,100],ticks:[20,50,80],refs:[20,80],fmt:v=>F0.format(v),lines:[{v:s.st.k,color:'var(--c1)',label:'%K'},{v:s.st.d,color:'var(--c2)',label:'%D'}]}],marks:m}}},
@@ -1931,19 +1935,19 @@ const LESSONS=[
   demo:(s,f,t)=>({panels:[PX(s,{lines:[{v:s.m200,color:'var(--muted)',dash:'4 3',label:'MM 200'}]})]})},
  {id:'conclusion',t:'Tirer une conclusion : acheter, attendre, vendre',d:'Combiner les signaux comme le fait la lecture technique.',
   txt:`<p>Aucun indicateur ne suffit seul. La lecture technique de l'application additionne les signaux et donne un <b>score</b> :</p>
-  <ul><li>+1 si le cours est au-dessus de la MM 50, −1 sinon ; pareil pour la MM 200.</li><li>+1 ou −1 pour un croisement récent MM 20 / MM 50 ou MM 50 / MM 200.</li><li>+1 si le RSI est en survente (≤ 30), −1 s'il est en surachat (≥ 70).</li><li>+1 si le MACD est au-dessus de son signal, −1 en dessous.</li><li>+1 ou −1 pour une divergence RSI, et pour une forte variation confirmée par le volume.</li><li>+1 pour une sortie de survente du stochastique, −1 pour une sortie de surachat.</li><li>+1 si l'OBV monte sur 20 séances, −1 s'il baisse.</li><li>Si les fondamentaux sont renseignés : +1 pour un PER inférieur à 10 ou un rendement d'au moins 5 %, −1 pour un PER supérieur à 25 ou une perte.</li></ul>
-  <p><b>Score ≥ +3 → Achat</b> (ou Renforcer si tu as déjà le titre). <b>Score ≤ −3 → Vente</b>. Entre les deux → <b>Attendre</b> (ou Maintien si tu détiens le titre). Pour un titre peu liquide, l'achat devient « Achat prudent ». Pour un titre très peu liquide, la conclusion devient « Non fiable ».</p>
+  <ul><li><b>Signaux de fond (2 points)</b> : cours au-dessus ou au-dessous de la MM 200 (+2 / −2) ; croisement récent MM 50 / MM 200 (+2 / −2) ; ADX ≥ 25 avec acheteurs ou vendeurs dominants (+2 / −2).</li><li><b>Signaux moyens (1 point)</b> : cours et MM 50 ; croisement récent MM 20 / MM 50 ; MACD et son signal ; OBV sur 20 séances ; divergence RSI ; ratio gain / risque (≥ 2 ou &lt; 1) ; PER (&lt; 10 ou &gt; 25, ou société en perte) ; rendement du dividende ≥ 5 %.</li><li><b>Signaux nerveux (0,5 point)</b> : RSI en survente ou en surachat ; stochastique ; forte variation confirmée par le volume ; alertes de la séance ; série de hausse ou de baisse proche de son record.</li></ul>
+  <p><b>Score ≥ +4 → Achat</b> (ou Renforcer si tu as déjà le titre). <b>Score ≤ −4 → Vente</b>. Entre les deux → <b>Attendre</b> (ou Maintien si tu détiens le titre). Pour un titre peu liquide, l'achat devient « Achat prudent ». Pour un titre très peu liquide, la conclusion devient « Non fiable ».</p>
   <p><b>Méthode en 5 étapes :</b></p>
   <ol><li>Regarde la <b>tendance de fond</b> (MM 200) : on préfère acheter dans une tendance haussière.</li><li>Vérifie la <b>force</b> avec l'ADX : au-dessus de 25, la tendance est fiable.</li><li>Cherche le <b>moment d'entrée</b> : RSI qui sort de la survente, croisement MACD, rebond sur un support.</li><li>Vérifie le <b>volume</b> et la <b>liquidité</b>.</li><li>Fixe ton <b>stop</b> et ton <b>objectif</b>, et calcule le ratio gain / risque avant d'acheter.</li></ol>
   <div class="tip-box">L'analyse technique donne des probabilités, pas des certitudes. Complète-la par l'analyse fondamentale (résultats, dividendes, actualité de la société). Ce simulateur sert à t'entraîner sans risquer ton argent.</div>`,
   demo:(s,f,t)=>({panels:[PX(s,{lines:[{v:s.m50,color:'var(--c3)',label:'MM 50'},{v:s.m200,color:'var(--muted)',dash:'4 3',label:'MM 200'}]}),{h:80,title:'RSI 14',fixed:[0,100],ticks:[30,70],refs:[30,70],fmt:v=>F0.format(v),lines:[{v:s.rsi,color:'var(--c3)',label:'RSI'}]},{h:90,title:'MACD',bars:s.macd.h,fmt:v=>F2.format(v),lines:[{v:s.macd.m,color:'var(--c1)',label:'MACD'},{v:s.macd.s,color:'var(--c2)',label:'Signal'}]}]})},
  {id:'backtest',t:'Le backtest : les signaux marchent-ils vraiment ?',d:'Tester la méthode sur le passé avant de lui faire confiance.',
   txt:`<p>Un <b>backtest</b> consiste à appliquer une règle sur l'historique pour voir ce qu'elle aurait donné. Ici, l'application recalcule le score de la lecture technique pour chaque séance depuis 2022, et regarde ce qui s'est passé <b>20 séances plus tard</b> (environ un mois) après chaque nouveau signal.</p>
-  <ul><li><b>Signaux d'achat</b> (score qui passe à +3 ou plus) : performance moyenne après 20 séances et pourcentage de signaux gagnants.</li><li><b>Signaux de vente</b> (score qui passe à −3 ou moins) : pourcentage de fois où le cours a effectivement baissé ensuite.</li><li><b>Moyenne de toutes les séances</b> : ce qu'on aurait gagné en achetant n'importe quel jour. Un bon signal doit faire <b>mieux que cette moyenne</b>.</li></ul>
+  <ul><li><b>Signaux d'achat</b> (score qui passe à +4 ou plus) : performance moyenne après 20 séances et pourcentage de signaux gagnants.</li><li><b>Signaux de vente</b> (score qui passe à −4 ou moins) : pourcentage de fois où le cours a effectivement baissé ensuite.</li><li><b>Moyenne de toutes les séances</b> : ce qu'on aurait gagné en achetant n'importe quel jour. Un bon signal doit faire <b>mieux que cette moyenne</b>.</li></ul>
   <p>Le test de chaque valeur est disponible dans la page Analyse (« Fiabilité historique »). Ci-dessous, tu peux lancer le test sur toutes les valeurs à la fois.</p>
   <div style="margin:10px 0"><button class="btn small primary" id="btAll">Lancer le backtest sur tout le marché</button><div id="btAllRes" style="margin-top:10px"></div></div>
   <div class="tip-box">Les performances passées ne garantissent pas l'avenir. Un backtest sert à repérer les valeurs sur lesquelles la méthode fonctionne mal, pour s'en méfier. Les traits verts et rouges du graphique montrent les signaux d'achat et de vente passés sur la valeur choisie.</div>`,
-  demo:(s,f,t)=>{const m=[];let pv=null;for(let i=Math.max(210,f);i<=t;i++){const a=scoreAt(s,i);if(a&&a.ok){if(a.sc>=3&&!(pv&&pv.sc>=3))m.push({i,color:'var(--up)'});if(a.sc<=-3&&!(pv&&pv.sc<=-3))m.push({i,color:'var(--down)'})}pv=a}return{panels:[PX(s,{lines:[{v:s.m50,color:'var(--c3)',label:'MM 50'}]})],marks:m}}}
+  demo:(s,f,t)=>{const m=[];let pv=null;for(let i=Math.max(210,f);i<=t;i++){const a=scoreAt(s,i);if(a&&a.ok){if(a.sc>=SEUIL_ACHAT&&!(pv&&pv.sc>=SEUIL_ACHAT))m.push({i,color:'var(--up)'});if(a.sc<=SEUIL_VENTE&&!(pv&&pv.sc<=SEUIL_VENTE))m.push({i,color:'var(--down)'})}pv=a}return{panels:[PX(s,{lines:[{v:s.m50,color:'var(--c3)',label:'MM 50'}]})],marks:m}}}
 ];
 
 /* ---------- Glossaire : bulles d'info sur les termes techniques ---------- */
@@ -1986,7 +1990,7 @@ const GLOSSAIRE={
  'analyse fondamentale':"Étude de la santé de l'entreprise : chiffre d'affaires, bénéfices, dettes, dividendes, perspectives. Elle complète l'analyse technique.",
  'analyse technique':"Étude des graphiques de cours et des volumes passés pour anticiper les mouvements futurs.",
  'dividendes':"Part du bénéfice que l'entreprise verse chaque année à ses actionnaires.",
- 'score':"Total des signaux positifs (+1) et négatifs (−1) des indicateurs. À partir de +3 : achat ; à partir de −3 : vente.",
+ 'score':"Somme pondérée des signaux des indicateurs : 2 points pour les signaux de fond, 1 point pour les signaux moyens, 0,5 point pour les signaux nerveux. À partir de +4 : achat ; à partir de −4 : vente.",
  'MM 20':"Moyenne mobile des cours de clôture des 20 dernières séances, soit environ un mois de bourse. Elle montre la tendance de court terme.",
  'MM 50':"Moyenne mobile des 50 dernières séances, soit environ un trimestre. Elle montre la tendance de moyen terme.",
  'MM 200':"Moyenne mobile des 200 dernières séances, soit environ une année de bourse. Elle montre la tendance de fond.",
@@ -2093,7 +2097,7 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
   const item=(x,type)=>{const isNew=!seen.has(alertKey(x,type)),up=type==='A';const why=(x.r.pts.find(q=>q[0]===(up?'up':'down'))||['',''])[1];
     return`<a href="#action/${encodeURIComponent(x.n)}" class="alitem" style="display:flex;gap:10px;padding:10px 12px;text-decoration:none;color:var(--ink);border-radius:8px;${isNew?'background:rgba(24,119,242,.08)':''}">
       <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:${up?'rgba(22,121,74,.14)':'rgba(192,57,43,.14)'};color:${up?'var(--up)':'var(--down)'}">${up?'▲':'▼'}</div>
-      <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : ${up?`opportunité d’achat (<b>${x.r.concl}</b>, score +${x.r.score})`:`la lecture conseille de <b>vendre</b> ce titre de ton portefeuille (score ${x.r.score})`} à ${px(x.c)} DT.<div class="muted" style="font-size:12px;margin-top:2px">${esc(why)}</div><div style="font-size:11px;margin-top:2px;color:${isNew?'#1877f2':'var(--muted)'}">${dfr(D[LAST])}${isNew?' · nouveau':''}</div></div>
+      <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : ${up?`opportunité d’achat (<b>${x.r.concl}</b>, score +${x.r.score})`:`la lecture conseille de <b>vendre</b> ce titre de ton portefeuille (score ${scF(x.r.score)})`} à ${px(x.c)} DT.<div class="muted" style="font-size:12px;margin-top:2px">${esc(why)}</div><div style="font-size:11px;margin-top:2px;color:${isNew?'#1877f2':'var(--muted)'}">${dfr(D[LAST])}${isNew?' · nouveau':''}</div></div>
       ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
   const ditem=x=>{const isNew=!seen.has(alertKey(x,'D'));return`<a href="#portefeuille" class="alitem" style="display:flex;gap:10px;padding:10px 12px;text-decoration:none;color:var(--ink);border-radius:8px;${isNew?'background:rgba(24,119,242,.08)':''}">
       <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(212,160,23,.18)">💰</div>

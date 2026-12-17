@@ -19,6 +19,12 @@ INDICES = {'TUNINDEX', 'TUNINDEX 20'}
 UA = 'EarnMoney-lettre/1.0 (+https://github.com/elyesmanimdp-cpu/earn-money)'
 
 
+def scf(v):
+    v = round(float(v), 1)
+    t = ('%g' % abs(v)).replace('.', ',')
+    return ('+' if v > 0 else '−' if v < 0 else '') + t
+
+
 def env(k):
     v = os.environ.get(k, '').strip()
     if not v:
@@ -138,12 +144,12 @@ def alertes(pf, sig, raw, date):
     if vente:
         rows.append('<tr><td colspan="2" style="padding:10px 8px 2px;font-size:12px;font-weight:bold;color:#777">À VENDRE DANS VOTRE PORTEFEUILLE</td></tr>')
     for n in vente:
-        rows.append(li('<span style="color:#c0392b">▼</span>', f'<b>{html.escape(n)}</b> · Vente · <span style="white-space:nowrap">score {sig[n]["score"]}</span> · <span style="white-space:nowrap">{fr(sig[n]["c"])}&nbsp;DT</span>'))
+        rows.append(li('<span style="color:#c0392b">▼</span>', f'<b>{html.escape(n)}</b> · Vente · <span style="white-space:nowrap">score {scf(sig[n]["score"])}</span> · <span style="white-space:nowrap">{fr(sig[n]["c"])}&nbsp;DT</span>'))
     achat = sorted((n for n, x in sig.items() if n not in held and x.get('concl') in ('Achat', 'Achat prudent')), key=lambda n: -sig[n]['score'])[:5]
     if achat:
         rows.append('<tr><td colspan="2" style="padding:10px 8px 2px;font-size:12px;font-weight:bold;color:#777">OPPORTUNITÉS D\'ACHAT</td></tr>')
     for n in achat:
-        rows.append(li('<span style="color:#0a7a3e">▲</span>', f'<b>{html.escape(n)}</b> · {sig[n]["concl"]} · <span style="white-space:nowrap">score +{sig[n]["score"]}</span> · <span style="white-space:nowrap">{fr(sig[n]["c"])}&nbsp;DT</span>'))
+        rows.append(li('<span style="color:#0a7a3e">▲</span>', f'<b>{html.escape(n)}</b> · {sig[n]["concl"]} · <span style="white-space:nowrap">score {scf(sig[n]["score"])}</span> · <span style="white-space:nowrap">{fr(sig[n]["c"])}&nbsp;DT</span>'))
     if not sig and not rows:
         return ''
     corps = (f'<table style="width:100%;border-collapse:collapse">{"".join(rows)}</table>' if rows
