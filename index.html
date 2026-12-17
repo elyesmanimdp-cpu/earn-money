@@ -242,6 +242,10 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 #aiFab:active{transform:scale(.94)}
 #aiFab .zz{position:absolute;top:-4px;right:2px;font:700 12px/1 system-ui;color:#3fae8f;letter-spacing:-1px}
 #aiFab.pulse{animation:aiPulse 2.4s ease-out 2}
+#aiFab .aiDot{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#d93025;color:#fff;font:700 13px/22px system-ui;box-shadow:0 0 0 2px #fff;animation:aiDotP 1.2s ease-in-out infinite}
+@keyframes aiDotP{50%{transform:scale(1.18)}}
+#aiFab.busy .zz{display:none}#aiFab.busy::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:3px solid transparent;border-top-color:#3fae8f;animation:aiSpin 1s linear infinite}
+@keyframes aiSpin{to{transform:rotate(360deg)}}
 @keyframes aiPulse{0%{box-shadow:0 6px 20px rgba(0,0,0,.22),0 0 0 0 rgba(63,174,143,.55)}100%{box-shadow:0 6px 20px rgba(0,0,0,.22),0 0 0 18px rgba(63,174,143,0)}}
 #aiBack{position:fixed;inset:0;background:rgba(20,30,40,.45);z-index:60;animation:aiFade .2s}
 #aiPanel{position:fixed;z-index:61;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.3);animation:aiUp .25s ease-out}
@@ -1317,7 +1321,10 @@ const AI_BOT=(w=34)=>`<svg viewBox="0 0 48 48" width="${w}" height="${w}" aria-h
 const AI_SEND='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11.5 21 3l-8.5 18-2.2-7.3z" fill="currentColor"/></svg>';
 const AI_MIC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const AI_LANGS=[['FR','fr-FR'],['AR','ar-TN'],['EN','en-US']];
-let aiConv=null,aiBig=false,aiLang=0,aiRec=null;
+let aiConv=null,aiBig=false,aiLang=0,aiRec=null,aiBusy=false,aiUnread=0,aiRedraw=null;
+/* réponse arrivée chat fermé : pastille rouge sur le ballon, petit son et message */
+function aiBadge(){const f=$('aiFab');if(!f)return;let d=f.querySelector('.aiDot');if(!aiUnread){if(d)d.remove();f.classList.remove('busy');if(aiBusy)f.classList.add('busy');return}if(!d){d=document.createElement('span');d.className='aiDot';f.appendChild(d)}d.textContent=aiUnread}
+function aiNotify(){aiUnread++;aiBadge();try{auInit();if(AU){const C=AU.C;[880,1320].forEach((fq,i)=>{const t=C.currentTime+i*.14,o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.value=fq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+.35);o.connect(g).connect(C.destination);o.start(t);o.stop(t+.4)})}}catch(e){}try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}toast('L’assistant IA a répondu : touche le ballon pour lire la réponse.')}
 function aiKey(){return 'em_ai_'+(ME||'')}
 function aiLoad(){try{return JSON.parse(localStorage.getItem(aiKey())||'[]')}catch(e){return[]}}
 function aiSave(){if(!aiConv||!aiConv.m.length)return;try{const L=aiLoad().filter(c=>c.id!==aiConv.id);L.unshift(aiConv);localStorage.setItem(aiKey(),JSON.stringify(L.slice(0,30)))}catch(e){}aiPush()}
@@ -1381,7 +1388,7 @@ function aiFab(){if(!ME||$('aiFab')||!$('app'))return;const b=document.createEle
     BALL.x=Math.max(B.minX,Math.min(B.maxX,ox+dx));BALL.y=Math.max(B.minY,Math.min(B.maxY,oy+dy))};
   b.onpointerup=()=>{ballAsk();if(sx==null)return;sx=null;BALL.drag=false;if(mv){BALL.vx=Math.max(-1800,Math.min(1800,BALL.vx));BALL.vy=Math.max(-1800,Math.min(1800,BALL.vy))}else{BALL.vx=BALL.vy=0;openAI()}};
   try{const ps=JSON.parse(localStorage.getItem('em_ai_pos')||'null');if(ps){BALL.x=Math.min(innerWidth-72,ps.l*innerWidth);BALL.y=Math.min(innerHeight-110,ps.t*innerHeight)}}catch(e){}
-  $('app').appendChild(b);ballInit(b)}
+  $('app').appendChild(b);ballInit(b);aiBadge()}
 addEventListener('pagehide',()=>{try{if(BALL.x!=null)localStorage.setItem('em_ai_pos',JSON.stringify({l:BALL.x/innerWidth,t:BALL.y/innerHeight}))}catch(e){}});
 function closeAI(){['aiPanel','aiBack','aiClose'].forEach(i=>{const x=$(i);if(x)x.remove()});if(aiRec){try{aiRec.stop()}catch(e){}aiRec=null}const f=$('aiFab');if(f)f.style.display=''}
 function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiNew();
@@ -1396,7 +1403,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     <div class="aiNote">Réponses générées par une IA (Gemini) : elles peuvent contenir des erreurs. Ce n’est pas un conseil en investissement.<br>Vos échanges avec l’assistant sont enregistrés et peuvent être consultés par l’administrateur d’Earn Money.</div>`;
   document.body.appendChild(p);
   if(mob){const x=document.createElement('button');x.id='aiClose';x.innerHTML='✕';x.title='Fermer';x.setAttribute('aria-label','Fermer');x.onclick=closeAI;document.body.appendChild(x)}
-  const f=$('aiFab');if(f)f.style.display='none';lay();aiPull();
+  const f=$('aiFab');if(f)f.style.display='none';aiUnread=0;aiBadge();lay();aiPull();
   const pin=()=>{const x=$('aiClose');if(x&&$('aiPanel'))x.style.top=Math.max(6,$('aiPanel').getBoundingClientRect().top-66)+'px'};pin();setTimeout(pin,300);addEventListener('resize',pin);
   const log=$('aiLog'),q=$('aiQ'),go=$('aiGo');$('aiXh').onclick=closeAI;
   const fmt=aiMd;
@@ -1405,7 +1412,7 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
   const welcome=()=>`<div class="aiWel"><h3>Bonjour, comment puis-je vous aider aujourd’hui ?</h3><p>N’hésitez pas à poser des questions ou à demander de l’aide.</p></div>${pro?'':lock()}
     <div class="aiFaqT">Questions fréquentes :</div>${aiSugg().map(t=>`<button class="aiFaq" data-aisug="${esc(t)}"><i>?</i><span>${esc(t)}</span></button>`).join('')}`;
   const wire=()=>{log.querySelectorAll('[data-aisug]').forEach(b=>b.onclick=()=>ask(b.dataset.aisug));const a=$('aiPro');if(a)a.onclick=closeAI};
-  const draw=()=>{log.innerHTML=aiHist.length?aiHist.map((m,i)=>bub(m.r,m.r==='u'?esc(m.t):fmt(m.t)+(/question\(s\) restante/.test(m.t)?`<div><button class="aiPdf" data-aipdf="${i}">📄 Télécharger en PDF</button></div>`:(m.r==='a'&&i>0&&aiHist[i-1].r==='u'?`<div><button class="aiPdf" data-airetry="${i}">↻ Réessayer</button></div>`:'')))).join(''):welcome();wire();log.querySelectorAll('[data-airetry]').forEach(b=>b.onclick=()=>{const i=+b.dataset.airetry,u=aiHist[i-1];if(!u)return;aiHist.splice(i-1,2);ask(u.t)});log.querySelectorAll('[data-aipdf]').forEach(b=>b.onclick=()=>{const i=+b.dataset.aipdf,u=aiHist[i-1];aiPdf(u&&u.r==='u'?u.t:'',aiHist[i].t)});log.scrollTop=aiHist.length?log.scrollHeight:0};
+  const draw=()=>{log.innerHTML=aiHist.length?aiHist.map((m,i)=>bub(m.r,m.r==='u'?esc(m.t):fmt(m.t)+(/question\(s\) restante/.test(m.t)?`<div><button class="aiPdf" data-aipdf="${i}">📄 Télécharger en PDF</button></div>`:(m.r==='a'&&i>0&&aiHist[i-1].r==='u'?`<div><button class="aiPdf" data-airetry="${i}">↻ Réessayer</button></div>`:'')))).join(''):welcome();wire();log.querySelectorAll('[data-airetry]').forEach(b=>b.onclick=()=>{const i=+b.dataset.airetry,u=aiHist[i-1];if(!u)return;aiHist.splice(i-1,2);ask(u.t)});log.querySelectorAll('[data-aipdf]').forEach(b=>b.onclick=()=>{const i=+b.dataset.aipdf,u=aiHist[i-1];aiPdf(u&&u.r==='u'?u.t:'',aiHist[i].t)});if(aiBusy&&aiHist.length&&aiHist[aiHist.length-1].r==='u')log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit… Tu peux fermer cette fenêtre : le ballon te préviendra quand la réponse sera prête.</span>'));log.scrollTop=aiHist.length?log.scrollHeight:0};
   const history=async()=>{if(!aiPulled&&sb){log.innerHTML='<div class="muted">Chargement de l’historique…</div>';await aiPull()}const L=aiLoad();log.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:16px">Historique</b><button class="btn small" id="aiBackH">← Retour</button></div>`+
     (L.length?L.map(c=>`<button class="aiHi" data-aih="${c.id}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((c.m.find(m=>m.r==='u')||{t:'Discussion'}).t)}</span><span class="muted" style="flex:none;font-size:12px">${new Date(c.t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} ${new Date(c.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></button>`).join('')+`<button class="btn small" id="aiClr" style="margin-top:8px">Effacer l’historique</button>`:'<div class="empty">Aucune discussion enregistrée.</div>');
     $('aiBackH').onclick=draw;log.querySelectorAll('[data-aih]').forEach(b=>b.onclick=()=>{const c=aiLoad().find(x=>x.id==b.dataset.aih);if(c){aiConv=c;aiHist=c.m;draw()}});
@@ -1430,16 +1437,19 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
     r.onerror=e=>{const M={'not-allowed':'Autorise le micro pour ce site dans les réglages du navigateur.','service-not-allowed':'Ce navigateur ne permet pas la dictée : ouvre le site dans Chrome.','no-speech':'Je n’ai rien entendu : touche le micro et parle.','audio-capture':'Aucun micro trouvé sur cet appareil.','network':'La dictée a besoin d’Internet.','language-not-supported':'Cette langue n’est pas prise en charge pour la dictée.'};if(e.error!=='aborted')toast(M[e.error]||('Dictée impossible ('+e.error+').'))};
     $('aiMic').classList.add('on');try{r.start()}catch(e){aiRec=null;$('aiMic').classList.remove('on')}};
   const ask=async v=>{v=(v||'').trim();if(v.length<3){q.focus();return}
+    if(aiBusy){toast('L’assistant prépare encore la réponse précédente.');return}
     if(!pro){if(aiHist.length){aiNew()}draw();const l=$('aiLock');if(l){l.scrollIntoView({behavior:'smooth',block:'center'});l.animate([{transform:'scale(1)'},{transform:'scale(1.03)'},{transform:'scale(1)'}],{duration:400})}return}
     if(!sb){aiHist.push({r:'u',t:v},{r:'a',t:'L’assistant fonctionne seulement en ligne.'});draw();return}
-    const hist=aiHist.slice(-6);aiHist.push({r:'u',t:v,ts:Date.now()});aiConv.t=Date.now();q.value='';draw();log.insertAdjacentHTML('beforeend',bub('a','<span class="muted">L’assistant réfléchit…</span>'));log.scrollTop=log.scrollHeight;go.disabled=true;
+    const hist=aiHist.slice(-6),C=aiConv;aiHist.push({r:'u',t:v,ts:Date.now()});aiConv.t=Date.now();aiSave();q.value='';aiBusy=true;aiBadge();draw();go.disabled=true;
     let ans;try{const call=async ses=>{const{data,error}=await sb.functions.invoke('assistant',{body:{q:v,ctx:aiCtx(v),hist,...(aiNeedsCalc(v)?{csv:aiCsv(v)}:{})},headers:{Authorization:'Bearer '+ses.access_token}});let d=data;if(error){try{d=await error.context.json()}catch(e){const st=error&&error.context&&error.context.status;d={error:'L’assistant est indisponible pour le moment'+(st?` (code ${st})`:` (${(error&&error.name)||'réseau'})`)+'.'}}}return d};
       let ses=(await sb.auth.getSession()).data.session;if(!ses)throw new Error('session');let d=await call(ses);
       if(d&&d.error&&/^Connecte-toi/.test(d.error)){const rf=await sb.auth.refreshSession();if(rf.data&&rf.data.session)d=await call(rf.data.session);if(d&&d.error&&/^Connecte-toi/.test(d.error))d={error:'Ta session de connexion sur cet appareil n’est plus valable (tu t’es peut-être déconnecté sur un autre appareil). Déconnecte-toi avec le bouton en haut à droite, puis reconnecte-toi.'}}
       const dbg=d&&acct()&&acct().role==='admin'&&(d.model||d.trace)?`\n\n_[admin] modèle : ${d.model||'–'} · calcul par code : ${d.calc?'oui':'non'}${d.trace&&d.trace.length?' · essais : '+d.trace.join(' | '):''}_`:'';
       ans=d&&d.answer?d.answer+dbg+(d.left!=null?`\n\n_${d.left} question(s) restante(s) aujourd’hui_`:''):((d&&d.error)||'L’assistant est indisponible pour le moment.')+dbg}
     catch(e){ans='L’assistant est indisponible pour le moment.'}
-    aiHist.push({r:'a',t:ans,ts:Date.now()});aiSave();go.disabled=false;if($('aiPanel')){draw();q.focus()}};
+    C.m.push({r:'a',t:ans,ts:Date.now()});C.t=Date.now();const cur=aiConv;aiConv=C;aiSave();aiConv=cur;aiBusy=false;aiBadge();
+    if($('aiPanel')&&aiRedraw)aiRedraw();else aiNotify()};
+  aiRedraw=()=>{draw();const g=$('aiGo');if(g)g.disabled=aiBusy;const qq=$('aiQ');if(qq&&innerWidth>=700)qq.focus()};go.disabled=aiBusy;
   go.onclick=()=>ask(q.value);q.onkeydown=e=>{if(e.key==='Enter')ask(q.value)};draw();if(!mob)q.focus()}
 
 function pageAction(name){
