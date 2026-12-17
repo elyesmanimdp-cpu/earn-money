@@ -43,3 +43,4 @@ jobs:
         run: |
           sleep 5
           curl -s -X POST "https://$REF.supabase.co/functions/v1/assistant" -H "Content-Type: application/json" -d '{"q":"test"}' -w '\nHTTP %{http_code}\n'
+          curl -s -X POST "https://$REF.supabase.co/functions/v1/actus" -H "Content-Type: application/json" -d '{}' | head -c 1500; echo
