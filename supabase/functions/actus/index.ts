@@ -9,6 +9,7 @@ const REQUETES = [
   '"Bourse de Tunis"', "Tunindex", "BVMT bourse", '"société cotée" Tunisie bourse',
   "ilboursa", "dividende Tunisie société cotée", "résultats semestriels Tunisie société cotée",
 ];
+const FINANCE = /bourse|tunindex|bvmt|cot[ée]e?s?\b|dividende|action(s|naires?)?\b|b[ée]n[ée]fice|r[ée]sultats?|chiffre d.affaires|revenus|ipo|introduction|augmentation de capital|banque|bank|leasing|assurance|cmf|fcp|sicav|obligataire|emprunt|semestre|trimestre|indicateurs d.activit[ée]|capitalisation|march[ée] financier|ilboursa|investissement|investisseurs?/i;
 let cache: { t: number; items: unknown[] } | null = null;
 
 const dec = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
@@ -38,7 +39,7 @@ Deno.serve(async (req) => {
     const limite = Date.now() - 14 * 864e5;
     for (const l of lots) if (l.status === "fulfilled") for (const x of l.value) {
       const k = x.t.toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, " ").trim().slice(0, 70);
-      if (!x.t || !x.u || vus.has(k) || x.d < limite) continue;
+      if (!x.t || !x.u || vus.has(k) || x.d < limite || !FINANCE.test(x.t)) continue;
       vus.add(k); items.push(x);
     }
     items.sort((a, b) => b.d - a.d);
