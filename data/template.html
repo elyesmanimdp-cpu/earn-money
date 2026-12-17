@@ -760,7 +760,7 @@ async function pullAccounts(){if(!sb)return;const{data,error}=await sb.from('acc
   if(ME&&memUsers&&memUsers[ME]&&!u[ME])u[ME]=memUsers[ME];memUsers=u;
   const fr=await sb.from('settings').select('value').eq('key','fund').maybeSingle();fundMem=(fr.data&&fr.data.value)||{};return true}
 function newAccount(em,extra){const adm=normEmail(em)===ADMIN_EMAIL;return{prenom:adm?'Administrateur':'',nom:'',name:adm?'Administrateur':'',phone:'',address:'',city:'',newsletter:false,role:adm?'admin':'client',
-  createdAt:new Date().toISOString(),expires:adm?undefined:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'pro',trialPro:true,...(extra||{})}}
+  createdAt:new Date().toISOString(),expires:adm?undefined:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'pro',trialPro:true,feeRate:FEE_DEFAUT,feeDef:1,...(extra||{})}}
 async function openOnline(user){ // après connexion Supabase : charge les comptes, crée la fiche si besoin
   const em=normEmail(user.email);ME=em;if(!(await pullAccounts()))throw new Error('load');
   if(!memUsers[em]){let pend=null;try{pend=(store.get('sb_pending',{})||{})[em]||null}catch(e){}
@@ -887,7 +887,7 @@ $('authForm').onsubmit=async e=>{e.preventDefault();if(ONLINE)return onlineSubmi
     if(pw.length<6)return err('Le mot de passe doit contenir au moins 6 caractères.');
     if(u[em])return err('Un compte existe déjà avec cette adresse.');
     u[em]={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked,role:'client',
-      pass:h,createdAt:new Date().toISOString(),expires:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'pro',trialPro:true};saveUsers(u)}
+      pass:h,createdAt:new Date().toISOString(),expires:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'pro',trialPro:true,feeRate:FEE_DEFAUT,feeDef:1};saveUsers(u)}
   else{if(!u[em]||u[em].pass!==h){$('authErr').textContent='Adresse e-mail ou mot de passe incorrect.';return}
     ensureExpiry(u[em]);const st=accessState(u[em]);if(!st.ok){saveUsers(u);$('authErr').textContent=accessMsg(st);return}}
   ME=em;try{sessionStorage.setItem('sb_me',em)}catch(e){}store.set('sb_last',em);store.set('sb_remember',$('fRemember').checked?em:null);enter()};
@@ -1018,6 +1018,8 @@ function printMonthStmt(ym){const a=acct(),w=window.open('','_blank');if(!w){toa
   ${monthStmtHTML(a,ym)}</div><div class="no"><button onclick="print()">Enregistrer en PDF</button></div>
   <script>const w=document.getElementById('w'),h=w.scrollHeight;if(h>1040)w.style.zoom=Math.max(.5,1040/h);setTimeout(()=>print(),400)<\/script></body></html>`);
   w.document.close()}
+const FEE_DEFAUT=0.8; /* courtage de Tunisie Valeurs, compte libre : 0,80 % HT par transaction */
+function migrateFee(){const x=acct();if(!x||x.feeDef)return;if(x.feeRate==null||+x.feeRate===0)x.feeRate=FEE_DEFAUT;x.feeDef=1;saveAcct(x)}
 function migrateStamp(){const x=acct();if(!x||x.stampDay)return;x.stampDay=1;if((x.tx||[]).length&&(+x.stamp||0)>0)refees(x);saveAcct(x)}
 
 let OD=null;
@@ -2219,7 +2221,7 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
   const one=items.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><span class="nbS">${esc(x.s||'')}${x.d?' · '+nbAgo(x.d):''}</span><span class="nbD">◆</span>`).join('');
   T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${one}</span><span style="padding-left:16px">${one}</span>`;void T.offsetWidth;
   const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}
-function route(){if(!ME)return;migrateStamp();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
+function route(){if(!ME)return;migrateStamp();migrateFee();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client')&&!isAdmin())page='accueil';
