@@ -1815,22 +1815,34 @@ function scenBT(sc,o,from){return withW(sc[2],()=>{let n=0,w=0,sr=0,ns=0,ws=0;TR
   for(let i=Math.max(210,from);i+H_BT<=LAST;i++){const a=scoreAt(s,i);const j=lastIdx(s.c,i+H_BT);if(!a||s.c[j]==null||s.c[i]==null){pb=ps=false;continue}const r=s.c[j]/s.c[i]-1;
     const b=a.ok&&a.sc>=o.achat&&(!o.filtre||mktUp(i)),v=a.ok&&a.sc<=o.vente;if(b&&!pb){n++;sr+=r;if(r>0)w++}if(v&&!ps){ns++;if(r<0)ws++}pb=b;ps=v}});
   return{n,win:n?w/n:null,avg:n?sr/n:null,ns,wins:ns?ws/ns:null}})}
+/* combinaison : un signal n'est retenu que si TOUS les scénarios choisis le donnent le même jour */
+function scenBTmulti(L,filtre,from){const st=Math.max(210,from),SC={};
+  L.forEach((x,k)=>withW(x.W,()=>TRADABLE.forEach(nm=>{const s=S(nm),arr=SC[nm]=SC[nm]||[];for(let i=st;i+H_BT<=LAST;i++){const a=scoreAt(s,i);(arr[i]=arr[i]||[])[k]=a&&a.ok?a.sc:null}})));
+  let n=0,w=0,sr=0,ns=0,ws=0;TRADABLE.forEach(nm=>{const s=S(nm),arr=SC[nm];let pb=false,ps=false;
+    for(let i=st;i+H_BT<=LAST;i++){const v=arr[i],j=lastIdx(s.c,i+H_BT);if(!v||s.c[j]==null||s.c[i]==null||v.some(z=>z==null)){pb=ps=false;continue}const r=s.c[j]/s.c[i]-1;
+      const b=L.every((x,k)=>v[k]>=x.achat)&&(!filtre||mktUp(i)),q=L.every((x,k)=>v[k]<=x.vente);if(b&&!pb){n++;sr+=r;if(r>0)w++}if(q&&!ps){ns++;if(r<0)ws++}pb=b;ps=q}});
+  return{n,win:n?w/n:null,avg:n?sr/n:null,ns,wins:ns?ws/ns:null}}
 function pageScenarios(){if(!isAdmin()){location.hash='#accueil';return}
-  if(!SCN){const c=SCORE_CFG;SCN={id:(c&&c.id)||'actuelle',filtre:MKT_F,achat:SEUIL_ACHAT,vente:SEUIL_VENTE,idx:null}}
+  if(!SCN){const c=SCORE_CFG;SCN={id:(c&&c.id)||'actuelle',filtre:MKT_F,achat:SEUIL_ACHAT,vente:SEUIL_VENTE,idx:null,combo:[]}}
   const live=SCORE_CFG||{id:'actuelle',nom:SCENARIOS[0][1],achat:4,vente:-4,filtre:true},same=live.id===SCN.id&&+live.achat===SCN.achat&&+live.vente===SCN.vente&&(live.filtre!==false)===SCN.filtre;
   const sc=SCENARIOS.find(x=>x[0]===SCN.id)||SCENARIOS[0],i=SCN.idx==null?LAST:SCN.idx,A=scenAlerts(sc,SCN,i);
+  const CO=(SCN.combo||[]).filter(id=>id!==sc[0]).map(id=>SCENARIOS.find(x=>x[0]===id)).filter(Boolean);
+  if(CO.length){CO.forEach(c=>{const B=scenAlerts(c,{achat:c[3],vente:-4,filtre:SCN.filtre},i),nb=new Set(B.buy.map(x=>x.n)),ns=new Set(B.sell.map(x=>x.n));A.buy=A.buy.filter(x=>nb.has(x.n));A.sell=A.sell.filter(x=>ns.has(x.n))})}
   const row=(x,up)=>`<tr data-go="${esc(x.n)}" style="cursor:pointer"><td style="text-align:left"><b>${esc(x.n)}</b>${x.pr?' <span class="muted" style="font-size:11px">peu liquide</span>':''}<div class="muted" style="font-size:11px;white-space:normal">${esc(((x.r.pts.find(q=>q[0]===(up?'up':'down'))||['',''])[1]))}</div></td><td class="num">${px(x.c)}</td><td class="num"><b class="${up?'up':'down'}">${scF(x.sc)}</b></td></tr>`;
   const tab=(L,up)=>L.length?`<div class="tw"><table><thead><tr><th style="text-align:left">Valeur</th><th>Cours</th><th>Score</th></tr></thead><tbody>${L.map(x=>row(x,up)).join('')}</tbody></table></div>`:`<div class="empty">Aucune valeur.</div>`;
   V().innerHTML=`<div class="toolbar"><a href="#admin" class="btn small" style="text-decoration:none">← Espace administrateur</a></div>
   <h2>Scénarios de score</h2><div class="sub">Choisis une pondération et un filtre : les alertes d’achat et de vente sont recalculées aussitôt, pour toi seulement. Le bouton « Appliquer à tous les utilisateurs » met ce réglage en service pour tout le monde.</div>
   <div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-color:var(--accent)"><div><b>En service pour tous :</b> ${esc(live.nom||SCENARIOS[0][1])} · achat ≥ ${scF(+live.achat)} · vente ≤ ${scF(+live.vente)} · filtre de marché ${live.filtre!==false?'activé':'désactivé'}${live.t?`<div class="muted" style="font-size:12px">depuis le ${new Date(live.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>
-    ${same?'<span class="pill up">Réglage affiché = réglage en service</span>':'<button class="btn small buy" id="scApply">Appliquer à tous les utilisateurs</button>'}</div>
+    ${same&&!(SCN.combo||[]).length?'<span class="pill up">Réglage affiché = réglage en service</span>':(SCN.combo||[]).length?'<span class="muted" style="font-size:12px">Une combinaison se teste ici ; pour la mettre en service, décoche « Combiner avec »</span>':'<button class="btn small buy" id="scApply">Appliquer à tous les utilisateurs</button>'}</div>
   <div class="card" style="margin-bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
     <label style="margin:0;flex:1 1 260px">Scénario<select id="scSel">${SCENARIOS.map(x=>`<option value="${x[0]}"${x[0]===sc[0]?' selected':''}>${esc(x[1])}${x[0]==='actuelle'?' · en service':''}</option>`).join('')}</select></label>
     <label style="margin:0;width:110px">Seuil d’achat<input type="number" id="scA" step="0.5" value="${SCN.achat}"></label>
     <label style="margin:0;width:110px">Seuil de vente<input type="number" id="scV" step="0.5" value="${SCN.vente}"></label>
     <label style="margin:0;width:170px">Séance<input type="date" id="scD" value="${D[i]}" min="${D[260]}" max="${D[LAST]}"></label>
-    <label style="margin:0 0 8px;display:flex;gap:8px;align-items:center;color:var(--ink);flex-basis:100%"><input type="checkbox" id="scF"${SCN.filtre?' checked':''}> Filtre de marché : pas d’achat quand le TUNINDEX est sous sa MM 50 <span class="muted">(le ${dfr(D[i])}, le TUNINDEX est ${A.mk?'<b class="up">au-dessus</b>':'<b class="down">en dessous</b>'} de sa MM 50)</span></label></div>
+    <label style="margin:0 0 8px;display:flex;gap:8px;align-items:center;color:var(--ink);flex-basis:100%"><input type="checkbox" id="scF"${SCN.filtre?' checked':''}> Filtre de marché : pas d’achat quand le TUNINDEX est sous sa MM 50 <span class="muted">(le ${dfr(D[i])}, le TUNINDEX est ${A.mk?'<b class="up">au-dessus</b>':'<b class="down">en dessous</b>'} de sa MM 50)</span></label>
+    <div style="flex-basis:100%;font-size:14px"><b>Combiner avec</b> <span class="muted" style="font-size:12px">(on ne garde que les alertes données aussi par chacun des scénarios cochés, avec leur propre seuil d’achat et un seuil de vente de −4)</span>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">${SCENARIOS.filter(x=>x[0]!==sc[0]).map(x=>`<label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink);font-weight:400"><input type="checkbox" data-combo="${x[0]}"${(SCN.combo||[]).includes(x[0])?' checked':''}> ${esc(x[1].split(' (')[0])} <span class="muted">(≥ ${scF(x[3])})</span></label>`).join('')}</div></div></div>
+  ${CO.length?`<div class="card" style="margin-bottom:14px;font-size:14px">Combinaison : <b>${esc(sc[1].split(' (')[0])}</b> + ${CO.map(c=>`<b>${esc(c[1].split(' (')[0])}</b>`).join(' + ')} · seules les alertes communes sont affichées.</div>`:''}
   <div class="grid g2">
     <div class="card"><h3 style="margin-top:0">Alertes d’achat <span class="pill up">${A.buy.length}</span></h3>${SCN.filtre&&!A.mk?'<div class="muted" style="margin-bottom:8px">Le filtre de marché bloque tous les achats ce jour-là.</div>':''}${tab(A.buy,true)}</div>
     <div class="card"><h3 style="margin-top:0">Alertes de vente <span class="pill down">${A.sell.length}</span></h3>${tab(A.sell,false)}</div></div>
@@ -1844,8 +1856,9 @@ function pageScenarios(){if(!isAdmin()){location.hash='#accueil';return}
   $('scSel').onchange=()=>{const x=SCENARIOS.find(y=>y[0]===$('scSel').value);SCN.id=x[0];SCN.achat=x[3];pageScenarios()};
   $('scA').onchange=()=>{const v=+$('scA').value;if(isFinite(v))SCN.achat=v;pageScenarios()};$('scV').onchange=()=>{const v=+$('scV').value;if(isFinite(v))SCN.vente=v;pageScenarios()};
   $('scF').onchange=()=>{SCN.filtre=$('scF').checked;pageScenarios()};
+  V().querySelectorAll('[data-combo]').forEach(c=>c.onchange=()=>{const id=c.dataset.combo;SCN.combo=(SCN.combo||[]).filter(x=>x!==id);if(c.checked)SCN.combo.push(id);pageScenarios()});
   $('scD').onchange=()=>{const k=dIdx($('scD').value);SCN.idx=k>=LAST?null:k;pageScenarios()};
-  $('scBt').onclick=()=>{$('scBtR').textContent='Calcul en cours…';setTimeout(()=>{const B=scenBT(sc,SCN,LAST-500),H=(()=>{let n=0,t=0;TRADABLE.forEach(nm=>{const s=S(nm);for(let i=LAST-500;i+H_BT<=LAST;i++){if(s.c[i]==null)continue;const j=lastIdx(s.c,i+H_BT);if(s.c[j]==null)continue;n++;t+=s.c[j]/s.c[i]-1}});return{avg:n?t/n:0}})();
+  $('scBt').onclick=()=>{$('scBtR').textContent='Calcul en cours…';setTimeout(()=>{const B=CO.length?scenBTmulti([{W:sc[2],achat:SCN.achat,vente:SCN.vente},...CO.map(c=>({W:c[2],achat:c[3],vente:-4}))],SCN.filtre,LAST-500):scenBT(sc,SCN,LAST-500),H=(()=>{let n=0,t=0;TRADABLE.forEach(nm=>{const s=S(nm);for(let i=LAST-500;i+H_BT<=LAST;i++){if(s.c[i]==null)continue;const j=lastIdx(s.c,i+H_BT);if(s.c[j]==null)continue;n++;t+=s.c[j]/s.c[i]-1}});return{avg:n?t/n:0}})();
     $('scBtR').innerHTML=`<b>Achats :</b> ${F0.format(B.n)} signaux · <b>${B.win==null?'–':pct(B.win,false)}</b> gagnants · <b class="${cls(B.avg||0)}">${B.avg==null?'–':pct(B.avg)}</b> en moyenne à ${H_BT} séances<br><b>Ventes :</b> ${F0.format(B.ns)} signaux · ${B.wins==null?'–':pct(B.wins,false)} suivis d’une baisse<br><span class="muted">Repère : une action prise au hasard fait ${pct(H.avg)} en moyenne à ${H_BT} séances sur la même période.</span>`},30)}}
 /* ---------- Espace administrateur ---------- */
 function clients(){migrateExpiry();const u=users();return Object.entries(u).filter(([e,a])=>a.role!=='admin').map(([e,a])=>{const t=totals(a),us=usage(a);return{e,a,t,us}})}
