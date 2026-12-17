@@ -300,6 +300,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 @media(prefers-reduced-motion:reduce){#newsBar .nbT{animation-duration:400s}}
 #proBadge{margin-left:6px;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55);vertical-align:2px}
 .planPts details{border-bottom:1px solid var(--line);padding:7px 0}.planPts summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}.planPts summary::-webkit-details-marker{display:none}.planPts summary::before{content:'✓';color:var(--brand);margin-right:8px}.planPts summary::after{content:'+';color:var(--muted,#888);font-weight:700;margin-left:auto}.planPts details[open] summary::after{content:'−'}.planPts details>div{font-size:13.5px;line-height:1.55;color:var(--muted,#666);padding:6px 0 2px 22px}
+.aiSway{display:grid;place-items:center;width:100%;height:100%;transform-origin:50% 135%;will-change:transform;position:relative}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -842,8 +843,8 @@ const PLANS={standard:{nom:'Standard',prix:20,texte:"Tout pour s'entraîner à i
  pro:{nom:'Pro',prix:30,texte:"Tout l'abonnement Standard, avec en plus un Assistant IA, un bandeau d'information et la rubrique « Bourse en direct ».",points:[
   ['Tout le contenu de l\'abonnement Standard',"Portefeuille fictif, cours de clôture, analyse technique, alertes, Mon labo, Apprendre, lettre de clôture et relevé mensuel."],
   ['Assistant IA',"Posez vos questions par écrit ou à la voix, sur toutes les pages. L'assistant explique les signaux d'un titre, analyse votre portefeuille et réalise des études sur l'historique des cours (plus fortes hausses et baisses, comportement le lendemain, classements, comparaisons…). Il présente les résultats en tableau, trace des graphiques (cours, volumes, comparaison de valeurs) et chaque réponse se télécharge en PDF."],
-  ['Bandeau d\'information',"Un bandeau défilant en bas de toutes les pages. Pendant la séance : l'activité du marché en cours (plus fortes hausses et baisses, volumes, cours). En dehors de la séance : les dernières nouvelles de la Bourse de Tunis et des sociétés cotées, mises à jour régulièrement."],
-  ['Bourse en direct',"Suivez les cours pendant la séance et entraînez-vous à investir dans les conditions du marché, avec des cours mis à jour plusieurs fois par heure."]]}};
+  ['Bandeau d\'information',"Un bandeau défilant en bas de toutes les pages, avec les dernières nouvelles de la Bourse de Tunis et des sociétés cotées, mises à jour régulièrement. Bientôt, pendant la séance : l'activité du marché en cours (plus fortes hausses et baisses, volumes, cours)."],
+  ['Bourse en direct (bientôt)',"Suivez les cours pendant la séance et entraînez-vous à investir dans les conditions du marché, avec des cours mis à jour plusieurs fois par heure."]]}};
 const planOf=a=>a&&a.role==='admin'?'pro':(a&&a.plan==='pro'?'pro':'standard');
 const isPro=()=>planOf(acct())==='pro';
 function planPill(a){const p=planOf(a);return`<span class="pill${p==='pro'?' up':''}" title="Abonnement ${PLANS[p].nom} : ${PLANS[p].prix} DT par mois">${PLANS[p].nom}</span>`}
@@ -1328,11 +1329,24 @@ async function aiPull(){if(!sb||aiPulled)return false;const id=await aiUid();if(
     const R=(data&&Array.isArray(data.convs))?data.convs:[],M=new Map();[...aiLoad(),...R].forEach(c=>{if(!c||!c.id||!Array.isArray(c.m))return;const o=M.get(c.id);if(!o||(c.t||0)>(o.t||0)||c.m.length>o.m.length)M.set(c.id,c)});
     const L=[...M.values()].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,30);localStorage.setItem(aiKey(),JSON.stringify(L));return true}catch(e){return false}}
 function aiNew(){aiConv={id:Date.now(),t:Date.now(),m:[]};aiHist=aiConv.m}
-function aiFab(){if(!ME||$('aiFab')||!$('app'))return;const b=document.createElement('button');b.id='aiFab';b.title='Assistant IA';b.setAttribute('aria-label','Ouvrir l’assistant IA');b.innerHTML=AI_BOT(38)+'<span class="zz">z<sup>z</sup></span>';b.className='pulse';
+/* bulle de l'assistant : balancement comme un ballon quand on incline le téléphone */
+let SW={a:0,v:0,tilt:0,kick:0,run:false,ok:false,asked:false};
+function aiSway(b){if(SW.run||matchMedia('(prefers-reduced-motion: reduce)').matches)return;SW.run=true;
+  const onOri=e=>{if(e.gamma==null)return;SW.ok=true;const g=Math.max(-45,Math.min(45,e.gamma));SW.tilt=-g*0.6};
+  addEventListener('deviceorientation',onOri);
+  SW.onOri=onOri;let last=performance.now();
+  const step=t=>{const f=$('aiFab'),el=f&&f.querySelector('.aiSway');if(!el){SW.run=false;return}const dt=Math.min(.05,(t-last)/1000);last=t;
+    const idle=SW.ok?0:4*Math.sin(t/900);const target=Math.max(-28,Math.min(28,SW.tilt+idle+SW.kick));SW.kick*=.9;
+    SW.v+=((target-SW.a)*38-SW.v*4.2)*dt;SW.a+=SW.v*dt;if(!document.hidden)el.style.transform=`rotate(${SW.a.toFixed(2)}deg)`;requestAnimationFrame(step)};
+  requestAnimationFrame(step)}
+function aiSwayKick(dx){SW.kick=Math.max(-25,Math.min(25,SW.kick-dx*1.5))}
+function aiSwayAsk(){if(SW.asked||!window.DeviceOrientationEvent||typeof DeviceOrientationEvent.requestPermission!=='function')return;SW.asked=true;
+  DeviceOrientationEvent.requestPermission().catch(()=>{})}
+function aiFab(){if(!ME||$('aiFab')||!$('app'))return;const b=document.createElement('button');b.id='aiFab';b.title='Assistant IA';b.setAttribute('aria-label','Ouvrir l’assistant IA');b.innerHTML='<span class="aiSway">'+AI_BOT(38)+'<span class="zz">z<sup>z</sup></span></span>';b.className='pulse';aiSway(b);
   /* la bulle se déplace au doigt (glisser) ; un simple toucher ouvre le chat */
   let sx,sy,ox,oy,mv=false;b.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;const r=b.getBoundingClientRect();ox=r.left;oy=r.top;mv=false;b.setPointerCapture(e.pointerId)};
-  b.onpointermove=e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!mv&&Math.hypot(dx,dy)<8)return;mv=true;b.style.left=Math.max(4,Math.min(innerWidth-66,ox+dx))+'px';b.style.top=Math.max(4,Math.min(innerHeight-66,oy+dy))+'px';b.style.right='auto';b.style.bottom='auto'};
-  b.onpointerup=()=>{if(sx==null)return;sx=null;if(mv){const r=b.getBoundingClientRect();b.style.left=(r.left+31<innerWidth/2?10:innerWidth-72)+'px';try{localStorage.setItem('em_ai_pos',JSON.stringify({l:parseFloat(b.style.left)/innerWidth,t:r.top/innerHeight}))}catch(e){}}else openAI()};
+  b.onpointermove=e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!mv&&Math.hypot(dx,dy)<8)return;mv=true;aiSwayKick(e.movementX||0);b.style.left=Math.max(4,Math.min(innerWidth-66,ox+dx))+'px';b.style.top=Math.max(4,Math.min(innerHeight-66,oy+dy))+'px';b.style.right='auto';b.style.bottom='auto'};
+  b.onpointerup=()=>{aiSwayAsk();if(sx==null)return;sx=null;if(mv){const r=b.getBoundingClientRect();b.style.left=(r.left+31<innerWidth/2?10:innerWidth-72)+'px';try{localStorage.setItem('em_ai_pos',JSON.stringify({l:parseFloat(b.style.left)/innerWidth,t:r.top/innerHeight}))}catch(e){}}else openAI()};
   try{const ps=JSON.parse(localStorage.getItem('em_ai_pos')||'null');if(ps){b.style.left=Math.min(innerWidth-72,ps.l*innerWidth)+'px';b.style.top=Math.min(innerHeight-72,ps.t*innerHeight)+'px';b.style.right='auto';b.style.bottom='auto'}}catch(e){}
   $('app').appendChild(b)}
 function closeAI(){['aiPanel','aiBack','aiClose'].forEach(i=>{const x=$(i);if(x)x.remove()});if(aiRec){try{aiRec.stop()}catch(e){}aiRec=null}const f=$('aiFab');if(f)f.style.display=''}
