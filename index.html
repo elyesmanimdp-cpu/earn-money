@@ -745,7 +745,7 @@ async function pushAccounts(){if(!sb||!ME||!memUsers)return;const adm=isAdmin(),
     if(em===me){const m=await mergeMine(a);if(!m)continue;mu[em]=m}
     else if(adm){ // l'admin ne modifie que la période d'accès et le statut ; le reste vient de la version du client
       const{data:f,error:e1}=await sb.from('accounts').select('data').eq('email',em).single();if(e1){console.warn(e1);continue}
-      const d=f.data||{};d.expires=a.expires;d.plan=a.plan||'standard';if(a.blocked)d.blocked=true;else delete d.blocked;if(a.panier)d.panier=true;else delete d.panier;
+      const d=f.data||{};d.expires=a.expires;d.plan=a.plan||'standard';if(a.blocked)d.blocked=true;else delete d.blocked;if(a.panier)d.panier=true;else delete d.panier;if(a.fixCash){d.cash=expectedCash(d);delete a.fixCash}
       if(a.capital!=null&&a.capital!==(d.capital||CAPITAL_INITIAL)){const diff=a.capital-(d.capital||CAPITAL_INITIAL);d.capital=a.capital;d.cash=+((+d.cash||0)+diff).toFixed(3);d.capHist=a.capHist||d.capHist}
       const{error}=await sb.from('accounts').update({data:d}).eq('email',em);if(error){console.warn(error);continue}
       mu[em]={...d};}
@@ -1913,8 +1913,12 @@ async function fixEmail(old){const nv=(prompt("Nouvelle adresse e-mail du client
   if(!nv||nv===old)return;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nv)){toast('Adresse invalide.');return}
   const{error}=await sb.from('accounts').update({email:nv}).eq('email',old);if(error){console.warn(error);toast('Modification impossible : '+(error.message||''));return}
   const u=users();if(u[old]){u[nv]=u[old];delete u[old];memUsers=u}toast(`Fiche renommée : ${nv}.`);await pullAccounts();location.hash='#client/'+encodeURIComponent(nv)}
+/* liquidités qu'un compte devrait avoir d'après son historique : capital − achats (frais compris) + ventes (frais déduits) + dividendes nets */
+function expectedCash(a){let c=+(a.capital||CAPITAL_INITIAL);(a.tx||[]).forEach(t=>{const m=(+t.q||0)*(+t.p||0),f=+t.f||0;c+=t.s==='A'?-(m+f):(m-f)});(a.divs||[]).forEach(v=>c+=+v.net||0);return+c.toFixed(3)}
+function fixCash(em){const u=users(),a=u[em];if(!a)return;const e=expectedCash(a),old=+a.cash||0;if(!confirm(`Corriger les liquidités de ${fullName(a)} ?\n\n${dt(old)} → ${dt(e)}\n(capital de départ, moins les achats, plus les ventes et les dividendes de son historique)`))return;
+  a.cash=e;if(ONLINE)a.fixCash=Date.now();saveUsers(u);toast(`Liquidités corrigées : ${dt(old)} → ${dt(e)}.`);pageClient(em)}
 function setCapital(em){const u=users(),a=u[em],inp=$('capNew');if(!a||!inp)return;const v=Math.round(+inp.value*1000)/1000;
-  if(!(v>=1000)){toast('Indique un capital d’au moins 1 000 DT.');return}const old=a.capital||CAPITAL_INITIAL,diff=v-old;if(!diff)return;
+  if(!(v>=1000)){toast('Indique un capital d’au moins 1 000 DT.');return}const old=a.capital||CAPITAL_INITIAL,diff=v-old;if(!diff){toast(`Le capital de départ est déjà de ${dt(old)}. Si les liquidités sont fausses, utilise « Corriger les liquidités ».`);return}
   if(a.cash+diff<0){toast(`Impossible : il manquerait ${dt(-(a.cash+diff))} de liquidités. Le client doit d’abord vendre des titres.`);return}
   a.capital=v;a.cash=+(a.cash+diff).toFixed(3);(a.capHist=a.capHist||[]).push({t:Date.now(),de:old,a:v});saveUsers(u);
   toast(`Capital de ${fullName(a)} : ${F0.format(old)} → ${F0.format(v)} DT (liquidités ${diff>0?'+':''}${dt(diff)}).`);pageClient(em)}
@@ -1937,6 +1941,7 @@ function pageClient(em){
   ${a.role==='admin'?'':`<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Capital de départ :</b> <span class="num">${dt(a.capital||CAPITAL_INITIAL)}</span>
     <label style="margin:0 0 0 0;flex-basis:100%;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="pnAllow"${a.panier?' checked':''}> <b>Panier d’investissement</b> <span class="muted" style="font-size:12px">(bouton qui propose et achète un panier à partir des alertes d’achat)</span></label>
     <input type="number" id="capNew" min="1000" step="1000" placeholder="Nouveau capital (DT)" style="width:190px;padding:6px 8px"> <button class="btn small primary" id="capSet">Modifier le capital</button>
+    ${(()=>{const e=expectedCash(a),gap=+(a.cash-e).toFixed(3);return`<div style="flex-basis:100%;font-size:13px">Liquidités actuelles : <b class="num">${dt(a.cash)}</b> · attendues d’après l’historique des opérations : <b class="num">${dt(e)}</b>${Math.abs(gap)>=0.01?` <span class="down"><b>écart de ${gap>0?'+':''}${dt(gap)}</b></span> <button class="btn small" id="cashFix">Corriger les liquidités</button>`:' <span class="up">✓ cohérent</span>'}</div>`})()}
     <span class="muted" style="font-size:12px;flex-basis:100%">La différence est ajoutée ou retirée des liquidités du client ; sa performance est recalculée sur le nouveau capital.${(a.capHist||[]).length?' Dernières modifications : '+a.capHist.slice(-3).map(h=>`${new Date(h.t).toLocaleDateString('fr-FR')} : ${F0.format(h.de)} → ${F0.format(h.a)} DT`).join(' · '):''}</span></div>`}
   <div class="grid g4">
     <div class="card kpi"><div class="l">Portefeuille</div><div class="v num">${dt(t.tot)}</div><div class="d num ${cls(t.gain)}">${t.gain>=0?'+':''}${dt(t.gain)} (${pct(t.perf)})</div></div>
@@ -1955,7 +1960,7 @@ function pageClient(em){
   <div class="card" style="margin-top:14px"><h3>Diagnostic du portefeuille</h3>${diagHTML(a)}</div>
   ${a.role==='admin'?'':'<div class="card" style="margin-top:14px"><h3>💬 Échanges avec l’Assistant IA</h3><div id="aiAdm"><span class="muted">Chargement…</span></div></div>'}
   <div class="card" style="margin-top:14px"><h3>Historique des opérations</h3>${a.tx.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Sens</th><th>Valeur</th><th>Quantité</th><th>Cours</th><th>Montant</th></tr></thead><tbody>${[...a.tx].reverse().map(x=>`<tr><td>${dfr(x.d)}</td><td style="text-align:right"><span class="pill ${x.s==='A'?'up':'down'}">${x.s==='A'?'Achat':'Vente'}</span></td><td style="text-align:right">${esc(x.n)}</td><td class="num">${F0.format(x.q)}</td><td class="num">${px(x.p)}</td><td class="num">${F3.format(x.s==='A'?-(x.q*x.p+x.f):x.q*x.p-x.f)}</td></tr>${x.memo?`<tr class="fee"><td></td><td colspan="5" style="text-align:left" class="muted">📝 ${esc(x.memo)}</td></tr>`:''}`).join('')}${(a.divs||[]).slice().reverse().map(v=>`<tr><td>${dfr(v.d)}</td><td style="text-align:right"><span class="pill">💰 Dividende</span></td><td style="text-align:right">${esc(v.n)}</td><td class="num">${F0.format(v.q)}</td><td class="num">${F3.format(v.m)}</td><td class="num up">${F3.format(v.net)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucune opération.</div>'}</div>`;
-  bindAccButtons(()=>pageClient(em));adminAiChats(em);if($('emFix'))$('emFix').onclick=()=>fixEmail(em);if($('capSet'))$('capSet').onclick=()=>setCapital(em);if($('pnAllow'))$('pnAllow').onchange=()=>{const u=users(),x=u[em];if(!x)return;if($('pnAllow').checked)x.panier=true;else delete x.panier;saveUsers(u);toast(`Panier d’investissement ${x.panier?'activé':'désactivé'} pour ${fullName(x)}.`)};
+  bindAccButtons(()=>pageClient(em));adminAiChats(em);if($('emFix'))$('emFix').onclick=()=>fixEmail(em);if($('capSet'))$('capSet').onclick=()=>setCapital(em);if($('cashFix'))$('cashFix').onclick=()=>fixCash(em);if($('pnAllow'))$('pnAllow').onchange=()=>{const u=users(),x=u[em];if(!x)return;if($('pnAllow').checked)x.panier=true;else delete x.panier;saveUsers(u);toast(`Panier d’investissement ${x.panier?'activé':'désactivé'} pour ${fullName(x)}.`)};
 }
 
 
