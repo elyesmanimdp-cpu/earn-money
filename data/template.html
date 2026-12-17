@@ -242,6 +242,8 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 #aiFab:active{transform:scale(.94)}
 #aiFab .zz{position:absolute;top:-4px;right:2px;font:700 12px/1 system-ui;color:#3fae8f;letter-spacing:-1px}
 #aiFab.pulse{animation:aiPulse 2.4s ease-out 2}
+.pfBtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:700px){.pfBtns{margin-left:0;width:100%;flex-wrap:nowrap}.pfBtns .btn{flex:1 1 0;min-width:0;padding:9px 8px;font-size:13px;line-height:1.25;text-align:center}}
 #panierModal td,#panierModal th{white-space:normal;padding:6px 4px;font-size:13px}#panierModal .pill{white-space:nowrap}#panierModal input[type=number]{width:70px!important}#panierModal td:first-child,#panierModal th:first-child{min-width:0!important;width:26px}
 @media (max-width:560px){#panierModal .card{padding:14px}#panierModal td:first-child,#panierModal th:first-child{width:22px}}
 #aiFab .aiDot{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#d93025;color:#fff;font:700 13px/22px system-ui;box-shadow:0 0 0 2px #fff;animation:aiDotP 1.2s ease-in-out infinite}
@@ -1646,7 +1648,7 @@ function pagePortefeuille(){
   const a=acct();if(pfIdx>LAST)pfIdx=LAST;const t=totals(a,pfIdx),past=pfIdx<LAST;
   V().innerHTML=`<h2>Mon portefeuille</h2>
   <div class="toolbar" style="margin-top:-6px"><span class="muted" style="font-size:13px">Valorisé à la clôture du</span><input type="date" id="pfDate" value="${D[pfIdx]}" min="${D[0]}" max="${D[LAST]}" style="width:auto;padding:6px 10px">
-    ${past?`<button class="btn small" id="pfNow">Revenir à la dernière séance (${dfr(D[LAST])})</button><span class="pill">Vue historique : séance du ${dfr(D[pfIdx])}</span>`:''}<span class="muted" style="font-size:13px">· capital de départ ${dt(t.K)}</span><button class="btn small primary" id="diagBtn" style="margin-left:auto">Diagnostic de mon portefeuille</button>${hasPanier(a)&&!past?'<button class="btn small buy" id="pnBtn">🧺 Panier d’investissement</button>':''}</div>
+    ${past?`<button class="btn small" id="pfNow">Revenir à la dernière séance (${dfr(D[LAST])})</button><span class="pill">Vue historique : séance du ${dfr(D[pfIdx])}</span>`:''}<span class="muted" style="font-size:13px">· capital de départ ${dt(t.K)}</span><div class="pfBtns"><button class="btn small primary" id="diagBtn">Diagnostic de mon portefeuille</button>${hasPanier(a)&&!past?'<button class="btn small buy" id="pnBtn">🧺 Panier d’investissement</button>':''}</div></div>
   <div class="card" id="diagBox" style="display:none;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Diagnostic de mon portefeuille</h3><button class="btn small" id="diagClose">Fermer</button></div><div id="diagBody" style="margin-top:10px"></div></div>
   <div class="grid g4">
     <div class="card kpi"><div class="l">Valeur totale</div><div class="v num">${dt(t.tot)}</div></div>
