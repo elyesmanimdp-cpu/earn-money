@@ -580,9 +580,12 @@ function levels(name,i){
 function flat(v,from){const a=Array(N).fill(null);for(let k=Math.max(0,from-1);k<N;k++)a[k]=v;return a}
 function lastCross(a,b,i,look){for(let k=i;k>i-look&&k>0;k--){if(a[k]==null||b[k]==null||a[k-1]==null||b[k-1]==null)return null;
   const d1=Math.sign(a[k]-b[k]),d0=Math.sign(a[k-1]-b[k-1]);if(d1!==d0&&d1!==0)return{dir:d1,ago:i-k}}return null}
-/* pondération des critères du score : 2 = signaux de fond, 1 = signaux moyens, 0,5 = signaux nerveux */
+/* pondération des critères du score : 2 = signaux de fond, 1 = signaux moyens, 0,5 = signaux nerveux.
+   Filtre de marché (adopté le 17/12/2026 après backtest sur 2 ans) : pas d’achat quand le TUNINDEX est sous sa MM 50. */
 const W_SC={mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5};
 const SEUIL_ACHAT=4,SEUIL_VENTE=-4;
+/* filtre de marché : vrai si le TUNINDEX clôture au-dessus de sa MM 50 à la séance i */
+let _MKT=null;function mktOk(i){if(!_MKT){try{const t=S('TUNINDEX');_MKT=t.c.map((c,k)=>c==null||t.m50[k]==null?true:c>t.m50[k])}catch(e){_MKT=[]}}const v=_MKT[i];return v==null?true:v}
 const scF=v=>(v>0?'+':v<0?'−':'')+String(Math.abs(Math.round(v*10)/10)).replace('.',',');
 /* Score simplifié à une séance passée (règles principales de la lecture) pour le backtest */
 function scoreAt(s,i){const c=s.c[i];if(c==null)return null;let sc=0;const W=W_SC;
@@ -596,7 +599,7 @@ function scoreAt(s,i){const c=s.c[i];if(c==null)return null;let sc=0;const W=W_S
 const H_BT=20;
 function backtest(name){const s=S(name);const buys=[],sells=[],all=[];let prev=null;
   for(let i=210;i+H_BT<=LAST;i++){const a=scoreAt(s,i);const j=lastIdx(s.c,i+H_BT);if(!a||s.c[j]==null){prev=a;continue}const r=s.c[j]/s.c[i]-1;all.push(r);
-    if(a.ok&&a.sc>=SEUIL_ACHAT&&!(prev&&prev.sc>=SEUIL_ACHAT))buys.push({i,r});if(a.ok&&a.sc<=SEUIL_VENTE&&!(prev&&prev.sc<=SEUIL_VENTE))sells.push({i,r});prev=a}
+    if(a.ok&&a.sc>=SEUIL_ACHAT&&mktOk(i)&&!(prev&&prev.sc>=SEUIL_ACHAT&&mktOk(i-1)))buys.push({i,r});if(a.ok&&a.sc<=SEUIL_VENTE&&!(prev&&prev.sc<=SEUIL_VENTE))sells.push({i,r});prev=a}
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,win=(a,f)=>a.length?a.filter(f).length/a.length:null;
   return{n:all.length,base:avg(all),buys,sells,bAvg:avg(buys.map(x=>x.r)),bWin:win(buys,x=>x.r>0),sAvg:avg(sells.map(x=>x.r)),sWin:win(sells,x=>x.r<0)}}
 function btHTML(b){if(!b.n)return'<div class="muted">Historique insuffisant pour tester les signaux.</div>';
@@ -664,8 +667,9 @@ function reading(x){
   if(x.tresIlliquide)add('down',`Titre très peu liquide : ${F0.format(x.avgv)} titres/jour en moyenne, ${x.zero} séance(s) sans échange sur 20. Les signaux techniques ne sont pas fiables.`);
   else if(x.illiquid)add('down',`Titre peu liquide : ${F0.format(x.avgv)} titres/jour en moyenne, ${x.zero} séance(s) sans échange sur 20. Les signaux sont moins fiables.`);
   // Conclusion
-  let concl,c;if(x.tresIlliquide){concl='Non fiable';c='muted'}else if(score>=SEUIL_ACHAT){concl=x.illiquid?'Achat prudent':'Achat';c='up'}else if(score<=SEUIL_VENTE){concl='Vente';c='down'}else{concl='Conserver';c='muted'}
-  return {score,label:concl,concl,c,pts,lv,fd};
+  const mkt=x.name==='TUNINDEX'||INDICES.includes(x.name)?true:mktOk(x.i);if(!mkt&&score>=SEUIL_ACHAT&&!x.tresIlliquide)add('down','Filtre de marché : le TUNINDEX est sous sa MM 50, le marché est orienté à la baisse. Le signal d’achat est mis en attente.');
+  let concl,c;if(x.tresIlliquide){concl='Non fiable';c='muted'}else if(score>=SEUIL_ACHAT&&mkt){concl=x.illiquid?'Achat prudent':'Achat';c='up'}else if(score<=SEUIL_VENTE){concl='Vente';c='down'}else{concl='Conserver';c='muted'}
+  return {score,label:concl,concl,c,pts,lv,fd,mkt};
 }
 
 /* =========================================================
@@ -1162,7 +1166,7 @@ let per=250;
 let aiHist=[];
 function aiStockCtx(name){const x=snap(name),r=reading(x),pos=positions(acct()).find(p=>p.n===name);const f=v=>v==null?'–':px(v),strip=t=>String(t).replace(/<[^>]+>/g,'');
   const L=[`Action affichée : ${name} · clôture du ${dfr(x.date)} : ${f(x.c)} DT (${pct(x.day)} sur la séance) · volume ${vol(x.v)} · volume moyen 20 j ${F0.format(x.avgv||0)} · perf. depuis le 1er janvier ${pct(x.ytd)}`,
-    `Conclusion de la lecture technique : ${r.concl} (score ${scF(r.score)} ; Achat à partir de +4, Vente à partir de −4)`,
+    `Conclusion de la lecture technique : ${r.concl} (score ${scF(r.score)} ; Achat à partir de +4 si le TUNINDEX est au-dessus de sa MM 50, Vente à partir de −4)`,
     `Niveaux : support ${f(r.lv.sup)}, résistance ${r.lv.res==null?'aucune proche':f(r.lv.res)}, stop indicatif ${f(r.lv.stop)}, objectif ${f(r.lv.obj)}, ratio gain/risque ${r.lv.rr==null?'–':F1.format(r.lv.rr)}`,
     'Lignes de la lecture technique (point de score entre crochets) :',...r.pts.map(([c,t,d])=>`- [${d>0?'+'+d:d}] ${strip(t)}`),
     `Indicateurs : MM20 ${f(x.m20)}, MM50 ${f(x.m50)}, MM200 ${f(x.m200)}, Bollinger ${f(x.bl)}–${f(x.bu)}, RSI ${x.rsi==null?'–':F1.format(x.rsi)}, MACD ${x.macd==null?'–':F3.format(x.macd)} / signal ${x.sig==null?'–':F3.format(x.sig)}, ADX ${x.adx==null?'–':F1.format(x.adx)} (DI+ ${x.pdi==null?'–':F0.format(x.pdi)} / DI− ${x.mdi==null?'–':F0.format(x.mdi)}), stochastique ${x.k==null?'–':F0.format(x.k)}, ATR ${x.atr?f(x.atr):'–'}`];
@@ -1490,7 +1494,7 @@ function pageAction(name){
         <div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.05em">Conclusion</div>
         <div class="score ${r.c}">${concl}</div>
         <div style="font-size:14px;margin-top:4px">${conclTxt}</div>
-        <div class="muted" style="font-size:12px;margin-top:4px">score ${scF(r.score)} · Achat à partir de +4, Vente à partir de −4${x.tresIlliquide?' · titre trop peu échangé : conclusion bloquée':''}</div>
+        <div class="muted" style="font-size:12px;margin-top:4px">score ${scF(r.score)} · Achat à partir de +4 (marché au-dessus de sa MM 50), Vente à partir de −4${x.tresIlliquide?' · titre trop peu échangé : conclusion bloquée':''}</div>
         <div class="ind num" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
           <div>Support</div><div>${px(r.lv.sup)}</div>
           <div>Résistance</div><div>${r.lv.res==null?'aucune proche':px(r.lv.res)}</div>
@@ -1594,7 +1598,7 @@ function diagOp(x){const s=S(x.n),i=dIdx(x.d);const j=Math.min(LAST,i+H_DIAG),la
   if(nb<5)return{x,r,recent:true};
   const ch=s.c[later]/x.p-1;let v;
   if(x.s==='A')v=ch>.02?'bon':ch<-.02?'mauvais':'neutre';else v=ch<-.02?'bon':ch>.02?'mauvais':'neutre';
-  const sig=r?(x.s==='A'?(r.score>=SEUIL_ACHAT?'ok':r.score<=SEUIL_VENTE?'contre':'neutre'):(r.score<=SEUIL_VENTE?'ok':r.score>=SEUIL_ACHAT?'contre':'neutre')):'neutre';
+  const sig=r?(x.s==='A'?(r.score>=SEUIL_ACHAT&&r.mkt!==false?'ok':r.score<=SEUIL_VENTE?'contre':'neutre'):(r.score<=SEUIL_VENTE?'ok':r.score>=SEUIL_ACHAT?'contre':'neutre')):'neutre';
   return{x,r,ch,nb,v,pos,sig}}
 function diagHTML(a){const ops=a.tx.map(diagOp);if(!ops.length)return'<div class="empty">Aucune opération à diagnostiquer. Passe un premier ordre depuis l’onglet Marché.</div>';
   const done=ops.filter(o=>!o.recent),good=done.filter(o=>o.v==='bon').length,bad=done.filter(o=>o.v==='mauvais').length,sigOk=done.filter(o=>o.sig==='ok').length,sigC=done.filter(o=>o.sig==='contre').length;
@@ -2000,6 +2004,7 @@ const LESSONS=[
  {id:'conclusion',t:'Tirer une conclusion : acheter, attendre, vendre',d:'Combiner les signaux comme le fait la lecture technique.',
   txt:`<p>Aucun indicateur ne suffit seul. La lecture technique de l'application additionne les signaux et donne un <b>score</b> :</p>
   <ul><li><b>Signaux de fond (2 points)</b> : cours au-dessus ou au-dessous de la MM 200 (+2 / −2) ; croisement récent MM 50 / MM 200 (+2 / −2) ; ADX ≥ 25 avec acheteurs ou vendeurs dominants (+2 / −2).</li><li><b>Signaux moyens (1 point)</b> : cours et MM 50 ; croisement récent MM 20 / MM 50 ; MACD et son signal ; OBV sur 20 séances ; divergence RSI ; ratio gain / risque (≥ 2 ou &lt; 1) ; PER (&lt; 10 ou &gt; 25, ou société en perte) ; rendement du dividende ≥ 5 %.</li><li><b>Signaux nerveux (0,5 point)</b> : RSI en survente ou en surachat ; stochastique ; forte variation confirmée par le volume ; alertes de la séance ; série de hausse ou de baisse proche de son record.</li></ul>
+  <p><b>Filtre de marché :</b> un signal d’achat n’est donné que si le <b>TUNINDEX est au-dessus de sa MM 50</b>. Quand tout le marché baisse, même les bons titres baissent souvent avec lui.</p>
   <p><b>Score ≥ +4 → Achat</b> (ou Renforcer si tu as déjà le titre). <b>Score ≤ −4 → Vente</b>. Entre les deux → <b>Attendre</b> (ou Maintien si tu détiens le titre). Pour un titre peu liquide, l'achat devient « Achat prudent ». Pour un titre très peu liquide, la conclusion devient « Non fiable ».</p>
   <p><b>Méthode en 5 étapes :</b></p>
   <ol><li>Regarde la <b>tendance de fond</b> (MM 200) : on préfère acheter dans une tendance haussière.</li><li>Vérifie la <b>force</b> avec l'ADX : au-dessus de 25, la tendance est fiable.</li><li>Cherche le <b>moment d'entrée</b> : RSI qui sort de la survente, croisement MACD, rebond sur un support.</li><li>Vérifie le <b>volume</b> et la <b>liquidité</b>.</li><li>Fixe ton <b>stop</b> et ton <b>objectif</b>, et calcule le ratio gain / risque avant d'acheter.</li></ol>
@@ -2007,11 +2012,11 @@ const LESSONS=[
   demo:(s,f,t)=>({panels:[PX(s,{lines:[{v:s.m50,color:'var(--c3)',label:'MM 50'},{v:s.m200,color:'var(--muted)',dash:'4 3',label:'MM 200'}]}),{h:80,title:'RSI 14',fixed:[0,100],ticks:[30,70],refs:[30,70],fmt:v=>F0.format(v),lines:[{v:s.rsi,color:'var(--c3)',label:'RSI'}]},{h:90,title:'MACD',bars:s.macd.h,fmt:v=>F2.format(v),lines:[{v:s.macd.m,color:'var(--c1)',label:'MACD'},{v:s.macd.s,color:'var(--c2)',label:'Signal'}]}]})},
  {id:'backtest',t:'Le backtest : les signaux marchent-ils vraiment ?',d:'Tester la méthode sur le passé avant de lui faire confiance.',
   txt:`<p>Un <b>backtest</b> consiste à appliquer une règle sur l'historique pour voir ce qu'elle aurait donné. Ici, l'application recalcule le score de la lecture technique pour chaque séance depuis 2022, et regarde ce qui s'est passé <b>20 séances plus tard</b> (environ un mois) après chaque nouveau signal.</p>
-  <ul><li><b>Signaux d'achat</b> (score qui passe à +4 ou plus) : performance moyenne après 20 séances et pourcentage de signaux gagnants.</li><li><b>Signaux de vente</b> (score qui passe à −4 ou moins) : pourcentage de fois où le cours a effectivement baissé ensuite.</li><li><b>Moyenne de toutes les séances</b> : ce qu'on aurait gagné en achetant n'importe quel jour. Un bon signal doit faire <b>mieux que cette moyenne</b>.</li></ul>
+  <ul><li><b>Signaux d'achat</b> (score qui passe à +4 ou plus, marché au-dessus de sa MM 50) : performance moyenne après 20 séances et pourcentage de signaux gagnants.</li><li><b>Signaux de vente</b> (score qui passe à −4 ou moins) : pourcentage de fois où le cours a effectivement baissé ensuite.</li><li><b>Moyenne de toutes les séances</b> : ce qu'on aurait gagné en achetant n'importe quel jour. Un bon signal doit faire <b>mieux que cette moyenne</b>.</li></ul>
   <p>Le test de chaque valeur est disponible dans la page Analyse (« Fiabilité historique »). Ci-dessous, tu peux lancer le test sur toutes les valeurs à la fois.</p>
   <div style="margin:10px 0"><button class="btn small primary" id="btAll">Lancer le backtest sur tout le marché</button><div id="btAllRes" style="margin-top:10px"></div></div>
   <div class="tip-box">Les performances passées ne garantissent pas l'avenir. Un backtest sert à repérer les valeurs sur lesquelles la méthode fonctionne mal, pour s'en méfier. Les traits verts et rouges du graphique montrent les signaux d'achat et de vente passés sur la valeur choisie.</div>`,
-  demo:(s,f,t)=>{const m=[];let pv=null;for(let i=Math.max(210,f);i<=t;i++){const a=scoreAt(s,i);if(a&&a.ok){if(a.sc>=SEUIL_ACHAT&&!(pv&&pv.sc>=SEUIL_ACHAT))m.push({i,color:'var(--up)'});if(a.sc<=SEUIL_VENTE&&!(pv&&pv.sc<=SEUIL_VENTE))m.push({i,color:'var(--down)'})}pv=a}return{panels:[PX(s,{lines:[{v:s.m50,color:'var(--c3)',label:'MM 50'}]})],marks:m}}}
+  demo:(s,f,t)=>{const m=[];let pv=null;for(let i=Math.max(210,f);i<=t;i++){const a=scoreAt(s,i);if(a&&a.ok){if(a.sc>=SEUIL_ACHAT&&mktOk(i)&&!(pv&&pv.sc>=SEUIL_ACHAT&&mktOk(i-1)))m.push({i,color:'var(--up)'});if(a.sc<=SEUIL_VENTE&&!(pv&&pv.sc<=SEUIL_VENTE))m.push({i,color:'var(--down)'})}pv=a}return{panels:[PX(s,{lines:[{v:s.m50,color:'var(--c3)',label:'MM 50'}]})],marks:m}}}
 ];
 
 /* ---------- Glossaire : bulles d'info sur les termes techniques ---------- */
@@ -2054,7 +2059,7 @@ const GLOSSAIRE={
  'analyse fondamentale':"Étude de la santé de l'entreprise : chiffre d'affaires, bénéfices, dettes, dividendes, perspectives. Elle complète l'analyse technique.",
  'analyse technique':"Étude des graphiques de cours et des volumes passés pour anticiper les mouvements futurs.",
  'dividendes':"Part du bénéfice que l'entreprise verse chaque année à ses actionnaires.",
- 'score':"Somme pondérée des signaux des indicateurs : 2 points pour les signaux de fond, 1 point pour les signaux moyens, 0,5 point pour les signaux nerveux. À partir de +4 : achat ; à partir de −4 : vente.",
+ 'score':"Somme pondérée des signaux des indicateurs : 2 points pour les signaux de fond, 1 point pour les signaux moyens, 0,5 point pour les signaux nerveux. À partir de +4 : achat, seulement si le TUNINDEX est au-dessus de sa MM 50 ; à partir de −4 : vente.",
  'MM 20':"Moyenne mobile des cours de clôture des 20 dernières séances, soit environ un mois de bourse. Elle montre la tendance de court terme.",
  'MM 50':"Moyenne mobile des 50 dernières séances, soit environ un trimestre. Elle montre la tendance de moyen terme.",
  'MM 200':"Moyenne mobile des 200 dernières séances, soit environ une année de bourse. Elle montre la tendance de fond.",
