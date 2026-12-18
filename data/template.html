@@ -303,6 +303,10 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 #newsBar:hover .nbT,#newsBar.pause .nbT{animation-play-state:paused}
 #newsBar a{color:#fff;text-decoration:none;font-weight:600}#newsBar a:hover{text-decoration:underline}
 #newsBar .nbS{opacity:.8;font-weight:400;font-size:12.5px;margin-left:6px}#newsBar .nbD{margin:0 16px;opacity:.7}
+#newsBar .nbX{flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;background:#a50d26;font-size:13.5px;white-space:nowrap;border-right:1px solid rgba(255,255,255,.25)}#newsBar .nbX span{font-weight:800;letter-spacing:.04em;font-size:12px}
+#newsBar .nbH{display:inline-block;margin-right:12px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.18);font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+#newsBar .nbC{font-variant-numeric:tabular-nums}#newsBar .nbVar{display:inline-block;padding:0 5px;border-radius:4px;font-size:12.5px}#newsBar .nbUp{background:#e9fbe9;color:#0a7a32}#newsBar .nbDn{background:#fff;color:#c8102e}
+@media(max-width:560px){#newsBar .nbX{padding:0 8px;font-size:12.5px}#newsBar .nbX span{display:none}#newsBar .nbL{padding:0 8px}#newsBar .nbLg{display:none}}
 @keyframes nbRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes nbBlink{50%{opacity:.25}}
 body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 @media(prefers-reduced-motion:reduce){#newsBar .nbT{animation-duration:400s}}
@@ -888,7 +892,7 @@ function pageAbonnements(focus){const cur=planOf(acct()),adm=isAdmin();
     <table style="margin-top:12px"><thead><tr><th>Durée</th><th class="num">Prix</th></tr></thead><tbody>${DUREES.map(d=>`<tr><td>${d.nom}${d.remise?` <span class="pill up">remise de ${d.remise} %</span>`:''}</td><td class="num"><b>${fmtDT(prixDuree(p.prix,d))}</b>${d.remise?`<br><span class="muted" style="font-size:12px;text-decoration:line-through">${fmtDT(p.prix*d.m)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Contact</h3><p style="margin:0">Pour souscrire, renouveler ou changer d'abonnement, contactez-nous au <b>${CONTACT_TEL}</b> ou par e-mail à <a href="mailto:${CONTACT_EMAIL}"><b>${CONTACT_EMAIL}</b></a>. L'abonnement peut être pris pour 1 mois, 3 mois (remise de 5 %), 6 mois (remise de 10 %) ou 1 an (remise de 15 %).</p></div>`;
   if(focus&&$('plan-'+focus))setTimeout(()=>$('plan-'+focus).scrollIntoView({behavior:'smooth',block:'start'}),60)}
-function pageDirect(){if(!isPro()){location.hash='#abonnements/pro';return}
+function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div class="card"><p style="margin-top:0"><span class="pill" style="background:#f6d365;color:#5a4300;font-weight:700">Pro</span> <b>Rubrique réservée à l'abonnement Pro.</b></p><p>Suivez les cours pendant la séance, avec le bandeau « Bourse en live » : le TUNINDEX, les actions de votre portefeuille, puis les plus fortes hausses et les plus fortes baisses.</p><a href="#abonnements/pro" class="btn primary" style="text-decoration:none;display:inline-block">Découvrir l'abonnement Pro</a></div>`;return}
   V().innerHTML=`<h2>Bourse en direct</h2><div class="card"><p style="margin-top:0"><b>Rubrique réservée à l'abonnement Pro.</b></p><p class="muted" style="margin-bottom:0">Cette rubrique affichera bientôt les cours pendant la séance, pour suivre le marché et simuler vos opérations en direct.</p></div>`}
 function accessMsg(st){return st.blocked?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:`Votre abonnement est échu. Pour renouveler votre abonnement, merci de contacter le ${CONTACT_TEL}.`}
 function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a=>{if(ensureExpiry(a))ch=true});if(ch)saveUsers(u)}
@@ -944,7 +948,7 @@ $('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('da
 $('logout').onclick=()=>{touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 
 function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.innerHTML=PLANS[planOf(a)].nom+' · '+(d>0?`${d}<span class="dl"> jour${d>1?'s':''} restant${d>1?'s':''}</span><span class="ds"> j</span>`:'expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
-function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display=isPro()?'':'none';showDays();importAdminPF();startSession();loadScoreCfg();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
+function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display='';showDays();importAdminPF();startSession();loadScoreCfg();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
 
 /* =========================================================
    Portefeuille
@@ -2414,9 +2418,30 @@ function pageApprendre(id){
 let nbTimer=null;
 function newsBar(){const on=ME&&isPro()&&$('app');{const pb=$('proBadge');if(pb)pb.style.display=on?'inline-block':'none'}let b=$('newsBar');
   if(!on){if(b)b.remove();document.body.classList.remove('hasNews');clearInterval(nbTimer);nbTimer=null;return}
-  if(b)return;b=document.createElement('div');b.id='newsBar';b.innerHTML='<div class="nbL"><i></i>Actualités</div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des dernières actualités de la Bourse de Tunis…</span></div></div>';
-  $('app').appendChild(b);document.body.classList.add('hasNews');b.addEventListener('touchstart',()=>b.classList.toggle('pause'),{passive:true});
+  /* sur la page « Bourse en direct », le bandeau passe en « Bourse en live » : TUNINDEX fixe, puis le portefeuille, les hausses et les baisses */
+  const live=(location.hash.slice(1).split('/')[0])==='direct',mode=live?'live':'news';
+  if(b&&b.dataset.mode===mode){if(live)liveBar();return}
+  if(!b){b=document.createElement('div');b.id='newsBar';$('app').appendChild(b);document.body.classList.add('hasNews');b.addEventListener('touchstart',()=>b.classList.toggle('pause'),{passive:true})}
+  b.dataset.mode=mode;clearInterval(nbTimer);nbTimer=null;
+  if(live){b.innerHTML='<div class="nbL"><i></i><span class="nbLg">Bourse en&nbsp;</span>live</div><div class="nbX" id="nbIdx"></div><div class="nbV"><div class="nbT"></div></div>';liveBar();return}
+  b.innerHTML='<div class="nbL"><i></i>Actualités</div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des dernières actualités de la Bourse de Tunis…</span></div></div>';
   newsLoad();nbTimer=setInterval(newsLoad,15*60*1000)}
+function nbRun(T,html){T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${html}</span><span style="padding-left:16px">${html}</span>`;void T.offsetWidth;const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}
+function liveBar(){const b=$('newsBar');if(!b||b.dataset.mode!=='live')return;
+  const vr=v=>v==null?'':`<b class="nbVar ${v>0?'nbUp':v<0?'nbDn':''}">${v>0?'▲':v<0?'▼':'='} ${pct(v)}</b>`;
+  const traded=n=>{const r=DATA.stocks[n];return r&&r.c[LAST]!=null&&r.v&&r.v[LAST]>0};
+  const dayOf=n=>{const s=S(n),pi=lastIdx(s.c,LAST-1);return traded(n)&&pi>=0&&s.c[pi]?s.c[LAST]/s.c[pi]-1:0};
+  {const t=S('TUNINDEX'),pi=lastIdx(t.c,LAST-1);$('nbIdx').innerHTML=`<span>TUNINDEX</span> <b>${F2.format(t.c[LAST])}</b> ${vr(pi>=0?t.c[LAST]/t.c[pi]-1:null)}`}
+  const sep='<span class="nbD">◆</span>',it=(n,c,v,extra)=>`<a href="#action/${encodeURIComponent(n)}">${esc(n)}</a>${extra||''} <span class="nbC">${px(c)}</span> ${vr(v)}${sep}`;
+  const ps=positions(acct());let h='';
+  if(ps.length)h+=`<span class="nbH">Mon portefeuille</span>`+ps.map(x=>it(x.n,x.c,dayOf(x.n),` <span class="nbS">${F0.format(x.q)} titres · ${dt(x.val)}</span>`)).join('');
+  const L=TRADABLE.filter(n=>n!=='TUNINDEX'&&!INDICES.includes(n)&&traded(n)).map(n=>({n,c:S(n).c[LAST],v:dayOf(n)}));
+  const up=L.filter(x=>x.v>0).sort((a,b)=>b.v-a.v),dn=L.filter(x=>x.v<0).sort((a,b)=>a.v-b.v);
+  if(up.length)h+=`<span class="nbH">Hausses</span>`+up.map(x=>it(x.n,x.c,x.v)).join('');
+  if(dn.length)h+=`<span class="nbH">Baisses</span>`+dn.map(x=>it(x.n,x.c,x.v)).join('');
+  if(!h)h='Aucune cotation pour cette séance.';
+  h=`<span class="nbS" style="margin:0 12px 0 0">Séance du ${dfr(D[LAST])}</span>`+h;
+  const T=b.querySelector('.nbT');if(T.dataset.h!==h){T.dataset.h=h;nbRun(T,h)}}
 function nbAgo(d){const m=Math.round((Date.now()-d)/60000);return m<60?`il y a ${Math.max(1,m)} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
 async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
   try{const c=JSON.parse(sessionStorage.getItem('em_actus')||'null');if(c&&Date.now()-c.t<15*60*1000)items=c.items}catch(e){}
