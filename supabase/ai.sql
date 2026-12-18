@@ -109,3 +109,33 @@ end $function$;
 revoke all on function public.admin_patch(text, jsonb, text[], numeric) from public, anon;
 grant execute on function public.admin_patch(text, jsonb, text[], numeric) to authenticated;
 notify pgrst, 'reload schema';
+
+-- Suppression définitive d'un compte client par l'administrateur : fiche, échanges IA, compteur IA et accès (connexion).
+-- Un compte administrateur ne peut pas être supprimé ainsi.
+create or replace function public.admin_delete_account(p_email text)
+returns boolean language plpgsql security definer set search_path = public, auth as $function$
+declare uid uuid; d jsonb;
+begin
+  if not public.is_admin() then
+    raise exception 'réservé à l''administrateur';
+  end if;
+  select user_id, data into uid, d from public.accounts where lower(email) = lower(p_email);
+  if coalesce(d->>'role', '') = 'admin' then
+    raise exception 'un compte administrateur ne peut pas être supprimé';
+  end if;
+  if uid is null then
+    select id into uid from auth.users where lower(email) = lower(p_email);
+  end if;
+  if uid is not null then
+    delete from public.ai_usage where user_id = uid;
+    delete from public.ai_chats where user_id = uid;
+  end if;
+  delete from public.accounts where lower(email) = lower(p_email);
+  if uid is not null then
+    delete from auth.users where id = uid;
+  end if;
+  return true;
+end $function$;
+revoke all on function public.admin_delete_account(text) from public, anon;
+grant execute on function public.admin_delete_account(text) to authenticated;
+notify pgrst, 'reload schema';
