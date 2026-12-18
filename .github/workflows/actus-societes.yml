@@ -5,6 +5,7 @@ on:
     - cron: '20 17 * * 1-5'   # 18 h 20 a Tunis, apres la mise a jour des cours
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: actus-societes
   cancel-in-progress: false
@@ -25,3 +26,7 @@ jobs:
           git pull --rebase -q
           git add data/news.json data/news_hist.json
           git diff --cached --quiet || (git commit -m "Actualites des societes du $(TZ=Africa/Tunis date +%d/%m/%Y)" && git push)
+      - name: Republier le site avec les actualites
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run mise-a-jour.yml --ref main

@@ -58,15 +58,20 @@ def societe(nom):
     limite = (time.time() - 30 * 86400) * 1000
     vus, items = set(), []
     for n in noms[:2]:
-        try: lot = lire(f'"{n}" Tunisie')
-        except Exception as e: print('  erreur', nom, e); lot = []
+        lot = []
+        for essai in range(3):  # Google limite le rythme (erreur 429) : on attend puis on réessaie
+            try: lot = lire(f'"{n}" Tunisie'); break
+            except Exception as e:
+                print('  erreur', nom, e)
+                if '429' not in str(e): break
+                time.sleep(30 * (essai + 1))
         for x in lot:
             tt = ' ' + re.sub(r'[^a-z0-9 ]+', ' ', sans_accent(x['t'])) + ' '
             k = tt.strip()[:70]
             if not x['t'] or k in vus or x['d'] < limite: continue
             if not any(re.search(rf'(^|\s){re.escape(c)}(\s|$)', tt) for c in cles if len(c) >= 2): continue
             vus.add(k); items.append({**x, 'ton': ton(x['t'])})
-        time.sleep(1.5)
+        time.sleep(3)
     items.sort(key=lambda x: -x['d'])
     pos = sum(1 for x in items if x['ton'] > 0); neg = sum(1 for x in items if x['ton'] < 0)
     return {'ton': (pos > neg) - (neg > pos), 'n': len(items), 'pos': pos, 'neg': neg, 'top': items[:6]}
