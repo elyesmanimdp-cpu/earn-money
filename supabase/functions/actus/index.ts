@@ -62,6 +62,10 @@ Deno.serve(async (req) => {
   try {
     let corps: { societe?: string; alias?: string[] } = {};
     if (req.method === "POST") { try { corps = await req.json(); } catch { corps = {}; } }
+    if ((corps as { diag?: boolean }).diag) {
+      const r = await fetch("https://news.google.com/rss/search?q=BIAT&hl=fr&gl=TN&ceid=TN:fr", { headers: { "User-Agent": "Mozilla/5.0 (EarnMoney actus)" }, signal: AbortSignal.timeout(8000) }).catch((e) => ({ status: 0, text: async () => String(e) } as Response));
+      const t = await r.text(); return json({ status: r.status, items: (t.match(/<item>/g) || []).length, debut: t.slice(0, 160) });
+    }
     if (corps.societe && typeof corps.societe === "string") {
       const alias = Array.isArray(corps.alias) ? corps.alias.filter((a) => typeof a === "string").slice(0, 2) : [];
       return json({ items: await societe(corps.societe.slice(0, 60), alias) });
