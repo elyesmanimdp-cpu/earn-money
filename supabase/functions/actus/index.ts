@@ -15,6 +15,7 @@ let cache: { t: number; items: unknown[] } | null = null;
 const cacheSoc = new Map<string, { t: number; items: unknown[] }>();
 const BON = /hausse|progress|croissance|b[ée]n[ée]fice (net )?en hausse|am[ée]lior|record|bond|augment|dividende|distribu|solide|performan|succ[eè]s|contrat|acquisition|expansion/i;
 const MAUVAIS = /baisse|recul|perte|d[ée]ficit|chute|repli|d[ée]grad|difficult|sanction|suspens|litige|endettement|d[ée]clin|crise|amende|retard/i;
+const sansAccent = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const ton = (t: string) => { const b = BON.test(t), m = MAUVAIS.test(t); return b && !m ? 1 : m && !b ? -1 : 0; };
 async function societe(nom: string, alias: string[]) {
   const k = nom.toLowerCase();
@@ -23,10 +24,10 @@ async function societe(nom: string, alias: string[]) {
   const noms = [nom, ...alias].filter(Boolean);
   const lots = await Promise.allSettled(noms.slice(0, 3).map((n) => lire(`"${n}" Tunisie`, 90)));
   const vus = new Set<string>(), items: { t: string; u: string; s: string; d: number; ton: number }[] = [];
-  const cle = noms.map((n) => n.toLowerCase().replace(/[^a-z0-9à-ÿ ]+/g, " ").trim()).filter((n) => n.length >= 2);
+  const cle = noms.map((n) => sansAccent(n).replace(/[^a-z0-9 ]+/g, " ").trim()).filter((n) => n.length >= 2);
   const limite = Date.now() - 90 * 864e5;
   for (const l of lots) if (l.status === "fulfilled") for (const x of l.value) {
-    const tt = x.t.toLowerCase().replace(/[^a-z0-9à-ÿ ]+/g, " ");
+    const tt = " " + sansAccent(x.t).replace(/[^a-z0-9 ]+/g, " ") + " ";
     const kk = tt.trim().slice(0, 70);
     if (!x.t || !x.u || vus.has(kk) || x.d < limite) continue;
     if (!cle.some((n) => new RegExp(`(^|\\s)${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`).test(tt))) continue;
@@ -63,7 +64,6 @@ Deno.serve(async (req) => {
     if (req.method === "POST") { try { corps = await req.json(); } catch { corps = {}; } }
     if (corps.societe && typeof corps.societe === "string") {
       const alias = Array.isArray(corps.alias) ? corps.alias.filter((a) => typeof a === "string").slice(0, 2) : [];
-      if ((corps as { brut?: boolean }).brut) { const b = await lire(`"${corps.societe}" Tunisie`, 90); return json({ brut: b.length, exemples: b.slice(0, 3).map((x) => x.t) }); }
       return json({ items: await societe(corps.societe.slice(0, 60), alias) });
     }
     if (cache && Date.now() - cache.t < 15 * 60 * 1000) return json({ items: cache.items, cache: true });
