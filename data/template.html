@@ -907,7 +907,9 @@ function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a
 
 let signup=false;
 const $=id=>document.getElementById(id);
-function setMode(s){signup=s;{const np=s&&ONLINE;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
+/* inscription avec e-mail de validation : à activer quand l'envoi d'e-mails (SMTP) est réglé dans Supabase */
+const EMAIL_VERIF=false;
+function setMode(s){signup=s;{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
   ($('toLogin')||$('toSignup')).onclick=()=>setMode(!signup);$('authErr').textContent=''}
@@ -942,12 +944,17 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
     if(signup){const fi=$('fFirst').value.trim(),la=$('fLast').value.trim(),ph=normPhone($('fPhone').value),ad=$('fAddr').value.trim(),ci=$('fCity').value.trim();
       if(!fi||!la)return err('Indique ton prénom et ton nom.');if(ph.length!==8)return err('Le numéro de téléphone doit contenir 8 chiffres.');
       if(!ad)return err('Indique ton adresse.');if(!ci)return err('Indique ta ville.');
-      const prof={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked};
+      if(!EMAIL_VERIF){if(pw.length<6)return err('Le mot de passe doit contenir au moins 6 caractères.');
+        const pend=store.get('sb_pending',{})||{};pend[em]={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked};store.set('sb_pending',pend);
+        const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+        if(error)return err(/already|registered|exists/i.test(error.message)?'Un compte existe déjà avec cette adresse.':/password/i.test(error.message)?'Mot de passe trop faible : au moins 6 caractères.':'Inscription impossible : '+error.message);
+        if(!data.session)return err('Compte créé. Ouvre le lien reçu par e-mail pour confirmer ton adresse, puis connecte-toi.');user=data.user}
+      else{const prof={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked};
       const pend=store.get('sb_pending',{})||{};pend[em]=prof;store.set('sb_pending',pend);
       /* inscription en deux temps : e-mail de validation avec un lien, puis choix du mot de passe (showSetPass) */
       const{error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname,data:{...prof,needPass:true}}});
       if(error)return err(/rate|limit|seconds/i.test(error.message)?'Trop de demandes d’e-mail pour le moment. Réessaie dans quelques minutes.':'Inscription impossible : '+error.message);
-      $('authErr').innerHTML=`<span style="color:var(--up)">E-mail de validation envoyé à <b>${esc(em)}</b>. Ouvre le lien qu’il contient pour choisir ton mot de passe et finaliser ton inscription. Pense à regarder dans les courriers indésirables.</span>`;return}
+      $('authErr').innerHTML=`<span style="color:var(--up)">E-mail de validation envoyé à <b>${esc(em)}</b>. Ouvre le lien qu’il contient pour choisir ton mot de passe et finaliser ton inscription. Pense à regarder dans les courriers indésirables.</span>`;return}}
     else{const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
       if(error)return err(/confirm/i.test(error.message)?'Adresse e-mail pas encore confirmée : ouvre le lien reçu par e-mail.':'Adresse e-mail ou mot de passe incorrect.');user=data.user}
     const a=await openOnline(user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;return err(accessMsg(st))}
