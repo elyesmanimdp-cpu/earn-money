@@ -1,0 +1,14 @@
+name: Nettoyage ponctuel (inscriptions d'essai)
+on: workflow_dispatch
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Supprimer les inscriptions d'essai non finalisees
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          jq -Rs '{query: .}' supabase/once/nettoyage.sql > q.json
+          code=$(curl -s -o r.txt -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/ddlpozknvfrmnzvoloqv/database/query" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @q.json)
+          echo "HTTP $code"; cat r.txt; echo
