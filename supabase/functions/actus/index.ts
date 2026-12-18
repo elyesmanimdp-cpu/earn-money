@@ -35,7 +35,7 @@ async function societe(nom: string, alias: string[]) {
   }
   items.sort((a, b) => b.d - a.d);
   const out = items.slice(0, 12);
-  cacheSoc.set(k, { t: Date.now(), items: out });
+  if (out.length) cacheSoc.set(k, { t: Date.now(), items: out });
   return out;
 }
 
