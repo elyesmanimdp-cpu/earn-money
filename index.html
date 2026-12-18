@@ -1499,6 +1499,21 @@ function openAI(){if($('aiPanel')){closeAI();return}closeAlerts();if(!aiConv)aiN
   aiRedraw=()=>{draw();const g=$('aiGo');if(g)g.disabled=aiBusy;const qq=$('aiQ');if(qq&&innerWidth>=700)qq.focus()};go.disabled=aiBusy;
   go.onclick=()=>ask(q.value);q.onkeydown=e=>{if(e.key==='Enter')ask(q.value)};draw();if(!mob)q.focus()}
 
+/* actualités d'une société (Google Actualités, 90 derniers jours) : simple information, non comptée dans le score */
+const SOC_ALIAS={'BH':['BH Bank'],'BT':['Banque de Tunisie'],'STB':['STB Bank'],'STAR':['STAR Assurances'],'SAM':['Société Atelier du Meuble'],'TPR':['Tunisie Profilés Aluminium'],'STA':['Société Tunisienne d’Automobiles'],
+ 'SFBT':['Société Frigorifique et Brasserie'],'ATB':['Arab Tunisian Bank'],'BNA':['Banque Nationale Agricole'],'UIB':['Union Internationale de Banques'],'UBCI':['UBCI banque'],'ATL':['Arab Tunisian Lease'],
+ 'SOTUVER':['Sotuver verre'],'ASSAD':['Assad accumulateurs'],'ARTES':['Artes Renault'],'SIAME':['Siame électrique'],'MPBS':['MPBS bois'],'STIP':['STIP pneumatiques'],'SITS':['SITS immobilière'],'UADH':['UADH Universal Auto'],
+ 'STS':['Société Tunisienne du Sucre'],'CIL':['Compagnie Internationale de Leasing'],'BTE':['Banque de Tunisie et des Emirats'],'SOTETEL':['Sotetel'],'SANIMED':['Sanimed'],'SITEX':['Sitex textile'],'AETECH':['AeTech'],'I.C.F.':['ICF engrais']};
+async function socNews(name){const box=$('socNews');if(!box)return;const k='em_soc_'+name;let items=null;
+  try{const c=JSON.parse(sessionStorage.getItem(k)||'null');if(c&&Date.now()-c.t<30*60*1000)items=c.items}catch(e){}
+  if(!items){try{if(!sb)throw 0;const{data,error}=await sb.functions.invoke('actus',{body:{societe:name,alias:SOC_ALIAS[name]||[]}});if(error)throw error;items=(data&&data.items)||[];try{sessionStorage.setItem(k,JSON.stringify({t:Date.now(),items}))}catch(e){}}catch(e){items=null}}
+  const bx=$('socNews');if(!bx)return;
+  if(items==null){bx.textContent='Actualités indisponibles pour le moment.';return}
+  if(!items.length){bx.textContent='Aucune actualité trouvée sur cette société ces 90 derniers jours.';return}
+  const pos=items.filter(x=>x.ton>0).length,neg=items.filter(x=>x.ton<0).length;
+  const tag=t=>t>0?'<span class="pill up" style="font-size:11px">plutôt bonne</span>':t<0?'<span class="pill down" style="font-size:11px">plutôt mauvaise</span>':'<span class="pill" style="font-size:11px">neutre</span>';
+  bx.classList.remove('muted');bx.innerHTML=`<div class="muted" style="font-size:12px;margin-bottom:8px">${items.length} article${items.length>1?'s':''} sur 90 jours · ${pos} plutôt bonne${pos>1?'s':''} · ${neg} plutôt mauvaise${neg>1?'s':''}. Le ton est estimé d’après les mots du titre ; c’est une simple information, non comptée dans le score.</div>
+    <div style="display:grid;gap:8px">${items.map(x=>`<div style="font-size:14px;line-height:1.35"><a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" data-news="1">${esc(x.t)}</a><div class="muted" style="font-size:12px;margin-top:2px">${esc(x.s||'')}${x.d?' · '+new Date(x.d).toLocaleDateString('fr-FR'):''} · ${tag(x.ton)}</div></div>`).join('')}</div>`}
 function pageAction(name){
   if(!name||!DATA.stocks[name])name=(positions(acct())[0]||{}).n||'BIAT';
   const s=S(name),x=snap(name),r=reading(x),a=acct();const pos=positions(a).find(p=>p.n===name);
@@ -1564,6 +1579,7 @@ function pageAction(name){
           <div class="grid g2" style="gap:8px"><div><label for="fdBpa">BPA (DT)</label><input id="fdBpa" type="number" step="0.001" value="${r.fd?r.fd.bpa:''}"></div><div><label for="fdDpa">Dividende par action (DT)</label><input id="fdDpa" type="number" step="0.001" value="${r.fd?r.fd.dpa||'':''}"></div></div>
           <label for="fdAn">Exercice</label><input id="fdAn" type="text" value="${r.fd?esc(r.fd.annee||''):'2025'}" style="max-width:120px">
           <div style="display:flex;gap:8px;margin-top:10px"><button class="btn small primary" id="fdSave">Enregistrer</button>${r.fd?'<button class="btn small" id="fdDel">Effacer</button>':''}</div></details>`:''}</div>
+      <div class="card"><h3>Actualités de la société</h3><div id="socNews" class="muted" style="font-size:13px">Chargement des actualités…</div></div>
       <div class="card"><h3>Fiabilité historique (backtest)</h3><div id="btBox"><div class="muted" style="font-size:13px;margin-bottom:8px">Teste si les signaux de la lecture technique auraient été gagnants sur cette valeur depuis 2022.</div><button class="btn small primary" id="btRun">Lancer le test</button></div></div>
     </div>
   </div>
@@ -1581,7 +1597,7 @@ function pageAction(name){
     {h:70,title:'Stochastique (14, 3, 3)',fixed:[0,100],ticks:[20,80],refs:[20,80],fmt:v=>F0.format(v),lines:[{v:s.st.k,color:'var(--c1)',label:'%K'},{v:s.st.d,color:'var(--c2)',label:'%D'}]},
     {h:70,title:'OBV',fmt:v=>Math.abs(v)>=1e6?F1.format(v/1e6)+' M':F0.format(v),lines:[{v:s.obv,color:'var(--c3)',label:'OBV'},{v:s.obvm,color:'var(--muted)',w:1,label:'OBV MM 20'}]}
   ]})};
-  draw();window._redraw=draw;glossify(document.querySelector('.reading'));
+  draw();window._redraw=draw;glossify(document.querySelector('.reading'));socNews(name);
   $('btRun').onclick=()=>{$('btBox').innerHTML='<div class="muted">Calcul en cours…</div>';setTimeout(()=>{$('btBox').innerHTML=btHTML(backtest(name))},30)};
   if($('fdSave'))$('fdSave').onclick=()=>{const bpa=$('fdBpa').value,dpa=$('fdDpa').value;if(bpa===''){toast('Indique au moins le bénéfice par action.');return}const all=fundAll();all[name]={bpa:+bpa,dpa:dpa===''?0:+dpa,annee:$('fdAn').value.trim()};saveFund(all);toast('Fondamentaux enregistrés pour '+name+'.');route()};
   if($('fdDel'))$('fdDel').onclick=()=>{const all=fundAll();delete all[name];saveFund(all);toast('Fondamentaux effacés.');route()};
