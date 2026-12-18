@@ -32,6 +32,21 @@ jobs:
             echo "query HTTP $code"; cat r2.txt; echo
             [ "$code" -lt 300 ] || exit 1
           fi
+      - name: E-mails d'inscription en francais et lien de retour autorise
+        run: |
+          API=https://api.supabase.com/v1/projects/$REF/config/auth
+          curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" $API > cfg.json
+          echo "Reglages (sans secrets) :"; jq '{site_url, uri_allow_list, smtp_host, smtp_sender_name, rate_limit_email_sent, mailer_autoconfirm, mailer_otp_exp}' cfg.json || head -c 300 cfg.json
+          APP="https://elyesmanimdp-cpu.github.io/earn-money/**"
+          ALLOW=$(jq -r --arg a "$APP" '[(.uri_allow_list // "" | split(",") | map(select(length>0))), [$a]] | add | unique | join(",")' cfg.json)
+          jq -n --rawfile body supabase/emails/lien.html --arg allow "$ALLOW" '{
+            mailer_subjects_magic_link: "Earn Money : valide ton adresse e-mail",
+            mailer_templates_magic_link_content: $body,
+            mailer_subjects_confirmation: "Earn Money : valide ton adresse e-mail",
+            mailer_templates_confirmation_content: $body,
+            uri_allow_list: $allow }' > patch.json
+          code=$(curl -s -o r.txt -w "%{http_code}" -X PATCH -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @patch.json $API)
+          echo "reglages e-mails HTTP $code"; if [ "$code" != "200" ]; then head -c 400 r.txt; fi
       - name: Cle Gemini
         if: env.GEMINI_API_KEY != ''
         run: supabase secrets set GEMINI_API_KEY="$GEMINI_API_KEY" --project-ref $REF --yes

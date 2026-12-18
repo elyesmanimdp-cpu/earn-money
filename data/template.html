@@ -342,8 +342,9 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       </div>
       <label for="fEmail">Adresse e-mail</label>
       <input id="fEmail" type="email" required autocomplete="email">
-      <label for="fPass">Mot de passe</label>
-      <input id="fPass" type="password" required autocomplete="current-password">
+      <div id="passRow"><label for="fPass">Mot de passe</label>
+      <input id="fPass" type="password" required autocomplete="current-password"></div>
+      <div id="signNote" class="muted" style="display:none;font-size:13px;margin-top:10px">Tu vas recevoir un e-mail de validation avec un lien pour choisir ton mot de passe et finaliser ton inscription.</div>
       <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label>
       <div class="err" id="authErr"></div>
       <button class="btn primary block" type="submit" id="authBtn">Se connecter</button>
@@ -795,9 +796,16 @@ function newAccount(em,extra){const adm=normEmail(em)===ADMIN_EMAIL;return{preno
 async function openOnline(user){ // après connexion Supabase : charge les comptes, crée la fiche si besoin
   const em=normEmail(user.email);ME=em;if(!(await pullAccounts()))throw new Error('load');
   if(!memUsers[em]){let pend=null;try{pend=(store.get('sb_pending',{})||{})[em]||null}catch(e){}
+    if(!pend){const m=user.user_metadata||{};if(m.prenom||m.nom)pend={prenom:m.prenom||'',nom:m.nom||'',name:((m.prenom||'')+' '+(m.nom||'')).trim(),phone:m.phone||'',address:m.address||'',city:m.city||'',newsletter:!!m.newsletter}}
     const a=newAccount(em,pend);const{data,error}=await sb.from('accounts').insert({email:em,user_id:user.id,data:cleanAcc(a)}).select('data').single();if(error)throw error;
     memUsers[em]=data.data;synced[em]=JSON.stringify(cleanAcc(data.data));try{const p=store.get('sb_pending',{})||{};delete p[em];store.set('sb_pending',p)}catch(e){}}
   return memUsers[em]}
+function showSetPass(user){const box=document.createElement('div');box.className='modal';box.style.display='flex';
+  box.innerHTML=`<div class="card" style="max-width:400px;width:100%"><h3 style="margin-top:0">Finalise ton inscription</h3><p class="muted" style="margin-top:0">Ton adresse <b>${esc(user.email)}</b> est validée. Choisis maintenant ton mot de passe.</p><label for="spNew">Mot de passe</label><input id="spNew" type="password" autocomplete="new-password"><label for="spNew2">Confirme le mot de passe</label><input id="spNew2" type="password" autocomplete="new-password"><div class="err" id="spErr"></div><button class="btn primary" id="spOk" style="width:100%;margin-top:8px">Créer mon compte</button></div>`;
+  document.body.appendChild(box);box.querySelector('#spOk').onclick=async()=>{const n=box.querySelector('#spNew').value,e=m=>box.querySelector('#spErr').textContent=m;
+    if(n.length<6)return e('Au moins 6 caractères.');if(n!==box.querySelector('#spNew2').value)return e('Les deux mots de passe ne sont pas identiques.');
+    const{data,error}=await sb.auth.updateUser({password:n,data:{needPass:false}});if(error)return e('Enregistrement impossible : '+error.message+'. Si le lien a expiré, refais l’inscription.');
+    box.remove();store.set('sb_keep',true);try{const a=await openOnline((data&&data.user)||user);if(ensureExpiry(a))saveAcct(a);store.set('sb_last',normEmail(user.email));toast('Bienvenue ! Ton compte est créé.');enter()}catch(x){console.warn(x);$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}}
 function showRecovery(){const box=document.createElement('div');box.className='modal';box.style.display='flex';
   box.innerHTML=`<div class="card" style="max-width:380px;width:100%"><h3 style="margin-top:0">Nouveau mot de passe</h3><label for="rcNew">Nouveau mot de passe</label><input id="rcNew" type="password" autocomplete="new-password"><label for="rcNew2">Confirme le nouveau mot de passe</label><input id="rcNew2" type="password" autocomplete="new-password"><div class="err" id="rcErr"></div><button class="btn primary" id="rcOk" style="width:100%;margin-top:8px">Enregistrer</button></div>`;
   document.body.appendChild(box);box.querySelector('#rcOk').onclick=async()=>{const n=box.querySelector('#rcNew').value,e=m=>box.querySelector('#rcErr').textContent=m;
@@ -899,7 +907,7 @@ function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a
 
 let signup=false;
 const $=id=>document.getElementById(id);
-function setMode(s){signup=s;$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
+function setMode(s){signup=s;{const np=s&&ONLINE;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
   ($('toLogin')||$('toSignup')).onclick=()=>setMode(!signup);$('authErr').textContent=''}
@@ -933,11 +941,13 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
   try{let user;
     if(signup){const fi=$('fFirst').value.trim(),la=$('fLast').value.trim(),ph=normPhone($('fPhone').value),ad=$('fAddr').value.trim(),ci=$('fCity').value.trim();
       if(!fi||!la)return err('Indique ton prénom et ton nom.');if(ph.length!==8)return err('Le numéro de téléphone doit contenir 8 chiffres.');
-      if(!ad)return err('Indique ton adresse.');if(!ci)return err('Indique ta ville.');if(pw.length<6)return err('Le mot de passe doit contenir au moins 6 caractères.');
-      const pend=store.get('sb_pending',{})||{};pend[em]={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked};store.set('sb_pending',pend);
-      const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
-      if(error)return err(/already|registered|exists/i.test(error.message)?'Un compte existe déjà avec cette adresse.':/password/i.test(error.message)?'Mot de passe trop faible : au moins 6 caractères.':'Inscription impossible : '+error.message);
-      if(!data.session)return err('Compte créé. Ouvre le lien reçu par e-mail pour confirmer ton adresse, puis connecte-toi.');user=data.user}
+      if(!ad)return err('Indique ton adresse.');if(!ci)return err('Indique ta ville.');
+      const prof={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked};
+      const pend=store.get('sb_pending',{})||{};pend[em]=prof;store.set('sb_pending',pend);
+      /* inscription en deux temps : e-mail de validation avec un lien, puis choix du mot de passe (showSetPass) */
+      const{error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname,data:{...prof,needPass:true}}});
+      if(error)return err(/rate|limit|seconds/i.test(error.message)?'Trop de demandes d’e-mail pour le moment. Réessaie dans quelques minutes.':'Inscription impossible : '+error.message);
+      $('authErr').innerHTML=`<span style="color:var(--up)">E-mail de validation envoyé à <b>${esc(em)}</b>. Ouvre le lien qu’il contient pour choisir ton mot de passe et finaliser ton inscription. Pense à regarder dans les courriers indésirables.</span>`;return}
     else{const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
       if(error)return err(/confirm/i.test(error.message)?'Adresse e-mail pas encore confirmée : ouvre le lien reçu par e-mail.':'Adresse e-mail ou mot de passe incorrect.');user=data.user}
     const a=await openOnline(user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;return err(accessMsg(st))}
@@ -2442,7 +2452,7 @@ function liveBar(){const b=$('newsBar');if(!b||b.dataset.mode!=='live')return;
   {const t=S('TUNINDEX'),pi=lastIdx(t.c,LAST-1);$('nbIdx').innerHTML=`<span>TUNINDEX</span> <b>${F2.format(t.c[LAST])}</b> ${vr(pi>=0?t.c[LAST]/t.c[pi]-1:null)}`}
   const sep='<span class="nbD">◆</span>',it=(n,c,v,extra)=>`<a href="#action/${encodeURIComponent(n)}">${esc(n)}</a>${extra||''} <span class="nbC">${px(c)}</span> ${vr(v)}${sep}`;
   const ps=positions(acct());let h='';
-  if(ps.length)h+=`<span class="nbH">Mon portefeuille</span>`+ps.map(x=>it(x.n,x.c,dayOf(x.n),` <span class="nbS">${F0.format(x.q)} titres · ${dt(x.val)}</span>`)).join('');
+  const psv=ps.map(x=>({...x,v:dayOf(x.n)})).filter(x=>x.v!==0);if(psv.length)h+=`<span class="nbH">Mon portefeuille</span>`+psv.map(x=>it(x.n,x.c,x.v,` <span class="nbS">${F0.format(x.q)} titres · ${dt(x.val)}</span>`)).join('');
   const L=TRADABLE.filter(n=>n!=='TUNINDEX'&&!INDICES.includes(n)&&traded(n)).map(n=>({n,c:S(n).c[LAST],v:dayOf(n)}));
   const up=L.filter(x=>x.v>0).sort((a,b)=>b.v-a.v),dn=L.filter(x=>x.v<0).sort((a,b)=>a.v-b.v);
   if(up.length)h+=`<span class="nbH">Hausses</span>`+up.map(x=>it(x.n,x.c,x.v)).join('');
@@ -2484,6 +2494,8 @@ async function initOnline(){
   sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(rc,0)});
   const{data}=await sb.auth.getSession();
   if(recov){if(data&&data.session)rc();else $('authErr').textContent='Ce lien a expiré. Refais une demande « mot de passe oublié ».';return}const ses=data&&data.session;
+  if(ses&&/access_token|type=/.test(location.hash))try{history.replaceState(null,'',location.pathname)}catch(_){}
+  if(ses&&ses.user&&ses.user.user_metadata&&ses.user.user_metadata.needPass){showSetPass(ses.user);return}
   if(ses){try{const a=await openOnline(ses.user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;$('authErr').textContent=accessMsg(st);return}enter()}
     catch(x){console.warn(x);ME=null;$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}
   else if(last)$('fPass').focus()}
