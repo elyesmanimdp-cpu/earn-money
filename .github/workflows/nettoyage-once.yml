@@ -9,6 +9,9 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          jq -Rs '{query: .}' supabase/once/nettoyage.sql > q.json
-          code=$(curl -s -o r.txt -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/ddlpozknvfrmnzvoloqv/database/query" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @q.json)
-          echo "HTTP $code"; cat r.txt; echo
+          API=https://api.supabase.com/v1/projects/ddlpozknvfrmnzvoloqv/database/migrations
+          q() { jq -Rs --arg n "$1" '{query: ., name: $n}' "$2" > q.json; code=$(curl -s -o r.txt -w '%{http_code}' -X POST $API -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @q.json); echo "$1 HTTP $code"; cat r.txt; echo; }
+          printf "do \$\$ declare n int; begin select count(*) into n from auth.users u where coalesce(u.raw_user_meta_data->>'needPass','')='true' and u.created_at > now() - interval '2 days' and not exists (select 1 from public.accounts a where a.user_id=u.id or lower(a.email)=lower(u.email)); raise exception 'A SUPPRIMER: %', n; end \$\$;" > c.sql
+          q "compte_avant_$(date +%s)" c.sql
+          q "nettoyage_essais_$(date +%s)" supabase/once/nettoyage.sql
+          q "compte_apres_$(date +%s)" c.sql
