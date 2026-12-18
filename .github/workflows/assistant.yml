@@ -44,4 +44,5 @@ jobs:
           sleep 5
           curl -s -X POST "https://$REF.supabase.co/functions/v1/assistant" -H "Content-Type: application/json" -d '{"q":"test"}' -w '\nHTTP %{http_code}\n'
           curl -s -X POST "https://$REF.supabase.co/functions/v1/actus" -H "Content-Type: application/json" -d '{}' | head -c 1500; echo
+          curl -s -X POST "https://$REF.supabase.co/functions/v1/actus" -H "Content-Type: application/json" -d "{\"societe\":\"BIAT\",\"brut\":true}"; echo
           for s in BIAT SFBT "Delice Holding"; do curl -s -X POST "https://$REF.supabase.co/functions/v1/actus" -H "Content-Type: application/json" -d "{\"societe\":\"$s\"}" | jq -c --arg s "$s" '{societe:$s, n:(.items|length), exemples:[.items[:3][]|{t,ton}]}'; done

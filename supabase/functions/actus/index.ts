@@ -43,7 +43,7 @@ const dec = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replac
 const tag = (x: string, t: string) => { const m = x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? dec(m[1]) : ""; };
 
 async function lire(q: string, jours = 14) {
-  const u = `https://news.google.com/rss/search?q=${encodeURIComponent(q + ` when:${jours}d`)}&hl=fr&gl=TN&ceid=TN:fr`;
+  const u = `https://news.google.com/rss/search?q=${encodeURIComponent(jours > 30 ? q : q + ` when:${jours}d`)}&hl=fr&gl=TN&ceid=TN:fr`;
   const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (EarnMoney actus)" }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) return [];
   const xml = await r.text();
@@ -63,6 +63,7 @@ Deno.serve(async (req) => {
     if (req.method === "POST") { try { corps = await req.json(); } catch { corps = {}; } }
     if (corps.societe && typeof corps.societe === "string") {
       const alias = Array.isArray(corps.alias) ? corps.alias.filter((a) => typeof a === "string").slice(0, 2) : [];
+      if ((corps as { brut?: boolean }).brut) { const b = await lire(`"${corps.societe}" Tunisie`, 90); return json({ brut: b.length, exemples: b.slice(0, 3).map((x) => x.t) }); }
       return json({ items: await societe(corps.societe.slice(0, 60), alias) });
     }
     if (cache && Date.now() - cache.t < 15 * 60 * 1000) return json({ items: cache.items, cache: true });
