@@ -413,7 +413,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=620115e6db"></script>
+<script src="data.js?v=1a33e189b9"></script>
 <script>
 
 </script>
@@ -914,7 +914,7 @@ function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a
 let signup=false;
 const $=id=>document.getElementById(id);
 /* inscription avec e-mail de validation : à activer quand l'envoi d'e-mails (SMTP) est réglé dans Supabase */
-const EMAIL_VERIF=true;
+const EMAIL_VERIF=false;
 function setMode(s){signup=s;{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
