@@ -136,8 +136,12 @@ def build(raw):
     def compact(a):  # 59.0 -> 59 : fichier plus léger et plus rapide à lire
         return [int(v) if isinstance(v, float) and v.is_integer() else v for v in a]
     stocks = {n: {k: compact(a) for k, a in s.items()} for n, s in raw['stocks'].items()}
+    def lire_json(nom, defaut):  # actualités des sociétés (scripts/actus_societes.py)
+        f = os.path.join(ROOT, 'data', nom)
+        return json.load(open(f, encoding='utf-8')) if os.path.exists(f) else defaut
     data = 'const DATA=' + json.dumps({'dates': raw['dates'], 'stocks': stocks, 'fund': raw.get('fund', {}), 'div': raw.get('div', {}),
-                                       'divh': raw.get('divh', {})}, separators=(',', ':'), ensure_ascii=False) + ';'
+                                       'divh': raw.get('divh', {}), 'news': lire_json('news.json', {}), 'newsh': lire_json('news_hist.json', {})},
+                                      separators=(',', ':'), ensure_ascii=False) + ';'
     open(os.path.join(ROOT, 'data.js'), 'w', encoding='utf-8').write(data)
     v = hashlib.sha1(data.encode('utf-8')).hexdigest()[:10]
     t = open(TPL, encoding='utf-8').read()

@@ -413,7 +413,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=ac157be210"></script>
+<script src="data.js?v=620115e6db"></script>
 <script>
 
 </script>
@@ -589,7 +589,9 @@ function lastCross(a,b,i,look){for(let k=i;k>i-look&&k>0;k--){if(a[k]==null||b[k
 /* pondération des critères du score : 2 = signaux de fond, 1 = signaux moyens, 0,5 = signaux nerveux.
    Filtre de marché (adopté le 17/12/2026 après backtest sur 2 ans) : pas d’achat quand le TUNINDEX est sous sa MM 50. */
 let _ALR=null;
-const W_SC={mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5};
+const W_SC={mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,actu:0};
+/* ton des actualités d'une société à une séance (+1 / 0 / −1), relevé chaque soir par scripts/actus_societes.py */
+function newsTon(n,i){const d=D[i];if(i===LAST&&DATA.news&&DATA.news.date===d){const x=DATA.news.items&&DATA.news.items[n];return x?{ton:x.ton,n:x.n,pos:x.pos,neg:x.neg}:null}const h=DATA.newsh&&DATA.newsh[d];return h?{ton:h[n]||0}:null}
 let SEUIL_ACHAT=4,SEUIL_VENTE=-4,MKT_F=true;
 const W_DEF={...W_SC};
 /* réglage du score en service, choisi par l'administrateur (page Scénarios) et partagé par le serveur (table settings) */
@@ -608,6 +610,7 @@ function scoreAt(s,i){const c=s.c[i];if(c==null)return null;let sc=0;const W=W_S
   const r=s.rsi[i];if(r!=null){if(r>=70)sc-=W.rsi;else if(r<=30)sc+=W.rsi}const h=s.macd.h[i];if(h!=null)sc+=(h>0?1:h<0?-1:0)*W.macd;
   const k=s.st.k[i],d=s.st.d[i];if(k!=null&&d!=null){if(k<=20&&k>d)sc+=W.stoch;else if(k>=80&&k<d)sc-=W.stoch}
   if(i>=20&&s.obv[i]!=null&&s.obv[i-20]!=null){const dO=s.obv[i]-s.obv[i-20];if(dO>0)sc+=W.obv;else if(dO<0)sc-=W.obv}
+  if(W.actu){const nt=newsTon(s.name,i);if(nt&&nt.ton)sc+=nt.ton*W.actu}
   let z=0,sv=0;for(let j=Math.max(0,i-19);j<=i;j++){sv+=s.v[j]||0;if(!s.v[j])z++}const av=sv/Math.min(20,i+1);
   return{sc,ok:!(av<SEUIL_TRES_LIQ||z>SEUIL_JOURS_TRES)}}
 const H_BT=20;
@@ -665,6 +668,8 @@ function reading(x){
      if(H&&(nearDur||nearAmp))add('down',`${txt} : la hausse approche de son maximum habituel, risque d’essoufflement.`,-W_SC.cycle);
      else if(!H&&(nearDur||nearAmp))add('up',`${txt} : la baisse approche de son maximum habituel, un rebond devient probable.`,W_SC.cycle);
      else add('muted',`${txt} : série dans la normale.`)}}
+  // 6 bis. Actualités de la société (critère des scénarios, compté seulement si son poids n'est pas nul)
+  if(W_SC.actu){const nt=newsTon(x.name,x.i);if(nt&&nt.ton)add(nt.ton>0?'up':'down',`Actualités récentes plutôt ${nt.ton>0?'bonnes':'mauvaises'}${nt.n!=null?` (${nt.pos} bonne${nt.pos>1?'s':''}, ${nt.neg} mauvaise${nt.neg>1?'s':''} sur ${nt.n} article${nt.n>1?'s':''} en 30 jours)`:''}.`,nt.ton*W_SC.actu)}
   // 7. Supports et résistances
   if(lv.res!=null&&lv.res<=x.c*1.02)add('down',`Cours proche de la résistance à ${px(lv.res)} : il faut qu’elle soit franchie pour continuer à monter.`);
   if(lv.sup!=null&&lv.sup>=x.c*.98)add('up',`Cours proche du support à ${px(lv.sup)} : zone où les acheteurs sont déjà intervenus.`);
@@ -909,7 +914,7 @@ function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a
 let signup=false;
 const $=id=>document.getElementById(id);
 /* inscription avec e-mail de validation : à activer quand l'envoi d'e-mails (SMTP) est réglé dans Supabase */
-const EMAIL_VERIF=false;
+const EMAIL_VERIF=true;
 function setMode(s){signup=s;{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
@@ -1504,9 +1509,16 @@ const SOC_ALIAS={'BH':['BH Bank'],'BT':['Banque de Tunisie'],'STB':['STB Bank'],
  'SFBT':['Société Frigorifique et Brasserie'],'ATB':['Arab Tunisian Bank'],'BNA':['Banque Nationale Agricole'],'UIB':['Union Internationale de Banques'],'UBCI':['UBCI banque'],'ATL':['Arab Tunisian Lease'],
  'SOTUVER':['Sotuver verre'],'ASSAD':['Assad accumulateurs'],'ARTES':['Artes Renault'],'SIAME':['Siame électrique'],'MPBS':['MPBS bois'],'STIP':['STIP pneumatiques'],'SITS':['SITS immobilière'],'UADH':['UADH Universal Auto'],
  'STS':['Société Tunisienne du Sucre'],'CIL':['Compagnie Internationale de Leasing'],'BTE':['Banque de Tunisie et des Emirats'],'SOTETEL':['Sotetel'],'SANIMED':['Sanimed'],'SITEX':['Sitex textile'],'AETECH':['AeTech'],'I.C.F.':['ICF engrais'],'Delice Holding':['Délice Holding','Délice'],'POULINA G H':['Poulina Group Holding','PGH'],'SAH LILAS':['SAH Lilas','Lilas'],'Carthage Cement':['Carthage Cement'],'LAND`OR':['Land’Or','Land Or'],'TUNISIE LEASING ET FACTORING':['Tunisie Leasing'],'ONE TECH HOLDING':['One Tech'],'TELNET HOLDING':['Telnet'],'Maghrebia Vie':['Maghrebia Vie'],'ASSURANCES MAGHREBIA':['Assurances Maghrebia','Maghrebia']};
-async function socNews(name){const box=$('socNews');if(!box)return;const k='em_soc_'+name;let items=null;
-  try{const c=JSON.parse(sessionStorage.getItem(k)||'null');if(c&&Date.now()-c.t<30*60*1000)items=c.items}catch(e){}
-  if(!items){try{if(!sb)throw 0;const{data,error}=await sb.functions.invoke('actus',{body:{societe:name,alias:SOC_ALIAS[name]||[]}});if(error)throw error;items=(data&&data.items)||[];try{sessionStorage.setItem(k,JSON.stringify({t:Date.now(),items}))}catch(e){}}catch(e){items=null}}
+const socPend={};
+function socItems(name){const k='em_soc_'+name;try{const c=JSON.parse(sessionStorage.getItem(k)||'null');if(c&&Date.now()-c.t<30*60*1000)return Promise.resolve(c.items)}catch(e){}
+  if(socPend[name])return socPend[name];
+  return socPend[name]=(async()=>{try{if(!sb)throw 0;const{data,error}=await sb.functions.invoke('actus',{body:{societe:name,alias:SOC_ALIAS[name]||[]}});if(error)throw error;const items=(data&&data.items)||[];try{sessionStorage.setItem(k,JSON.stringify({t:Date.now(),items}))}catch(e){}return items}
+    catch(e){const x=DATA.news&&DATA.news.items&&DATA.news.items[name];return x?x.top:null}finally{delete socPend[name]}})()}
+async function socBar(name){const items=await socItems(name);const b=$('newsBar');if(!b||b.dataset.mode!=='soc:'+name)return;const T=b.querySelector('.nbT');
+  const tg=t=>t>0?' <b class="nbVar nbUp">▲ bonne</b>':t<0?' <b class="nbVar nbDn">▼ mauvaise</b>':'';
+  if(!items||!items.length){T.style.animation='none';T.innerHTML=`<span style="padding-left:16px;opacity:.85">Aucune actualité récente sur ${esc(name)}.</span>`;return}
+  nbRun(T,items.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><span class="nbS">${esc(x.s||'')}${x.d?' · '+nbAgo(x.d):''}</span>${tg(x.ton)}<span class="nbD">◆</span>`).join(''))}
+async function socNews(name){const box=$('socNews');if(!box)return;const items=await socItems(name);
   const bx=$('socNews');if(!bx)return;
   if(items==null){bx.textContent='Actualités indisponibles pour le moment.';return}
   if(!items.length){bx.textContent='Aucune actualité trouvée sur cette société ces 90 derniers jours.';return}
@@ -1842,7 +1854,7 @@ const SCENARIOS=[
  ['valeur','Valeur (PER, rendement, gain/risque à 2)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:1,div:1,per:2,rdt:2,rr:2,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},4],
  ['court','Court terme (MM 50, croisement 20/50, MACD à 2)',{mm200:1,x50200:1,adx:1,mm50:2,x2050:2,macd:2,obv:1,div:1,per:.5,rdt:.5,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},4],
  ['calme','Sans signaux nerveux (RSI, stochastique, volume, alertes, cycles à 0)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:0,stoch:0,vol:0,alerte:0,cycle:0},4]];
-const SC_LAB={mm200:'MM 200',x50200:'Croisement MM 50 / MM 200',adx:'ADX',mm50:'MM 50',x2050:'Croisement MM 20 / MM 50',macd:'MACD',obv:'OBV',div:'Divergence RSI',per:'PER',rdt:'Rendement',rr:'Ratio gain / risque',rsi:'RSI',stoch:'Stochastique',vol:'Volume du jour',alerte:'Alertes de séance',cycle:'Cycles'};
+const SC_LAB={actu:'Actualités de la société',mm200:'MM 200',x50200:'Croisement MM 50 / MM 200',adx:'ADX',mm50:'MM 50',x2050:'Croisement MM 20 / MM 50',macd:'MACD',obv:'OBV',div:'Divergence RSI',per:'PER',rdt:'Rendement',rr:'Ratio gain / risque',rsi:'RSI',stoch:'Stochastique',vol:'Volume du jour',alerte:'Alertes de séance',cycle:'Cycles'};
 let SCN=null;
 function withW(W,f){const keep={...W_SC};Object.assign(W_SC,W);try{return f()}finally{Object.assign(W_SC,keep)}}
 function scenAlerts(sc,o,i){return withW(sc[2],()=>{const buy=[],sell=[],mk=mktUp(i);
@@ -1861,21 +1873,23 @@ function scenBTmulti(L,filtre,from){const st=Math.max(210,from),SC={};
       const b=L.every((x,k)=>v[k]>=x.achat)&&(!filtre||mktUp(i)),q=L.every((x,k)=>v[k]<=x.vente);if(b&&!pb){n++;sr+=r;if(r>0)w++}if(q&&!ps){ns++;if(r<0)ws++}pb=b;ps=q}});
   return{n,win:n?w/n:null,avg:n?sr/n:null,ns,wins:ns?ws/ns:null}}
 function pageScenarios(){if(!isAdmin()){location.hash='#accueil';return}
-  if(!SCN){const c=SCORE_CFG;SCN={id:(c&&c.id)||'actuelle',filtre:MKT_F,achat:SEUIL_ACHAT,vente:SEUIL_VENTE,idx:null,combo:[]}}
-  const live=SCORE_CFG||{id:'actuelle',nom:SCENARIOS[0][1],achat:4,vente:-4,filtre:true},same=live.id===SCN.id&&+live.achat===SCN.achat&&+live.vente===SCN.vente&&(live.filtre!==false)===SCN.filtre;
-  const sc=SCENARIOS.find(x=>x[0]===SCN.id)||SCENARIOS[0],i=SCN.idx==null?LAST:SCN.idx,A=scenAlerts(sc,SCN,i);
+  if(!SCN){const c=SCORE_CFG;SCN={id:(c&&c.id)||'actuelle',filtre:MKT_F,achat:SEUIL_ACHAT,vente:SEUIL_VENTE,idx:null,combo:[],actu:c&&c.W&&+c.W.actu?+c.W.actu:.5}}
+  const live=SCORE_CFG||{id:'actuelle',nom:SCENARIOS[0][1],achat:4,vente:-4,filtre:true},same=(+((live.W||{}).actu)||0)===(+SCN.actu||0)&&live.id===SCN.id&&+live.achat===SCN.achat&&+live.vente===SCN.vente&&(live.filtre!==false)===SCN.filtre;
+  const sc0=SCENARIOS.find(x=>x[0]===SCN.id)||SCENARIOS[0],sc=[sc0[0],sc0[1],{...sc0[2],actu:+SCN.actu||0},sc0[3]],i=SCN.idx==null?LAST:SCN.idx,A=scenAlerts(sc,SCN,i);
   const CO=(SCN.combo||[]).filter(id=>id!==sc[0]).map(id=>SCENARIOS.find(x=>x[0]===id)).filter(Boolean);
   if(CO.length){CO.forEach(c=>{const B=scenAlerts(c,{achat:c[3],vente:-4,filtre:SCN.filtre},i),nb=new Set(B.buy.map(x=>x.n)),ns=new Set(B.sell.map(x=>x.n));A.buy=A.buy.filter(x=>nb.has(x.n));A.sell=A.sell.filter(x=>ns.has(x.n))})}
   const row=(x,up)=>`<tr data-go="${esc(x.n)}" style="cursor:pointer"><td style="text-align:left"><b>${esc(x.n)}</b>${x.pr?' <span class="muted" style="font-size:11px">peu liquide</span>':''}<div class="muted" style="font-size:11px;white-space:normal">${esc(((x.r.pts.find(q=>q[0]===(up?'up':'down'))||['',''])[1]))}</div></td><td class="num">${px(x.c)}</td><td class="num"><b class="${up?'up':'down'}">${scF(x.sc)}</b></td></tr>`;
   const tab=(L,up)=>L.length?`<div class="tw"><table><thead><tr><th style="text-align:left">Valeur</th><th>Cours</th><th>Score</th></tr></thead><tbody>${L.map(x=>row(x,up)).join('')}</tbody></table></div>`:`<div class="empty">Aucune valeur.</div>`;
   V().innerHTML=`<div class="toolbar"><a href="#admin" class="btn small" style="text-decoration:none">← Espace administrateur</a></div>
   <h2>Scénarios de score</h2><div class="sub">Choisis une pondération et un filtre : les alertes d’achat et de vente sont recalculées aussitôt, pour toi seulement. Le bouton « Appliquer à tous les utilisateurs » met ce réglage en service pour tout le monde.</div>
-  <div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-color:var(--accent)"><div><b>En service pour tous :</b> ${esc(live.nom||SCENARIOS[0][1])} · achat ≥ ${scF(+live.achat)} · vente ≤ ${scF(+live.vente)} · filtre de marché ${live.filtre!==false?'activé':'désactivé'}${live.t?`<div class="muted" style="font-size:12px">depuis le ${new Date(live.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>
+  <div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-color:var(--accent)"><div><b>En service pour tous :</b> ${esc(live.nom||SCENARIOS[0][1])} · achat ≥ ${scF(+live.achat)} · vente ≤ ${scF(+live.vente)} · filtre de marché ${live.filtre!==false?'activé':'désactivé'}${live.W&&+live.W.actu?` · actualités ${scF(+live.W.actu)}`:''}${live.t?`<div class="muted" style="font-size:12px">depuis le ${new Date(live.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>
     ${same&&!(SCN.combo||[]).length?'<span class="pill up">Réglage affiché = réglage en service</span>':(SCN.combo||[]).length?'<span class="muted" style="font-size:12px">Une combinaison se teste ici ; pour la mettre en service, décoche « Combiner avec »</span>':'<button class="btn small buy" id="scApply">Appliquer à tous les utilisateurs</button>'}</div>
   <div class="card" style="margin-bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
     <label style="margin:0;flex:1 1 260px">Scénario<select id="scSel">${SCENARIOS.map(x=>`<option value="${x[0]}"${x[0]===sc[0]?' selected':''}>${esc(x[1])}${x[0]==='actuelle'?' · en service':''}</option>`).join('')}</select></label>
     <label style="margin:0;width:110px">Seuil d’achat<input type="number" id="scA" step="0.5" value="${SCN.achat}"></label>
     <label style="margin:0;width:110px">Seuil de vente<input type="number" id="scV" step="0.5" value="${SCN.vente}"></label>
+    <label style="margin:0;width:150px" title="Points ajoutés ou retirés selon le ton des actualités des 30 derniers jours (0 = non compté)">Poids des actualités<input type="number" id="scN" step="0.5" min="0" value="${SCN.actu}"></label>
+    <span class="muted" style="font-size:12px;flex-basis:100%">Actualités : +1 si les articles des 30 derniers jours sont plutôt bons, −1 s’ils sont plutôt mauvais, multiplié par le poids. ${DATA.news&&DATA.news.date?`Relevé du ${dfr(DATA.news.date)} ; le backtest ne les compte qu’à partir des jours relevés (historique en construction depuis le ${dfr(Object.keys(DATA.newsh||{}).sort()[0]||DATA.news.date)}).`:'Pas encore de relevé : le premier sera fait ce soir après la séance.'}</span>
     <label style="margin:0;width:170px">Séance<input type="date" id="scD" value="${D[i]}" min="${D[260]}" max="${D[LAST]}"></label>
     <label style="margin:0 0 8px;display:flex;gap:8px;align-items:center;color:var(--ink);flex-basis:100%"><input type="checkbox" id="scF"${SCN.filtre?' checked':''}> Filtre de marché : pas d’achat quand le TUNINDEX est sous sa MM 50 <span class="muted">(le ${dfr(D[i])}, le TUNINDEX est ${A.mk?'<b class="up">au-dessus</b>':'<b class="down">en dessous</b>'} de sa MM 50)</span></label>
     <div style="flex-basis:100%;font-size:14px"><b>Combiner avec</b> <span class="muted" style="font-size:12px">(on ne garde que les alertes données aussi par chacun des scénarios cochés, avec leur propre seuil d’achat et un seuil de vente de −4)</span>
@@ -1888,11 +1902,11 @@ function pageScenarios(){if(!isAdmin()){location.hash='#accueil';return}
     <div id="scBtR" class="muted" style="margin-top:8px;font-size:14px">Signaux comptés le jour où ils apparaissent, action gardée ${H_BT} séances. Le calcul prend quelques secondes.</div></div>
   <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Pondérations de ce scénario</summary><div class="tw" style="margin-top:8px"><table><tbody>${Object.keys(SC_LAB).map(k=>`<tr><td style="text-align:left">${SC_LAB[k]}</td><td class="num">${String(sc[2][k]).replace('.',',')}</td></tr>`).join('')}</tbody></table></div></details>`;
   if($('scApply'))$('scApply').onclick=async()=>{const nom=sc[1];if(!confirm(`Mettre en service pour tous les utilisateurs :\n${nom}\nachat ≥ ${scF(SCN.achat)} · vente ≤ ${scF(SCN.vente)} · filtre de marché ${SCN.filtre?'activé':'désactivé'} ?\n\nLes alertes, le panier, la lettre de clôture et l’assistant IA utiliseront ce réglage.`))return;
-    const cfg={id:sc[0],nom,W:{...sc[2]},achat:SCN.achat,vente:SCN.vente,filtre:SCN.filtre,t:Date.now()};
+    const cfg={id:sc[0],nom:nom+(sc[2].actu?` + actualités (${String(sc[2].actu).replace('.',',')})`:''),W:{...sc[2]},achat:SCN.achat,vente:SCN.vente,filtre:SCN.filtre,t:Date.now()};
     if(sb){const{error}=await sb.from('settings').upsert({key:'score',value:cfg,updated_at:new Date().toISOString()});if(error){toast('Enregistrement impossible : '+(error.message||''));return}}
     try{localStorage.setItem('em_scorecfg',JSON.stringify(cfg))}catch(e){}applyScoreCfg(cfg);alertBadge();toast('Réglage du score mis en service pour tous les utilisateurs.');pageScenarios()};
   $('scSel').onchange=()=>{const x=SCENARIOS.find(y=>y[0]===$('scSel').value);SCN.id=x[0];SCN.achat=x[3];pageScenarios()};
-  $('scA').onchange=()=>{const v=+$('scA').value;if(isFinite(v))SCN.achat=v;pageScenarios()};$('scV').onchange=()=>{const v=+$('scV').value;if(isFinite(v))SCN.vente=v;pageScenarios()};
+  $('scA').onchange=()=>{const v=+$('scA').value;if(isFinite(v))SCN.achat=v;pageScenarios()};$('scN').onchange=()=>{const v=+$('scN').value;if(isFinite(v)&&v>=0)SCN.actu=v;pageScenarios()};$('scV').onchange=()=>{const v=+$('scV').value;if(isFinite(v))SCN.vente=v;pageScenarios()};
   $('scF').onchange=()=>{SCN.filtre=$('scF').checked;pageScenarios()};
   V().querySelectorAll('[data-combo]').forEach(c=>c.onchange=()=>{const id=c.dataset.combo;SCN.combo=(SCN.combo||[]).filter(x=>x!==id);if(c.checked)SCN.combo.push(id);pageScenarios()});
   $('scD').onchange=()=>{const k=dIdx($('scD').value);SCN.idx=k>=LAST?null:k;pageScenarios()};
@@ -2405,7 +2419,7 @@ function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRES
     kinds.filter(k=>LAB_DATA[k][1]!=='px').forEach((k,j)=>{const v=labSeries(labName,k);panels.push(k==='var'?{h:90,title:LAB_DATA[k][0],fmt:x=>pct(x),bars:v}:{h:90,title:LAB_DATA[k][0],fmt:x=>LAB_DATA[k][1]==='pct'?pct(x,false):F0.format(x),lines:[{v,color:cols[(j+1)%5],label:LAB_DATA[k][0]}]})});
     try{chart($('lbCv'),{from:A,to:b,panels})}catch(e){console.warn(e);$('lbCv').innerHTML='<div class="muted">Graphique indisponible pour cette sélection.</div>'}};
   $('lbRun').onclick=run;run()}
-const SC_DESC={mm200:'cours au-dessus ou au-dessous de la MM 200',x50200:'croisement récent MM 50 / MM 200',adx:'ADX ≥ 25 avec acheteurs ou vendeurs dominants',mm50:'cours et MM 50',x2050:'croisement récent MM 20 / MM 50',macd:'MACD et son signal',obv:'OBV sur 20 séances',div:'divergence RSI',per:'PER (&lt; 10 ou &gt; 25, ou société en perte)',rdt:'rendement du dividende ≥ 5 %',rr:'ratio gain / risque (≥ 2 ou &lt; 1)',rsi:'RSI en survente ou en surachat',stoch:'stochastique',vol:'forte variation confirmée par le volume',alerte:'alertes de la séance',cycle:'série de hausse ou de baisse proche de son record'};
+const SC_DESC={actu:'actualités des 30 derniers jours plutôt bonnes ou plutôt mauvaises',mm200:'cours au-dessus ou au-dessous de la MM 200',x50200:'croisement récent MM 50 / MM 200',adx:'ADX ≥ 25 avec acheteurs ou vendeurs dominants',mm50:'cours et MM 50',x2050:'croisement récent MM 20 / MM 50',macd:'MACD et son signal',obv:'OBV sur 20 séances',div:'divergence RSI',per:'PER (&lt; 10 ou &gt; 25, ou société en perte)',rdt:'rendement du dividende ≥ 5 %',rr:'ratio gain / risque (≥ 2 ou &lt; 1)',rsi:'RSI en survente ou en surachat',stoch:'stochastique',vol:'forte variation confirmée par le volume',alerte:'alertes de la séance',cycle:'série de hausse ou de baisse proche de son record'};
 function scoreDocHTML(){const g={};Object.keys(SC_DESC).forEach(k=>{const v=+W_SC[k];if(v>0)(g[v]=g[v]||[]).push(SC_DESC[k])});
   const pts=v=>String(v).replace('.',',')+(v>=2?' points':' point');
   return`<p>La lecture technique de l'application additionne les signaux et donne un <b>score</b>${SCORE_CFG&&SCORE_CFG.nom?` (pondération en service : <b>${esc(SCORE_CFG.nom)}</b>)`:''} :</p><ul>${Object.keys(g).map(Number).sort((a,b)=>b-a).map(v=>`<li><b>${pts(v)}</b> : ${g[v].join(' ; ')}.</li>`).join('')}</ul>
@@ -2461,11 +2475,12 @@ let nbTimer=null;
 function newsBar(){const on=ME&&isPro()&&$('app');{const pb=$('proBadge');if(pb)pb.style.display=on?'inline-block':'none'}let b=$('newsBar');
   if(!on){if(b)b.remove();document.body.classList.remove('hasNews');clearInterval(nbTimer);nbTimer=null;return}
   /* sur la page « Bourse en direct », le bandeau passe en « Bourse en live » : TUNINDEX fixe, puis le portefeuille, les hausses et les baisses */
-  const live=(location.hash.slice(1).split('/')[0])==='direct',mode=live?'live':'news';
+  const hp=location.hash.slice(1).split('/'),live=hp[0]==='direct',soc=hp[0]==='action'&&hp[1]?decodeURIComponent(hp[1]):null,mode=live?'live':soc?'soc:'+soc:'news';
   if(b&&b.dataset.mode===mode){if(live)liveBar();return}
   if(!b){b=document.createElement('div');b.id='newsBar';$('app').appendChild(b);document.body.classList.add('hasNews');b.addEventListener('touchstart',()=>b.classList.toggle('pause'),{passive:true})}
   b.dataset.mode=mode;clearInterval(nbTimer);nbTimer=null;
   if(live){b.innerHTML='<div class="nbL"><i></i><span class="nbLg">Bourse en&nbsp;</span>live</div><div class="nbX" id="nbIdx"></div><div class="nbV"><div class="nbT"></div></div>';liveBar();return}
+  if(soc){b.innerHTML=`<div class="nbL"><i></i>Actualités</div><div class="nbX"><span style="display:inline">${esc(soc)}</span></div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des actualités de ${esc(soc)}…</span></div></div>`;socBar(soc);return}
   b.innerHTML='<div class="nbL"><i></i>Actualités</div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des dernières actualités de la Bourse de Tunis…</span></div></div>';
   newsLoad();nbTimer=setInterval(newsLoad,15*60*1000)}
 function nbRun(T,html){T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${html}</span><span style="padding-left:16px">${html}</span>`;void T.offsetWidth;const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}

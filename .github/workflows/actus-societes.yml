@@ -1,0 +1,27 @@
+name: Actualites des societes
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 17 * * 1-5'   # 18 h 20 a Tunis, apres la mise a jour des cours
+permissions:
+  contents: write
+concurrency:
+  group: actus-societes
+  cancel-in-progress: false
+jobs:
+  actus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lire les actualites de chaque societe
+        run: python scripts/actus_societes.py
+      - name: Enregistrer
+        run: |
+          git config user.name "EM actualites"
+          git config user.email "actions@users.noreply.github.com"
+          git pull --rebase -q
+          git add data/news.json data/news_hist.json
+          git diff --cached --quiet || (git commit -m "Actualites des societes du $(TZ=Africa/Tunis date +%d/%m/%Y)" && git push)
