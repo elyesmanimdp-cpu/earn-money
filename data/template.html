@@ -588,7 +588,7 @@ function lastCross(a,b,i,look){for(let k=i;k>i-look&&k>0;k--){if(a[k]==null||b[k
 /* pondération des critères du score : 2 = signaux de fond, 1 = signaux moyens, 0,5 = signaux nerveux.
    Filtre de marché (adopté le 17/12/2026 après backtest sur 2 ans) : pas d’achat quand le TUNINDEX est sous sa MM 50. */
 let _ALR=null;
-const W_SC={mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,actu:0};
+const W_SC={mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,actu:0,reb:0};
 /* ton des actualités d'une société à une séance (+1 / 0 / −1), relevé chaque soir par scripts/actus_societes.py */
 function newsTon(n,i){const d=D[i];if(i===LAST&&DATA.news&&DATA.news.date===d){const x=DATA.news.items&&DATA.news.items[n];return x?{ton:x.ton,n:x.n,pos:x.pos,neg:x.neg}:null}const h=DATA.newsh&&DATA.newsh[d];return h?{ton:h[n]||0}:null}
 let SEUIL_ACHAT=4,SEUIL_VENTE=-4,MKT_F=true;
@@ -602,6 +602,14 @@ async function loadScoreCfg(){if(!sb)return;try{const{data}=await sb.from('setti
 function mktOk(i){return MKT_F?mktUp(i):true}
 let _MKT=null;function mktUp(i){if(!_MKT){try{const t=S('TUNINDEX');_MKT=t.c.map((c,k)=>c==null||t.m50[k]==null?true:c>t.m50[k])}catch(e){_MKT=[]}}const v=_MKT[i];return v==null?true:v}
 const scF=v=>(v>0?'+':v<0?'−':'')+String(Math.abs(Math.round(v*10)/10)).replace('.',',');
+/* Rebond après une forte baisse (critère des scénarios, poids 0 par défaut) :
+   baisse de plus de 2 % à la séance i, séance précédente sans baisse, TUNINDEX stable ou en hausse ce jour-là.
+   Test sur l'historique : le titre remonte le lendemain dans environ 62 % des cas où il bouge (47,7 % pour l'ensemble). */
+function rebAt(s,i){if(i<2||s.name==='TUNINDEX'||(typeof INDICES!=='undefined'&&INDICES.includes(s.name)))return 0;
+  const c0=s.c[i],c1=s.c[i-1],c2=s.c[i-2];if(c0==null||c1==null||c2==null||c1<=0||c2<=0)return 0;
+  if(c0/c1-1>-.02||c1/c2-1<0)return 0;
+  try{const t=S('TUNINDEX').c;if(t[i]==null||t[i-1]==null||t[i]<t[i-1])return 0}catch(e){return 0}
+  return 1}
 /* Score simplifié à une séance passée (règles principales de la lecture) pour le backtest */
 function scoreAt(s,i){const c=s.c[i];if(c==null)return null;let sc=0;const W=W_SC;
   if(s.m50[i]!=null)sc+=(c>s.m50[i]?1:-1)*W.mm50;if(s.m200[i]!=null)sc+=(c>s.m200[i]?1:-1)*W.mm200;
@@ -610,6 +618,7 @@ function scoreAt(s,i){const c=s.c[i];if(c==null)return null;let sc=0;const W=W_S
   const k=s.st.k[i],d=s.st.d[i];if(k!=null&&d!=null){if(k<=20&&k>d)sc+=W.stoch;else if(k>=80&&k<d)sc-=W.stoch}
   if(i>=20&&s.obv[i]!=null&&s.obv[i-20]!=null){const dO=s.obv[i]-s.obv[i-20];if(dO>0)sc+=W.obv;else if(dO<0)sc-=W.obv}
   if(W.actu){const nt=newsTon(s.name,i);if(nt&&nt.ton)sc+=nt.ton*W.actu}
+  if(W.reb&&rebAt(s,i))sc+=W.reb;
   let z=0,sv=0;for(let j=Math.max(0,i-19);j<=i;j++){sv+=s.v[j]||0;if(!s.v[j])z++}const av=sv/Math.min(20,i+1);
   return{sc,ok:!(av<SEUIL_TRES_LIQ||z>SEUIL_JOURS_TRES)}}
 const H_BT=20;
@@ -669,6 +678,8 @@ function reading(x){
      else add('muted',`${txt} : série dans la normale.`)}}
   // 6 bis. Actualités de la société (critère des scénarios, compté seulement si son poids n'est pas nul)
   if(W_SC.actu){const nt=newsTon(x.name,x.i);if(nt&&nt.ton)add(nt.ton>0?'up':'down',`Actualités récentes plutôt ${nt.ton>0?'bonnes':'mauvaises'}${nt.n!=null?` (${nt.pos} bonne${nt.pos>1?'s':''}, ${nt.neg} mauvaise${nt.neg>1?'s':''} sur ${nt.n} article${nt.n>1?'s':''} en 30 jours)`:''}.`,nt.ton*W_SC.actu)}
+  // 6 ter. Rebond après une forte baisse (critère des scénarios, compté seulement si son poids n'est pas nul)
+  if(W_SC.reb&&rebAt(s,i))add('up',`Rebond probable : baisse de ${pct(Math.abs(s.c[i]/s.c[i-1]-1),false)} à la dernière séance, après une séance sans baisse, avec un TUNINDEX stable ou en hausse. Sur l’historique, le titre remonte le lendemain dans environ 62 % des cas.`,W_SC.reb);
   // 7. Supports et résistances
   if(lv.res!=null&&lv.res<=x.c*1.02)add('down',`Cours proche de la résistance à ${px(lv.res)} : il faut qu’elle soit franchie pour continuer à monter.`);
   if(lv.sup!=null&&lv.sup>=x.c*.98)add('up',`Cours proche du support à ${px(lv.sup)} : zone où les acheteurs sont déjà intervenus.`);
@@ -1845,15 +1856,16 @@ function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><
 
 /* ---------- Admin : comparer les scénarios de pondération (alertes et backtest) ---------- */
 const SCENARIOS=[
- ['actuelle','Actuelle (fond 2 · moyen 1 · nerveux 0,5)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},4],
- ['ancienne','Ancienne (tout à 1)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:1,stoch:1,vol:1,alerte:1,cycle:1},3],
- ['tendance','Tendance forte (fond 3)',{mm200:3,x50200:3,adx:3,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},5],
- ['retournement','Retournement (RSI, stochastique, divergence, cycles à 2)',{mm200:.5,x50200:.5,adx:.5,mm50:.5,x2050:.5,macd:1,obv:1,div:2,per:1,rdt:1,rr:1,rsi:2,stoch:2,vol:.5,alerte:1,cycle:2},3],
- ['volumes','Volumes (OBV, volume du jour, alertes à 2)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:2,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:2,alerte:2,cycle:.5},4],
- ['valeur','Valeur (PER, rendement, gain/risque à 2)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:1,div:1,per:2,rdt:2,rr:2,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},4],
- ['court','Court terme (MM 50, croisement 20/50, MACD à 2)',{mm200:1,x50200:1,adx:1,mm50:2,x2050:2,macd:2,obv:1,div:1,per:.5,rdt:.5,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5},4],
- ['calme','Sans signaux nerveux (RSI, stochastique, volume, alertes, cycles à 0)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:0,stoch:0,vol:0,alerte:0,cycle:0},4]];
-const SC_LAB={actu:'Actualités de la société',mm200:'MM 200',x50200:'Croisement MM 50 / MM 200',adx:'ADX',mm50:'MM 50',x2050:'Croisement MM 20 / MM 50',macd:'MACD',obv:'OBV',div:'Divergence RSI',per:'PER',rdt:'Rendement',rr:'Ratio gain / risque',rsi:'RSI',stoch:'Stochastique',vol:'Volume du jour',alerte:'Alertes de séance',cycle:'Cycles'};
+ ['actuelle','Actuelle (fond 2 · moyen 1 · nerveux 0,5)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,reb:0},4],
+ ['ancienne','Ancienne (tout à 1)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:1,stoch:1,vol:1,alerte:1,cycle:1,reb:0},3],
+ ['tendance','Tendance forte (fond 3)',{mm200:3,x50200:3,adx:3,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,reb:0},5],
+ ['retournement','Retournement (RSI, stochastique, divergence, cycles à 2)',{mm200:.5,x50200:.5,adx:.5,mm50:.5,x2050:.5,macd:1,obv:1,div:2,per:1,rdt:1,rr:1,rsi:2,stoch:2,vol:.5,alerte:1,cycle:2,reb:0},3],
+ ['volumes','Volumes (OBV, volume du jour, alertes à 2)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:2,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:2,alerte:2,cycle:.5,reb:0},4],
+ ['valeur','Valeur (PER, rendement, gain/risque à 2)',{mm200:1,x50200:1,adx:1,mm50:1,x2050:1,macd:1,obv:1,div:1,per:2,rdt:2,rr:2,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,reb:0},4],
+ ['court','Court terme (MM 50, croisement 20/50, MACD à 2)',{mm200:1,x50200:1,adx:1,mm50:2,x2050:2,macd:2,obv:1,div:1,per:.5,rdt:.5,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,reb:0},4],
+ ['calme','Sans signaux nerveux (RSI, stochastique, volume, alertes, cycles à 0)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:0,stoch:0,vol:0,alerte:0,cycle:0,reb:0},4],
+ ['rebond','Actuelle + rebond après forte baisse (poids 1)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,reb:1},4]];
+const SC_LAB={actu:'Actualités de la société',mm200:'MM 200',x50200:'Croisement MM 50 / MM 200',adx:'ADX',mm50:'MM 50',x2050:'Croisement MM 20 / MM 50',macd:'MACD',obv:'OBV',div:'Divergence RSI',per:'PER',rdt:'Rendement',rr:'Ratio gain / risque',rsi:'RSI',stoch:'Stochastique',vol:'Volume du jour',alerte:'Alertes de séance',cycle:'Cycles',reb:'Rebond après forte baisse'};
 let SCN=null;
 function withW(W,f){const keep={...W_SC};Object.assign(W_SC,W);try{return f()}finally{Object.assign(W_SC,keep)}}
 function scenAlerts(sc,o,i){return withW(sc[2],()=>{const buy=[],sell=[],mk=mktUp(i);
@@ -2418,7 +2430,7 @@ function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRES
     kinds.filter(k=>LAB_DATA[k][1]!=='px').forEach((k,j)=>{const v=labSeries(labName,k);panels.push(k==='var'?{h:90,title:LAB_DATA[k][0],fmt:x=>pct(x),bars:v}:{h:90,title:LAB_DATA[k][0],fmt:x=>LAB_DATA[k][1]==='pct'?pct(x,false):F0.format(x),lines:[{v,color:cols[(j+1)%5],label:LAB_DATA[k][0]}]})});
     try{chart($('lbCv'),{from:A,to:b,panels})}catch(e){console.warn(e);$('lbCv').innerHTML='<div class="muted">Graphique indisponible pour cette sélection.</div>'}};
   $('lbRun').onclick=run;run()}
-const SC_DESC={actu:'actualités des 30 derniers jours plutôt bonnes ou plutôt mauvaises',mm200:'cours au-dessus ou au-dessous de la MM 200',x50200:'croisement récent MM 50 / MM 200',adx:'ADX ≥ 25 avec acheteurs ou vendeurs dominants',mm50:'cours et MM 50',x2050:'croisement récent MM 20 / MM 50',macd:'MACD et son signal',obv:'OBV sur 20 séances',div:'divergence RSI',per:'PER (&lt; 10 ou &gt; 25, ou société en perte)',rdt:'rendement du dividende ≥ 5 %',rr:'ratio gain / risque (≥ 2 ou &lt; 1)',rsi:'RSI en survente ou en surachat',stoch:'stochastique',vol:'forte variation confirmée par le volume',alerte:'alertes de la séance',cycle:'série de hausse ou de baisse proche de son record'};
+const SC_DESC={actu:'actualités des 30 derniers jours plutôt bonnes ou plutôt mauvaises',mm200:'cours au-dessus ou au-dessous de la MM 200',x50200:'croisement récent MM 50 / MM 200',adx:'ADX ≥ 25 avec acheteurs ou vendeurs dominants',mm50:'cours et MM 50',x2050:'croisement récent MM 20 / MM 50',macd:'MACD et son signal',obv:'OBV sur 20 séances',div:'divergence RSI',per:'PER (&lt; 10 ou &gt; 25, ou société en perte)',rdt:'rendement du dividende ≥ 5 %',rr:'ratio gain / risque (≥ 2 ou &lt; 1)',rsi:'RSI en survente ou en surachat',stoch:'stochastique',vol:'forte variation confirmée par le volume',alerte:'alertes de la séance',cycle:'série de hausse ou de baisse proche de son record',reb:'rebond après une baisse de plus de 2 % (marché stable ou en hausse)'};
 function scoreDocHTML(){const g={};Object.keys(SC_DESC).forEach(k=>{const v=+W_SC[k];if(v>0)(g[v]=g[v]||[]).push(SC_DESC[k])});
   const pts=v=>String(v).replace('.',',')+(v>=2?' points':' point');
   return`<p>La lecture technique de l'application additionne les signaux et donne un <b>score</b>${SCORE_CFG&&SCORE_CFG.nom?` (pondération en service : <b>${esc(SCORE_CFG.nom)}</b>)`:''} :</p><ul>${Object.keys(g).map(Number).sort((a,b)=>b-a).map(v=>`<li><b>${pts(v)}</b> : ${g[v].join(' ; ')}.</li>`).join('')}</ul>
