@@ -1027,7 +1027,8 @@ function dirSnapVals(snap){/* cours de séance d'un relevé : nom -> dernier cou
   const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];const c=parseFloat(String(r[5]).replace(/\s/g,'').replace(',','.'));if(n&&c>0)m[n]=c});return m}
 function dirSnapVol(snap){const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];const v=parseFloat(String(r[4]).replace(/\s/g,'').replace(',','.'));if(n&&v>0)m[n]=v});return m}
 function dirHM(iso){const u=new Date(iso);return{h:u.getUTCHours()+1,m:u.getUTCMinutes()}/* heure de Tunis = UTC+1 */}
-let dirSel=null;/* valeur choisie dans la liste ; null = TUNINDEX */
+let dirSel=null;
+const dirCirc=(bg,fg)=>`display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;border-radius:50%;background:${bg};color:${fg};font-size:14px;font-weight:800;line-height:1;cursor:pointer`;/* valeur choisie dans la liste ; null = TUNINDEX */
 function dirEcranDraw(rowsFallback){
   const el=$('dirEcran');if(!el)return;const SN='TUNINDEX',SEL=dirSel;const oldMov=el.querySelector('#dirMov'),movTop=oldMov?oldMov.scrollTop:0;
   const last=DIR_SNAPS.length?DIR_SNAPS[DIR_SNAPS.length-1]:null;
@@ -1049,6 +1050,7 @@ function dirEcranDraw(rowsFallback){
   const rowV=x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap"><span style="margin-right:10px">${F0.format(x.v)} titres</span><b style="color:${col(x.day)}">${pc(x.day)}</b></span></div>`;
   const dSel=sNow&&sPrev?sNow/sPrev-1:(list.find(x=>x.name===SEL)||{}).day;
   const dTi=tiNow&&tiPrev?tiNow/tiPrev-1:null;
+  let held=new Set();try{held=new Set(positions(acct()).map(p=>p.n))}catch(e){}
   const mov=list.filter(x=>Math.abs(x.day)>=.00005).sort((p,q)=>q.day-p.day);
   const dIdx=idxNow&&idxPrev?idxNow/idxPrev-1:null,col=v=>v==null||Math.abs(v)<.00005?'#9fb6c9':v>0?'#23d16f':'#ff5a5f';
   const pc=v=>v==null?'–':(v>0?'+':'')+F2.format(v*100)+' %',iv=v=>v?F2.format(v):'–';
@@ -1070,11 +1072,11 @@ function dirEcranDraw(rowsFallback){
       svg+=`<path d="${spts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y2(p.v).toFixed(1)).join('')}" fill="none" stroke="#ffb347" stroke-width="2.2"/>`}
     if(idxPrev)svg+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(idxPrev)}" y2="${Y(idxPrev)}" stroke="#ff5a5f" stroke-dasharray="4 4" stroke-opacity=".8"/>`}
   else svg=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:13px;fill:#9fb6c9">Pas encore de relevé pour cette séance</text>`;
-  el.innerHTML=`<div class="dirEcran" style="margin-top:14px;background:#123a5a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(230px,280px) minmax(0,1fr) minmax(210px,280px);gap:18px">
+  el.innerHTML=`<div class="dirEcran" style="margin-top:14px;background:#123a5a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
     <div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
       <div data-dsel="" style="cursor:pointer;background:${dirSel?'#0f3250':'#1d5a8a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
       <div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS QUI BOUGENT (${mov.length})</div>
-      <div id="dirMov" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;justify-content:space-between;gap:6px;padding:5px 6px;border-radius:5px;font-size:12.5px;background:${dirSel===x.name?'#1d5a8a':'transparent'}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;display:flex;gap:10px"><span style="color:#cfe0ee">${px(x.c)}</span><b style="color:${col(x.day)};min-width:62px;text-align:right">${pc(x.day)}</b></span></div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
+      <div id="dirMov" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:12px;background:${dirSel===x.name?'#1d5a8a':'transparent'}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;color:#cfe0ee">${px(x.c)}</span><span style="white-space:nowrap;color:${col(x.day)};min-width:54px;text-align:right">${pc(x.day)}</span><span data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc('#17c964','#04301a')}">+</span>${held.has(x.name)?`<span data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc('#ff5a5f','#3a0507')}">−</span>`:`<span style="display:inline-block;width:18px;flex:none"></span>`}</div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
     <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 22px"><span><b>TUNINDEX</b> &nbsp;${iv(idxNow)} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></span>${SEL?`<span style="color:#ffb347"><b>${esc(SEL)}</b> &nbsp;${sNow?F3.format(sNow):'–'} <b style="color:${col(dSel)}">${pc(dSel)}</b></span>`:''}</div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${svg}</svg>
       <div style="font-size:11px;color:#9fb6c9;margin-top:4px">${caption}</div></div>
@@ -1084,7 +1086,9 @@ function dirEcranDraw(rowsFallback){
       ${up.slice(0,4).map(row).join('')}<div style="height:8px"></div>${dn.slice(0,4).map(row).join('')}
       <div style="display:flex;gap:10px;margin-top:14px"><div style="flex:1;background:#17c964;color:#04301a;font-weight:800;border-radius:6px;text-align:center;padding:7px">↗ ${up.length}</div><div style="flex:1;background:#ff5a5f;color:#3a0507;font-weight:800;border-radius:6px;text-align:center;padding:7px">↘ ${dn.length}</div></div></div></div>`;
   const nm=el.querySelector('#dirMov');if(nm)nm.scrollTop=movTop;
-  el.querySelectorAll('[data-dsel]').forEach(d=>{d.onclick=()=>{dirSel=d.dataset.dsel||null;dirEcranDraw(rowsFallback)}})}
+  el.querySelectorAll('[data-dsel]').forEach(d=>{d.onclick=()=>{dirSel=d.dataset.dsel||null;dirEcranDraw(rowsFallback)}})
+  el.querySelectorAll('[data-buy]').forEach(d=>{d.onclick=e=>{e.stopPropagation();openOrder(d.dataset.buy,'A')}});
+  el.querySelectorAll('[data-sell]').forEach(d=>{d.onclick=e=>{e.stopPropagation();openOrder(d.dataset.sell,'V')}})}
 let dirOv=false,dirTimer=null;
 function dirTerminal(rows){const ti=snap('TUNINDEX');
   return`<div class="card" id="dirTerm" style="margin-top:14px;padding:10px 10px 6px;position:relative;background:#f5f2e9;border-color:#ddd6c3;color:#2b2a26">
