@@ -968,6 +968,9 @@ function pageAbonnements(focus){const cur=planOf(acct()),adm=isAdmin();
     <table style="margin-top:12px"><thead><tr><th>Durée</th><th class="num">Prix</th></tr></thead><tbody>${DUREES.map(d=>`<tr><td>${d.nom}${d.remise?` <span class="pill up">remise de ${d.remise} %</span>`:''}</td><td class="num"><b>${fmtDT(prixDuree(p.prix,d))}</b>${d.remise?`<br><span class="muted" style="font-size:12px;text-decoration:line-through">${fmtDT(p.prix*d.m)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Contact</h3><p style="margin:0">Pour souscrire, renouveler ou changer d'abonnement, contactez-nous au <b>${CONTACT_TEL}</b> ou par e-mail à <a href="mailto:${CONTACT_EMAIL}"><b>${CONTACT_EMAIL}</b></a>. L'abonnement peut être pris pour 1 mois, 3 mois (remise de 5 %), 6 mois (remise de 10 %) ou 1 an (remise de 15 %).</p></div>`;
   if(focus&&$('plan-'+focus))setTimeout(()=>$('plan-'+focus).scrollIntoView({behavior:'smooth',block:'start'}),60)}
+let dirForce=false,dirWasLive=null;
+function dirNote(ph){return`<div class="card" style="margin-top:14px"><p style="margin:0"><b>L’écran de la Bourse en direct s’affiche pendant la séance</b>, de 9 h à 14 h 15, heure de Tunis.</p><p class="muted" style="margin:6px 0 0;font-size:13px">${ph.note}</p></div>`}
+function dirAdminBtn(ph){if(!isAdmin())return'';return`<div style="margin-top:10px"><button type="button" id="dirAdm" class="chip${dirForce?' on':''}" title="Visible seulement par l’administrateur">🛠 Admin : ${dirForce?'masquer l’écran':'afficher l’écran hors séance'}</button></div>`}
 function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div class="card"><p style="margin-top:0"><span class="pill" style="background:#f6d365;color:#5a4300;font-weight:700">Pro</span> <b>Rubrique réservée à l'abonnement Pro.</b></p><p>Suivez les cours pendant la séance, avec le bandeau « Bourse en direct » : le TUNINDEX, les actions de votre portefeuille, puis les plus fortes hausses et les plus fortes baisses.</p><a href="#abonnements/pro" class="btn primary" style="text-decoration:none;display:inline-block">Découvrir l'abonnement Pro</a></div>`;return}
   const T=tunisNow(),ph=seancePhase(T),ti=snap('TUNINDEX'),a=acct();
   const rows=TRADABLE.map(n=>snap(n)).filter(x=>x&&x.day!=null&&x.c!=null);
@@ -991,8 +994,8 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   <p class="muted" style="font-size:12px;margin-top:10px">Le flux des cours pendant la séance sera branché sur cette page. Simulateur pédagogique, pas un conseil en investissement.</p>`;
   if(!DIRECT_COMPLET){/* pour le moment : seulement l'état de la séance et la remarque, le reste est masqué */
     const f=V().firstElementChild;while(f&&f.nextElementSibling)f.nextElementSibling.remove();
-    V().insertAdjacentHTML('beforeend','<div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" id="dirSon" class="chip" onclick="dirSonToggle()">'+(dirAudio&&!dirAudio.paused?'🔇 Désactiver la musique':'🔊 Activer la musique')+'</button><span class="muted" style="font-size:11px">Musique d’ambiance « Breaking News » (Nastelbom, Pixabay). </span></div><div id="dirEcran"></div>');dirEcranDraw(rows);dirLoad();dirSonAuto();
-    clearInterval(dirTimer);dirTimer=setInterval(()=>{if(!$('dirPill')){clearInterval(dirTimer);return}const T=tunisNow(),ph2=seancePhase(T),pl=$('dirPill'),tm=$('dirClock');if(pl){pl.className='pill '+(ph2.live?'up':'down');pl.querySelector('span.lbl').textContent=ph2.label}if(tm)tm.innerHTML=dirClockTxt()},15000);return}
+    const show=ph.live||window.DIR_DEMO||(isAdmin()&&dirForce);V().insertAdjacentHTML('beforeend',dirAdminBtn(ph)+(show?'<div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" id="dirSon" class="chip" onclick="dirSonToggle()">'+(dirAudio&&!dirAudio.paused?'🔊 Musique d’ambiance « Breaking News »':'🔇 Musique d’ambiance « Breaking News »')+'</button></div><div id="dirEcran"></div>':dirNote(ph)));{const b=$('dirAdm');if(b)b.onclick=()=>{dirForce=!dirForce;pageDirect()}}dirWasLive=ph.live;if(show){dirEcranDraw(rows);dirLoad();dirSonAuto()}else dirSonStop();
+    clearInterval(dirTimer);dirTimer=setInterval(()=>{if(!$('dirPill')){clearInterval(dirTimer);return}const T=tunisNow(),ph2=seancePhase(T),pl=$('dirPill'),tm=$('dirClock');if(ph2.live!==dirWasLive&&!window.DIR_DEMO&&!(isAdmin()&&dirForce)){pageDirect();return}if(pl){pl.className='pill '+(ph2.live?'up':'down');pl.querySelector('span.lbl').textContent=ph2.label}if(tm)tm.innerHTML=dirClockTxt()},15000);return}
   V().querySelectorAll('[data-go]').forEach(r=>r.onclick=()=>{location.hash='#action/'+encodeURIComponent(r.dataset.go)});
   dirWire(rows);
   V().querySelectorAll('#dirChips button').forEach(b=>b.onclick=()=>{dirSec=b.dataset.k;pageDirect()});
@@ -1021,10 +1024,10 @@ const DIRECT_COMPLET=false; /* passer à true pour réafficher le graphique, le 
 let dirAudio=null;
 function dirSonToggle(){const bt=$('dirSon');
   if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.02}
-  if(dirAudio.paused){dirSonOff=false;dirAudio.play().then(()=>{if(bt)bt.textContent='🔇 Désactiver la musique'}).catch(()=>{if(bt)bt.textContent='🔊 Activer la musique'})}
-  else{dirSonOff=true;dirAudio.pause();if(bt)bt.textContent='🔊 Activer la musique'}}
+  if(dirAudio.paused){dirSonOff=false;dirAudio.play().then(()=>{if(bt)bt.textContent='🔊 Musique d’ambiance « Breaking News »'}).catch(()=>{if(bt)bt.textContent='🔇 Musique d’ambiance « Breaking News »'})}
+  else{dirSonOff=true;dirAudio.pause();if(bt)bt.textContent='🔇 Musique d’ambiance « Breaking News »'}}
 let dirSonOff=false;
-function dirSonLabels(){const bt=$('dirSon');if(bt)bt.textContent=dirAudio&&!dirAudio.paused?'🔇 Désactiver la musique':'🔊 Activer la musique'}
+function dirSonLabels(){const bt=$('dirSon');if(bt)bt.textContent=dirAudio&&!dirAudio.paused?'🔊 Musique d’ambiance « Breaking News »':'🔇 Musique d’ambiance « Breaking News »'}
 /* lancée par défaut à l'ouverture de la page ; si le navigateur refuse le son tant que la personne n'a rien touché, elle démarre au premier clic ou à la première touche */
 function dirSonAuto(){if(dirSonOff)return;
   if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.02}
