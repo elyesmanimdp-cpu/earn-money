@@ -329,7 +329,12 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 .aiSway{display:grid;place-items:center;width:100%;height:100%;position:relative;will-change:transform}
 #aiFab{transition:none!important}
 .proGold{display:inline-block;padding:1px 10px;border-radius:7px;font-weight:800;letter-spacing:.06em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55)}
-@media(max-width:820px){.dirEcran{grid-template-columns:1fr !important}}
+@media(max-width:820px){.dirEcran{grid-template-columns:1fr !important;padding:12px !important}
+ .dirEcran>div:first-child{display:contents}
+ .dirEcran .dOrd1{order:1}.dirEcran .dOrd2{order:2}.dirEcran .dOrd3{order:3}.dirEcran .dOrd4{order:4}
+ .dirEcran>div:nth-child(2){order:2}.dirEcran>div:nth-child(3){order:4}
+ #dirMov{max-height:320px !important}
+ body.onDirect #aiFab{display:none}}
 #dirMov{scrollbar-width:thin;scrollbar-color:#3f7fb0 #0f3250}
 #dirMov::-webkit-scrollbar{width:8px}
 #dirMov::-webkit-scrollbar-track{background:#0f3250;border-radius:8px}
@@ -460,7 +465,7 @@ const VOL_OFFICIEL={'2026-12-11':{k:6128927,q:469355,tx:1510,up:17,down:32,eq:18
 const INDICES = ["TUNINDEX","TUNINDEX 20"];
 const FONDS = ["SICAV PRO","SICAV OPP"];
 
-const D = DATA.dates, N = D.length, LAST = N-1;
+const D = DATA.dates;let N = D.length, LAST = N-1;const LASTC = LAST; /* LASTC = dernière clôture officielle ; LAST peut avancer d'un jour de séance pour les abonnés Pro */
 const NAMES = Object.keys(DATA.stocks);
 const TRADABLE = NAMES.filter(n=>!INDICES.includes(n)&&!FONDS.includes(n)).sort((a,b)=>a.localeCompare(b,'fr'));
 
@@ -617,6 +622,46 @@ function lastCross(a,b,i,look){for(let k=i;k>i-look&&k>0;k--){if(a[k]==null||b[k
   const d1=Math.sign(a[k]-b[k]),d0=Math.sign(a[k-1]-b[k-1]);if(d1!==d0&&d1!==0)return{dir:d1,ago:i-k}}return null}
 /* pondération des critères du score : 2 = signaux de fond, 1 = signaux moyens, 0,5 = signaux nerveux.
    Filtre de marché (adopté le 17/12/2026 après backtest sur 2 ans) : pas d’achat quand le TUNINDEX est sous sa MM 50. */
+
+/* =========================================================
+   Cours de séance pour les abonnés Pro : pendant la séance (et jusqu'à l'arrivée des cours du soir),
+   un jour « de séance » est ajouté aux séries à partir du dernier relevé envoyé par le serveur (toutes les 5 minutes).
+   Les alertes et les signaux restent calculés sur la dernière clôture tant que la séance est ouverte (SIGI).
+   ========================================================= */
+let LIVE_DAY=null,LIVE_AT=null,liveT=null,liveLast='';
+const livePn=x=>{const v=parseFloat(String(x).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:null};
+function liveOpen(){return window.LIVE_TEST_OPEN!==undefined?!!window.LIVE_TEST_OPEN:seancePhase(tunisNow()).live}
+function SIGI(){return LIVE_DAY&&liveOpen()?LASTC:LAST}
+function liveReset(){Object.keys(cache).forEach(k=>delete cache[k]);_ALR=null;MKT=null;_MKT=null;_MKTV=null}
+function livePrev(name,s){return LIVE_DAY&&s.i>LASTC?(()=>{const q=S(name);return q.c[lastIdx(q.c,LASTC)]})():s.c}
+function liveApply(snap){
+  if(!snap||!snap.rows||!snap.jour||snap.jour<=D[LASTC])return false;
+  const codes=DATA.codes||{},by={};snap.rows.forEach(r=>{const n=codes[r[0]];if(n&&DATA.stocks[n])by[n]=r});
+  if(Object.keys(by).length<30)return false;
+  if(LIVE_DAY!==snap.jour){
+    if(LIVE_DAY)return false;
+    D.push(snap.jour);for(const n in DATA.stocks){const s=DATA.stocks[n];let pc=null;for(let k=s.c.length-1;k>=0&&pc==null;k--)pc=s.c[k];s.c.push(pc);s.h.push(pc);s.l.push(pc);s.v.push(0)}
+    const surDernier=pfIdx===LAST;N=D.length;LAST=N-1;LIVE_DAY=snap.jour;if(surDernier)pfIdx=LAST}
+  for(const n in by){const s=DATA.stocks[n],r=by[n],h=livePn(r[2]),l=livePn(r[3]),v=livePn(r[4]),c=livePn(r[5]);
+    if(c>0){s.c[LAST]=c;s.h[LAST]=h>0?Math.max(h,c):c;s.l[LAST]=l>0?Math.min(l,c):c;s.v[LAST]=v>0?v:0}}
+  LIVE_AT=snap.at||null;liveReset();return true}
+async function liveFetch(){
+  if(!ME||!isPro())return;
+  let snap=window.LIVE_FAKE_SNAP||null;
+  if(!snap){if(typeof sb==='undefined'||!sb)return;
+    const a=await sb.from('cours_seance').select('jour,at,rows').order('at',{ascending:false}).limit(1);
+    if(a.error||!a.data||!a.data.length)return;snap=a.data[0]}
+  const sig=snap.jour+'|'+snap.at;if(sig===liveLast)return;
+  if(!liveApply(snap))return;liveLast=sig;liveRefresh()}
+function liveRefresh(){
+  try{alertBadge();newsBar()}catch(e){}
+  const pg=location.hash.slice(1).split('/')[0]||'accueil';
+  if(!['accueil','marche','portefeuille'].includes(pg))return;
+  if(document.querySelector('.modal.on'))return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
+  const y=window.scrollY;route();window.scrollTo(0,y)}
+function liveStart(){clearInterval(liveT);if(!isPro())return;
+  const go=()=>{if(!ME){clearInterval(liveT);return}liveFetch().catch(e=>console.warn(e))};
+  go();liveT=setInterval(go,60000)}
 let _ALR=null;
 const W_SC={mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,actu:0,reb:0};
 /* ton des actualités d'une société à une séance (+1 / 0 / −1), relevé chaque soir par scripts/actus_societes.py */
@@ -675,6 +720,7 @@ function btHTML(b){if(!b.n)return'<div class="muted">Historique insuffisant pour
   <div style="font-size:13px;margin-top:8px">${edge==null?'Aucun signal d’achat sur la période : impossible de juger.':edge>0.005&&b.bWin>.5?`<span class="up">Sur cette valeur, les signaux d’achat ont fait mieux que la moyenne (${pct(edge)} de plus sur ${H_BT} séances).</span>`:edge<-0.005?`<span class="down">Sur cette valeur, les signaux d’achat ont fait moins bien que la moyenne : prudence avec la lecture technique.</span>`:'Sur cette valeur, les signaux d’achat n’ont pas fait nettement mieux que la moyenne.'}</div>
   <div class="muted" style="font-size:12px;margin-top:4px">Test sur l'historique depuis ${dfr(D[210])} : performance ${H_BT} séances (environ un mois) après chaque nouveau signal. Les performances passées ne garantissent pas les résultats futurs.</div>`}
 function reading(x){
+  if(x.i>SIGI()){const y=snap(x.name,SIGI());if(y)x=y}
   const s=S(x.name),i=x.i,pts=[];let score=0;const add=(c,t,d=0)=>{score+=d;pts.push([c,t,d])};
   const lv=levels(x.name,i);
   // 1. Tendance
@@ -1114,10 +1160,10 @@ function dirEcranDraw(rowsFallback){
   const svgT=dirChartSvg(pts,idxPrev,!!last,'#6bb8ee','dirGrT',H,'Pas encore de relevé pour cette séance');
   const svgS=SEL?dirChartSvg(spts,sPrev,!!last,'#ffb347','dirGrS',H,'Pas encore de relevé pour cette valeur'):'';
   el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirEcran" style="margin-top:14px;background:#123a5a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
-    <div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
-      <div data-dsel="" style="cursor:pointer;background:${dirSel?'#0f3250':'#1d5a8a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
-      <div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS QUI BOUGENT (${mov.length})</div>
-      <div id="dirMov" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:12px;background:${dirSel===x.name?'#1d5a8a':'transparent'}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;color:#cfe0ee">${px(x.c)}</span><span style="white-space:nowrap;color:${col(x.day)};min-width:54px;text-align:right">${pc(x.day)}</span><span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc()}">${dirRing('#1a9a5f',0)}</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc()}">${dirRing('#d93a3a',1)}</span>`:`<span style="display:inline-block;width:20px;flex:none"></span>`}</div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
+    <div><div class="dOrd1" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
+      <div class="dOrd1" data-dsel="" style="cursor:pointer;background:${dirSel?'#0f3250':'#1d5a8a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
+      <div class="dOrd3" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS QUI BOUGENT (${mov.length})</div>
+      <div id="dirMov" class="dOrd3" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:12px;background:${dirSel===x.name?'#1d5a8a':'transparent'}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;color:#cfe0ee">${px(x.c)}</span><span style="white-space:nowrap;color:${col(x.day)};min-width:54px;text-align:right">${pc(x.day)}</span><span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc()}">${dirRing('#1a9a5f',0)}</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc()}">${dirRing('#d93a3a',1)}</span>`:`<span style="display:inline-block;width:20px;flex:none"></span>`}</div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
     <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px"><b>TUNINDEX</b> &nbsp;${iv(idxNow)} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></div>
       ${svgT}
       ${SEL?`<div style="height:12px"></div><div style="font-size:15px;margin-bottom:6px;color:#ffb347"><b>${esc(SEL)}</b> &nbsp;${sNow?F3.format(sNow):'–'} <b style="color:${col(dSel)}">${pc(dSel)}</b></div>${svgS}`:''}
@@ -1142,7 +1188,8 @@ function dirTerminal(rows){const ti=snap('TUNINDEX');
 function dirOvRows(rows){return[...rows].sort((p,q)=>q.day-p.day).map(x=>{const c=Math.abs(x.day)<.0005?'#7a7667':x.day>0?'#13854f':'#c23a2f',bg=Math.abs(x.day)<.0005?'rgba(150,150,150,.12)':x.day>0?'rgba(22,160,100,.20)':'rgba(220,70,60,.18)';return`<div data-go="${esc(x.name)}" class="click" style="display:flex;justify-content:space-between;gap:8px;padding:4px 8px;font-size:12px;color:#2b2a26;background:${bg};border-bottom:1px solid rgba(0,0,0,.05)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><b class="num" style="color:${c};white-space:nowrap">${pct(x.day)}</b></div>`}).join('')}
 const dirH=()=>Math.max(300,Math.round(innerHeight*.55));
 function dirClockTxt(){const T=tunisNow();return String(T.h).padStart(2,'0')+' h '+String(T.m).padStart(2,'0')}
-function majTxt(){const m=(DATA.maj||'').match(/T(\d\d):(\d\d)/);return m?m[1]+' h '+m[2]:'vers 16 h'}
+function majTxt(){if(LIVE_DAY&&LIVE_AT){const u=dirHM(LIVE_AT);return String(u.h).padStart(2,'0')+' h '+String(u.m).padStart(2,'0')}
+  const m=(DATA.maj||'').match(/T(\d\d):(\d\d)/);return m?m[1]+' h '+m[2]:'vers 16 h'}
 function dirPillHtml(){const ph=seancePhase(tunisNow());return`<span id="dirPill" class="pill ${ph.live?'up':'down'}" style="font-weight:700;font-size:14px"><span style="font-size:16px">●</span> <span class="lbl">${ph.label}</span></span>`}
 function dirDrawChart(){const el=$('dirChart');if(!el)return;const rows=market().filter(x=>x.day!=null&&TRADABLE.includes(x.name));
   const order=[...Object.keys(SECTEURS),'Autres'];const items=[];order.forEach(k=>rows.filter(x=>secteur(x.name)===k).sort((p,q)=>p.name<q.name?-1:1).forEach(x=>items.push({...x,sec:k})));
@@ -1248,7 +1295,7 @@ $('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('da
 $('logout').onclick=()=>{touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 
 function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.innerHTML=PLANS[planOf(a)].nom+' · '+(d>0?`${d}<span class="dl"> jour${d>1?'s':''} restant${d>1?'s':''}</span><span class="ds"> j</span>`:'expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
-function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display='';showDays();importAdminPF();startSession();loadScoreCfg();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
+function enter(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display='';showDays();importAdminPF();startSession();loadScoreCfg();liveStart();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
 
 /* =========================================================
    Portefeuille
@@ -1360,7 +1407,8 @@ function migrateFee(){const x=acct();if(!x||x.feeDef)return;if(x.feeRate==null||
 function migrateStamp(){const x=acct();if(!x||x.stampDay)return;x.stampDay=1;if((x.tx||[]).length&&(+x.stamp||0)>0)refees(x);saveAcct(x)}
 
 let OD=null;
-function openOrder(name,side,livePx){const s=snap(name),a=acct();const held=(positions(a).find(x=>x.n===name)||{q:0}).q;OD={name,side,c:s.c,ref:s.c,held,illiquid:s.illiquid,avgv:s.avgv,manual:livePx>0};
+function openOrder(name,side,livePx){const s=snap(name),a=acct();const held=(positions(a).find(x=>x.n===name)||{q:0}).q;OD={name,side,c:s.c,ref:livePrev(name,s),held,illiquid:s.illiquid,avgv:s.avgv,manual:livePx>0};
+  $('oPrice').previousElementSibling.textContent=LIVE_DAY&&s.i>LASTC?'Cours de séance (dernier relevé)':'Cours (dernière clôture)';
   {const row=$('oPxRow');row.style.display=OD.manual?'':'none';$('oDvRow').style.display=OD.manual?'':'none';$('oMemoRow').style.display=OD.manual?'none':'';$('orderModal').classList.toggle('dirOrd',!!OD.manual);$('oType').value='L';$('oDv').value='';$('oPx').disabled=false;if(OD.manual){OD.live=livePx;OD.c=livePx;$('oPx').value=livePx}}
   $('oTitle').textContent=(side==='A'?'Acheter ':'Vendre ')+name;$('oPrice').textContent=dt(s.c);$('oCash').textContent=dt(a.cash);$('oHeld').textContent=F0.format(held);
   $('oFeeRate').textContent=`commission ${F2.format(+a.feeRate||0)} % HT + TVA ${F0.format(a.vat==null?TVA_DEFAUT:+a.vat)} % + timbre ${F3.format(+a.stamp||0)} DT${stampDue(a)?' (1 par jour)':' (déjà payé aujourd\'hui)'}`;$('oQty').value='';$('oQty').placeholder=side==='V'?`${F0.format(held)} titre(s) détenu(s)`:`max. ≈ ${F0.format(Math.max(0,Math.floor(Math.max(0,a.cash-(+a.stamp||0))/(s.c*(1+(+a.feeRate||0)/100*1.19)))))} titres`;
@@ -1397,7 +1445,7 @@ function pageAccueil(){
   const mini=(arr)=>arr.map(x=>`<tr class="click" data-go="${esc(x.name)}"><td>${esc(x.name)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td></tr>`).join('');
   V().innerHTML=`
   <h2>Bonjour ${esc(firstName(a))}</h2>
-  <div class="sub">Séance du ${dlong(D[LAST])} · cours de clôture</div>
+  <div class="sub">Séance du ${dlong(D[LAST])} · ${LIVE_DAY&&LAST>LASTC?`cours de séance, relevé de ${majTxt()}`:'cours de clôture'}</div>
   ${isAdmin()?`<a href="#admin" class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;text-decoration:none;color:var(--ink);border-color:var(--accent)"><div><b>Espace administrateur</b><div class="muted" style="font-size:13px">${clients().length} client(s) inscrit(s) : fiches, connexions et portefeuilles</div></div><span class="btn primary small">Voir les utilisateurs →</span></a>`:''}
   <div class="grid g4">
     <div class="card kpi"><div class="l">Valeur du portefeuille</div><div class="v num">${dt(t.tot)}</div><div class="d num ${cls(t.gain)}">${t.gain>=0?'+':''}${dt(t.gain)} (${pct(t.perf)})</div></div>
@@ -2008,7 +2056,7 @@ function statementHTML(a,filter){
 function pagePortefeuille(){
   const a=acct();if(pfIdx>LAST)pfIdx=LAST;const t=totals(a,pfIdx),past=pfIdx<LAST;
   V().innerHTML=`<h2>Mon portefeuille</h2>
-  <div class="toolbar" style="margin-top:-6px"><span class="muted" style="font-size:13px">Valorisé à la clôture du</span><input type="date" id="pfDate" value="${D[pfIdx]}" min="${D[0]}" max="${D[LAST]}" style="width:auto;padding:6px 10px">
+  <div class="toolbar" style="margin-top:-6px"><span class="muted" style="font-size:13px">${LIVE_DAY&&pfIdx>LASTC?'Valorisé au dernier relevé de séance du':'Valorisé à la clôture du'}</span><input type="date" id="pfDate" value="${D[pfIdx]}" min="${D[0]}" max="${D[LAST]}" style="width:auto;padding:6px 10px">
     ${past?`<button class="btn small" id="pfNow">Revenir à la dernière séance (${dfr(D[LAST])})</button><span class="pill">Vue historique : séance du ${dfr(D[pfIdx])}</span>`:''}<span class="muted" style="font-size:13px">· capital de départ ${dt(t.K)}</span><div class="pfBtns"><button class="btn small primary" id="diagBtn">Diagnostic de mon portefeuille</button>${hasPanier(a)&&!past?'<button class="btn small buy" id="pnBtn">Panier d’investissement</button>':''}</div></div>
   <div class="card" id="diagBox" style="display:none;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Diagnostic de mon portefeuille</h3><button class="btn small" id="diagClose">Fermer</button></div><div id="diagBody" style="margin-top:10px"></div></div>
   <div class="grid g4">
@@ -2652,19 +2700,19 @@ function openPanier(){const a=acct();if(!hasPanier(a))return;closeAlerts();close
       const A=acct();let st=stampDue(A);L.forEach(x=>{const amt=x.q*x.c,fp=feeParts(A,amt,st);st=false;A.tx.push({d:D[LAST],n:x.n,s:'A',q:x.q,p:x.c,f:fp.f,fc:fp.c,fv:fp.v,fs:fp.s,memo:'Panier d’investissement'});A.cash=+(A.cash-amt-fp.f).toFixed(3)});
       saveAcct(A);close();toast(`Panier acheté : ${L.length} valeur(s), ${dt(T2.all)} frais compris.`);location.hash='#portefeuille';route()}};
   document.body.appendChild(m);draw()}
-function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[],reb:[],elan:[],bas2:[]};const key=LAST+'|'+(a.tx||[]).length+'|'+(a.divs||[]).length;if(_ALR&&_ALR.key===key)return _ALR;
+function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[],reb:[],elan:[],bas2:[]};const SI=SIGI(),key=SI+'|'+LAST+'|'+(a.tx||[]).length+'|'+(a.divs||[]).length;if(_ALR&&_ALR.key===key)return _ALR;
   const held=positions(a).map(x=>x.n);const buy=[],sell=[],reb=[],elan=[],bas2=[];
-  for(const n of TRADABLE){const r=readingAt(n,D[LAST]);if(!r)continue;const c=DATA.stocks[n].c[LAST];
+  for(const n of TRADABLE){const r=readingAt(n,D[SI]);if(!r)continue;const c=DATA.stocks[n].c[SI];
     if(held.includes(n)){if(r.concl==='Vente')sell.push({n,r,c})}else if(r.concl==='Achat'||r.concl==='Achat prudent')buy.push({n,r,c})}
   /* alerte à part, en dehors du score : rebond probable à la prochaine séance */
-  for(const n of TRADABLE){const s=S(n);if(rebAt(s,LAST)){const dr=s.c[LAST]/s.c[LAST-1]-1;reb.push({n,c:s.c[LAST],dr,held:held.includes(n)})}}
+  for(const n of TRADABLE){const s=S(n);if(rebAt(s,SI)){const dr=s.c[SI]/s.c[SI-1]-1;reb.push({n,c:s.c[SI],dr,held:held.includes(n)})}}
   reb.sort((x,y)=>x.dr-y.dr);
-  for(const n of TRADABLE){const s=S(n);if(elanAt(s,LAST)){const dr=s.c[LAST]/s.c[LAST-1]-1;elan.push({n,c:s.c[LAST],dr,held:held.includes(n)})}}
+  for(const n of TRADABLE){const s=S(n);if(elanAt(s,SI)){const dr=s.c[SI]/s.c[SI-1]-1;elan.push({n,c:s.c[SI],dr,held:held.includes(n)})}}
   elan.sort((x,y)=>y.dr-x.dr);
-  for(const n of TRADABLE){const s=S(n);if(bas2At(s,LAST)){const d1=s.c[LAST]/s.c[LAST-1]-1,d2=s.c[LAST-1]/s.c[LAST-2]-1;bas2.push({n,c:s.c[LAST],d1,d2,dr:(1+d1)*(1+d2)-1,held:held.includes(n)})}}
+  for(const n of TRADABLE){const s=S(n);if(bas2At(s,SI)){const d1=s.c[SI]/s.c[SI-1]-1,d2=s.c[SI-1]/s.c[SI-2]-1;bas2.push({n,c:s.c[SI],d1,d2,dr:(1+d1)*(1+d2)-1,held:held.includes(n)})}}
   bas2.sort((x,y)=>x.dr-y.dr);
   buy.sort((x,y)=>y.r.score-x.r.score);sell.sort((x,y)=>x.r.score-y.r.score);
-  const lim=D[Math.max(0,LAST-21)],div=(a.divs||[]).filter(v=>v.d>=lim).slice().reverse();return _ALR={key,buy,sell,div,reb,elan,bas2}}
+  const lim=D[Math.max(0,SI-21)],div=(a.divs||[]).filter(v=>v.d>=lim).slice().reverse();return _ALR={key,buy,sell,div,reb,elan,bas2}}
 const alertKey=(x,type)=>type==='D'?'DIV|'+x.n+'|'+x.d:D[LAST]+'|'+type+'|'+x.n;
 function alertSeen(){const a=acct();return new Set((a&&a.alertSeen)||[])}
 function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length+L.div.filter(x=>!seen.has(alertKey(x,'D'))).length+L.reb.filter(x=>!seen.has(alertKey(x,'R'))).length+L.elan.filter(x=>!seen.has(alertKey(x,'E'))).length+L.bas2.filter(x=>!seen.has(alertKey(x,'B'))).length;
@@ -2843,7 +2891,7 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
   const one=items.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><span class="nbS">${esc(x.s||'')}${x.d?' · '+nbAgo(x.d):''}</span><span class="nbD">◆</span>`).join('');
   T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${one}</span><span style="padding-left:16px">${one}</span>`;void T.offsetWidth;
   const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}
-function route(){if(!ME)return;migrateStamp();migrateFee();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';
+function route(){if(!ME)return;migrateStamp();migrateFee();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client'||page==='scenarios')&&!isAdmin())page='accueil';
