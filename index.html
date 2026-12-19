@@ -2666,7 +2666,7 @@ function newsBar(){const on=ME&&isPro()&&$('app');{const pb=$('proBadge');if(pb)
   if(b&&b.dataset.mode===mode){if(live)liveBar();return}
   if(!b){b=document.createElement('div');b.id='newsBar';$('app').appendChild(b);document.body.classList.add('hasNews');b.addEventListener('touchstart',()=>b.classList.toggle('pause'),{passive:true})}
   b.dataset.mode=mode;clearInterval(nbTimer);nbTimer=null;
-  if(live){b.innerHTML='<div class="nbL"><i></i><span class="nbLg">Bourse&nbsp;</span><span class="nbSt" id="nbSt"></span></div><div class="nbX" id="nbIdx"></div><div class="nbV"><div class="nbT"></div></div>';nbState();liveBar();nbTimer=setInterval(nbState,60*1000);return}
+  if(live){b.innerHTML='<div class="nbL"><i></i><span class="nbSt" id="nbSt"></span></div><div class="nbX" id="nbIdx"></div><div class="nbV"><div class="nbT"></div></div>';nbState();liveBar();nbTimer=setInterval(nbState,60*1000);return}
   if(soc){b.innerHTML=`<div class="nbL"><i></i>Actualités</div><div class="nbX"><span style="display:inline">${esc(soc)}</span></div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des actualités de ${esc(soc)}…</span></div></div>`;socBar(soc);return}
   b.innerHTML='<div class="nbL"><i></i>Actualités</div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des dernières actualités de la Bourse de Tunis…</span></div></div>';
   newsLoad();nbTimer=setInterval(newsLoad,15*60*1000)}
