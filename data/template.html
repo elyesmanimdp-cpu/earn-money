@@ -790,6 +790,14 @@ function mergeList(b,l,s){b=b||[];l=l||[];s=s||[];if(jsEq(l,b))return s;if(jsEq(
   const bk=new Set(b.map(x=>JSON.stringify(x))),sk=new Set(s.map(x=>JSON.stringify(x)));
   return s.concat(l.filter(x=>{const k=JSON.stringify(x);return!bk.has(k)&&!sk.has(k)}))}
 function mergeSessions(l,s){const m=new Map();[...(s||[]),...(l||[])].forEach(x=>{const o=m.get(x.s);if(!o||(x.e||0)>(o.e||0))m.set(x.s,{...x})});return[...m.values()].sort((x,y)=>x.s-y.s)}
+/* Ordres : un ordre est reconnu par sa date, sa valeur, son sens, sa quantité et son prix, pas par ses frais.
+   Sinon, changer la commission (qui réécrit les frais de tous les ordres) faisait croire à de nouveaux achats et doublait les quantités. */
+const txKey=o=>[o.d,o.n,o.s,o.q,o.p].join('|');
+function mergeTx(b,l,s){const lm=new Map();l.forEach(o=>{const k=txKey(o);(lm.get(k)||lm.set(k,[]).get(k)).push(o)});
+  const bm=new Map();(b||[]).forEach(o=>{const k=txKey(o);bm.set(k,(bm.get(k)||0)+1)});
+  const out=[];s.forEach(o=>{const k=txKey(o),a=lm.get(k);if(a&&a.length)out.push(a.shift());else if(!bm.has(k))out.push(o)}); // sur le serveur seulement : ordre ajouté ailleurs ; absent d'ici mais connu avant : supprimé ici
+  lm.forEach(a=>a.forEach(o=>out.push(o))); // ordres passés ici
+  return out.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0)}
 function mergeAcc(base,loc,srv){const r={},keys=new Set([...Object.keys(base),...Object.keys(loc),...Object.keys(srv)]);
   for(const k of keys){const b=base[k],l=loc[k],s=srv[k];
     if(k==='sessions')r[k]=mergeSessions(l,s);
@@ -797,6 +805,7 @@ function mergeAcc(base,loc,srv){const r={},keys=new Set([...Object.keys(base),..
     else if(jsEq(l,b))r[k]=s; // pas modifié ici : on garde la version du serveur
     else if(jsEq(s,b))r[k]=l; // modifié seulement ici
     else if(k==='cash'&&typeof l==='number'&&typeof s==='number'&&typeof b==='number')r[k]=+(s+(l-b)).toFixed(3); // les deux ont bougé : on additionne les variations
+    else if(k==='tx'&&Array.isArray(l)&&Array.isArray(s))r[k]=mergeTx(b,l,s);
     else if(Array.isArray(l)&&Array.isArray(s))r[k]=mergeList(b,l,s);
     else r[k]=l;
     if(r[k]===undefined)delete r[k]}
