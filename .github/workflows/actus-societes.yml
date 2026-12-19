@@ -23,9 +23,12 @@ jobs:
         run: |
           git config user.name "EM actualites"
           git config user.email "actions@users.noreply.github.com"
-          git pull --rebase -q
           git add data/news.json data/news_hist.json
-          git diff --cached --quiet || (git commit -m "Actualites des societes du $(TZ=Africa/Tunis date +%d/%m/%Y)" && git push)
+          if ! git diff --cached --quiet; then
+            git commit -m "Actualites des societes du $(TZ=Africa/Tunis date +%d/%m/%Y)"
+            git pull --rebase -q
+            git push
+          fi
       - name: Republier le site avec les actualites
         env:
           GH_TOKEN: ${{ github.token }}
