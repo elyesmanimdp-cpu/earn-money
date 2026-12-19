@@ -2670,8 +2670,8 @@ function newsBar(){const on=ME&&isPro()&&$('app');{const pb=$('proBadge');if(pb)
   b.innerHTML='<div class="nbL"><i></i>Actualités</div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des dernières actualités de la Bourse de Tunis…</span></div></div>';
   newsLoad();nbTimer=setInterval(newsLoad,15*60*1000)}
 function nbRun(T,html){T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${html}</span><span style="padding-left:16px">${html}</span>`;void T.offsetWidth;const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}
-/* « Live » en vert pendant la séance, « Offline » en rouge en dehors ; le reste du bandeau ne change pas */
-function nbState(){const e=$('nbSt');if(!e)return;const on=seancePhase(tunisNow()).live;e.textContent=on?'Live':'Offline';e.className='nbSt '+(on?'on':'off');const L=e.closest('.nbL');if(L)L.classList.toggle('closed',!on)}
+/* « Live » en vert pendant la séance (9 h - 14 h 15, du lundi au vendredi), « Offline » en rouge en dehors ; le reste du bandeau ne change pas */
+function nbState(){const e=$('nbSt');if(!e)return;const T=tunisNow(),on=seancePhase(T).live&&T.h*60+T.m>=SEANCE_H.open;/* Live de 9 h (début des échanges, pas la préouverture) à 14 h 15 */e.textContent=on?'Live':'Offline';e.className='nbSt '+(on?'on':'off');const L=e.closest('.nbL');if(L)L.classList.toggle('closed',!on)}
 function liveBar(){const b=$('newsBar');if(!b||b.dataset.mode!=='live')return;
   const vr=v=>v==null?'':`<b class="nbVar ${v>0?'nbUp':v<0?'nbDn':''}">${v>0?'▲':v<0?'▼':'='} ${pct(v)}</b>`;
   const traded=n=>{const r=DATA.stocks[n];return r&&r.c[LAST]!=null&&r.v&&r.v[LAST]>0};
