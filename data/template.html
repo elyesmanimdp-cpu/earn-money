@@ -994,7 +994,7 @@ const DIRECT_COMPLET=false; /* passer à true pour réafficher le graphique, le 
 /* Musique d'ambiance de la page Bourse en direct : coupée par défaut, lancée seulement par un clic */
 let dirAudio=null;
 function dirSonToggle(){const bt=$('dirSon');
-  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.25}
+  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.6}
   if(dirAudio.paused){dirAudio.play().then(()=>{if(bt)bt.textContent='🔊 Musique : activée'}).catch(()=>{if(bt)bt.textContent='🔈 Musique : indisponible'})}
   else{dirAudio.pause();if(bt)bt.textContent='🔈 Musique : désactivée'}}
 function dirSonStop(){if(dirAudio&&!dirAudio.paused)dirAudio.pause()}
