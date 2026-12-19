@@ -319,6 +319,12 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #aiFab{transition:none!important}
 .proGold{display:inline-block;padding:1px 10px;border-radius:7px;font-weight:800;letter-spacing:.06em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55)}
 @media(max-width:820px){.dirEcran{grid-template-columns:1fr !important}}
+#dirMov{scrollbar-width:thin;scrollbar-color:#3f7fb0 #0f3250}
+#dirMov::-webkit-scrollbar{width:8px}
+#dirMov::-webkit-scrollbar-track{background:#0f3250;border-radius:8px}
+#dirMov::-webkit-scrollbar-thumb{background:#3f7fb0;border-radius:8px;border:2px solid #0f3250}
+#dirMov::-webkit-scrollbar-thumb:hover{background:#6bb8ee}
+#dirMov [data-dsel]:hover{background:#1a4d78 !important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -994,14 +1000,14 @@ const DIRECT_COMPLET=false; /* passer à true pour réafficher le graphique, le 
 /* Musique d'ambiance de la page Bourse en direct : coupée par défaut, lancée seulement par un clic */
 let dirAudio=null;
 function dirSonToggle(){const bt=$('dirSon');
-  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.2}
+  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.1}
   if(dirAudio.paused){dirSonOff=false;dirAudio.play().then(()=>{if(bt)bt.textContent='🔇 Désactiver la musique'}).catch(()=>{if(bt)bt.textContent='🔊 Activer la musique'})}
   else{dirSonOff=true;dirAudio.pause();if(bt)bt.textContent='🔊 Activer la musique'}}
 let dirSonOff=false;
 function dirSonLabels(){const bt=$('dirSon');if(bt)bt.textContent=dirAudio&&!dirAudio.paused?'🔇 Désactiver la musique':'🔊 Activer la musique'}
 /* lancée par défaut à l'ouverture de la page ; si le navigateur refuse le son tant que la personne n'a rien touché, elle démarre au premier clic ou à la première touche */
 function dirSonAuto(){if(dirSonOff)return;
-  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.2}
+  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.1}
   if(!dirAudio.paused){dirSonLabels();return}
   dirAudio.play().then(dirSonLabels).catch(()=>{const go=()=>{document.removeEventListener('pointerdown',go,true);document.removeEventListener('keydown',go,true);
     if(!dirSonOff&&$('dirEcran')&&dirAudio.paused)dirAudio.play().then(dirSonLabels).catch(()=>{})};
@@ -1022,26 +1028,29 @@ function dirSnapVals(snap){/* cours de séance d'un relevé : nom -> dernier cou
 function dirHM(iso){const u=new Date(iso);return{h:u.getUTCHours()+1,m:u.getUTCMinutes()}/* heure de Tunis = UTC+1 */}
 let dirSel=null;/* valeur choisie dans la liste ; null = TUNINDEX */
 function dirEcranDraw(rowsFallback){
-  const el=$('dirEcran');if(!el)return;const SN=dirSel||'TUNINDEX';const oldMov=el.querySelector('#dirMov'),movTop=oldMov?oldMov.scrollTop:0;
+  const el=$('dirEcran');if(!el)return;const SN='TUNINDEX',SEL=dirSel;const oldMov=el.querySelector('#dirMov'),movTop=oldMov?oldMov.scrollTop:0;
   const last=DIR_SNAPS.length?DIR_SNAPS[DIR_SNAPS.length-1]:null;
-  let list,idxNow,idxPrev,caption='',pts=null,tiNow=null,tiPrev=null;
+  let list,idxNow,idxPrev,caption='',pts=null,tiNow=null,tiPrev=null,spts=null,sPrev=null,sNow=null;
   if(last){const jour=last.jour,ref=jour>D[LAST]?LAST:LAST-1;const v=dirSnapVals(last);
     const prevOf=n=>{try{const s=S(n);return s.c[lastIdx(s.c,ref)]}catch(e){return null}};
     list=TRADABLE.filter(n=>v[n]).map(n=>{const p=prevOf(n);return{name:n,c:v[n],day:p?v[n]/p-1:null}}).filter(x=>x.day!=null);
     idxNow=v[SN];idxPrev=prevOf(SN);tiNow=v['TUNINDEX'];tiPrev=prevOf('TUNINDEX');
+    if(SEL){sNow=v[SEL];sPrev=prevOf(SEL);spts=DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SEL],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean)}
     pts=DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SN],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean);
     const u=dirHM(last.at);caption=`Dernier relevé : ${String(u.h).padStart(2,'0')} h ${String(u.m).padStart(2,'0')} · séance du ${dfr(jour)}`}
   else{list=(rowsFallback||TRADABLE.map(n=>snap(n)).filter(x=>x&&x.day!=null&&x.c!=null)).map(x=>({name:x.name,c:x.c,day:x.day}));
-    const s=S(SN),li=lastIdx(s.c);idxNow=s.c[li];idxPrev=s.c[lastIdx(s.c,li-1)];{const s0=S('TUNINDEX'),l0=lastIdx(s0.c);tiNow=s0.c[l0];tiPrev=s0.c[lastIdx(s0.c,l0-1)]}
+    const s=S(SN),li=lastIdx(s.c);idxNow=s.c[li];idxPrev=s.c[lastIdx(s.c,li-1)];if(SEL){const q=S(SEL);sNow=q.c[lastIdx(q.c)];sPrev=null;spts=[];for(let i=Math.max(0,LAST-39);i<=LAST;i++)if(q.c[i]!=null)spts.push({t:i,v:q.c[i]})}
+    {const s0=S('TUNINDEX'),l0=lastIdx(s0.c);tiNow=s0.c[l0];tiPrev=s0.c[lastIdx(s0.c,l0-1)]}
     const from=Math.max(0,LAST-39);pts=[];for(let i=from;i<=LAST;i++)if(s.c[i]!=null)pts.push({t:i,v:s.c[i]});
     caption='Clôtures des 40 dernières séances · la courbe de la journée apparaîtra pendant la séance'}
   const up=list.filter(x=>x.day>0).sort((p,q)=>q.day-p.day),dn=list.filter(x=>x.day<0).sort((p,q)=>p.day-q.day);
+  const dSel=sNow&&sPrev?sNow/sPrev-1:(list.find(x=>x.name===SEL)||{}).day;
   const dTi=tiNow&&tiPrev?tiNow/tiPrev-1:null;
   const mov=list.filter(x=>Math.abs(x.day)>=.00005).sort((p,q)=>q.day-p.day);
   const dIdx=idxNow&&idxPrev?idxNow/idxPrev-1:null,col=v=>v==null||Math.abs(v)<.00005?'#9fb6c9':v>0?'#23d16f':'#ff5a5f';
   const pc=v=>v==null?'–':(v>0?'+':'')+F2.format(v*100)+' %',iv=v=>v?F2.format(v):'–';
   const row=x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px"><span style="color:${col(x.day)};min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap"><span style="margin-right:10px">${px(x.c)}</span><b style="color:${col(x.day)}">${pc(x.day)}</b></span></div>`;
-  const W=620,H=250,pl=56,pr=12,pt=14,pb=30,iw=W-pl-pr,ih=H-pt-pb;let svg='';
+  const W=620,H=250,pl=56,pr=SEL?46:12,pt=14,pb=30,iw=W-pl-pr,ih=H-pt-pb;let svg='';
   if(pts&&pts.length>1){const live=!!last;const t0=live?9*60:pts[0].t,t1=live?14*60+15:pts[pts.length-1].t;
     let lo=Math.min(...pts.map(p=>p.v),idxPrev||1e9),hi=Math.max(...pts.map(p=>p.v),idxPrev||-1e9);const pd=(hi-lo)*.12||1;lo-=pd;hi+=pd;
     const X=t=>pl+(t-t0)/(t1-t0||1)*iw,Y=v=>pt+(hi-v)/(hi-lo)*ih;
@@ -1051,6 +1060,11 @@ function dirEcranDraw(rowsFallback){
     const d=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join('');
     svg+=`<defs><linearGradient id="dirGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa3df" stop-opacity=".55"/><stop offset="1" stop-color="#4aa3df" stop-opacity="0"/></linearGradient></defs>`;
     svg+=`<path d="${d}L${X(pts[pts.length-1].t).toFixed(1)},${pt+ih}L${X(pts[0].t).toFixed(1)},${pt+ih}Z" fill="url(#dirGr)"/><path d="${d}" fill="none" stroke="#6bb8ee" stroke-width="2"/>`;
+    if(SEL&&spts&&spts.length>1){let l2=Math.min(...spts.map(p=>p.v),sPrev||1e9),h2=Math.max(...spts.map(p=>p.v),sPrev||-1e9);const p2=(h2-l2)*.12||.01;l2-=p2;h2+=p2;
+      const Y2=v=>pt+(h2-v)/(h2-l2)*ih;
+      for(let k=0;k<=3;k++){const v=l2+(h2-l2)*k/3;svg+=`<text x="${W-pr+2}" y="${Y2(v)+4}" text-anchor="start" style="font-size:11px;fill:#ffb347">${(h2-l2<30?F2:F0).format(v)}</text>`}
+      if(sPrev)svg+=`<line x1="${pl}" x2="${W-pr}" y1="${Y2(sPrev)}" y2="${Y2(sPrev)}" stroke="#ffb347" stroke-dasharray="2 5" stroke-opacity=".6"/>`;
+      svg+=`<path d="${spts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y2(p.v).toFixed(1)).join('')}" fill="none" stroke="#ffb347" stroke-width="2.2"/>`}
     if(idxPrev)svg+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(idxPrev)}" y2="${Y(idxPrev)}" stroke="#ff5a5f" stroke-dasharray="4 4" stroke-opacity=".8"/>`}
   else svg=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:13px;fill:#9fb6c9">Pas encore de relevé pour cette séance</text>`;
   el.innerHTML=`<div class="dirEcran" style="margin-top:14px;background:#123a5a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(180px,230px) minmax(0,1fr) minmax(210px,280px);gap:18px">
@@ -1058,7 +1072,7 @@ function dirEcranDraw(rowsFallback){
       <div data-dsel="" style="cursor:pointer;background:${dirSel?'#0f3250':'#1d5a8a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
       <div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS QUI BOUGENT (${mov.length})</div>
       <div id="dirMov" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;justify-content:space-between;gap:6px;padding:5px 6px;border-radius:5px;font-size:12.5px;background:${dirSel===x.name?'#1d5a8a':'transparent'}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><b style="color:${col(x.day)};white-space:nowrap">${pc(x.day)}</b></div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
-    <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px"><b>${esc(SN)}</b> &nbsp;${SN==='TUNINDEX'?iv(idxNow):(idxNow?F3.format(idxNow):'–')} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></div>
+    <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 22px"><span><b>TUNINDEX</b> &nbsp;${iv(idxNow)} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></span>${SEL?`<span style="color:#ffb347"><b>${esc(SEL)}</b> &nbsp;${sNow?F3.format(sNow):'–'} <b style="color:${col(dSel)}">${pc(dSel)}</b></span>`:''}</div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${svg}</svg>
       <div style="font-size:11px;color:#9fb6c9;margin-top:4px">${caption}</div></div>
     <div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:6px">PALMARÈS ACTIONS</div>
