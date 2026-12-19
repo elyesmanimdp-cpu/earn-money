@@ -299,7 +299,7 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 @media(max-width:560px){.palT td{padding:8px 4px;font-size:13.5px}}
 #newsBar .nbL{flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;background:#8f0a1f;font-weight:800;letter-spacing:.06em;font-size:12px;text-transform:uppercase}
 #newsBar .nbL i{width:8px;height:8px;border-radius:50%;background:#fff;animation:nbBlink 1.2s infinite}
-#newsBar .nbSt{padding:2px 7px;border-radius:5px;color:#fff;line-height:1.2}#newsBar .nbSt.on{background:#16a34a}#newsBar .nbSt.off{background:#ff1f3d;box-shadow:0 0 0 1px rgba(255,255,255,.55)}#newsBar .nbL.closed i{animation:none;opacity:.5}
+#newsBar .nbL.st{background:#16a34a}#newsBar .nbL.st.closed{background:#8f0a1f}#newsBar .nbL.closed i{animation:none;opacity:.5}
 #newsBar .nbV{flex:1;overflow:hidden;position:relative;mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
 #newsBar .nbT{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;white-space:nowrap;will-change:transform;animation:nbRun var(--nbD,90s) linear infinite}
 #newsBar:hover .nbT,#newsBar.pause .nbT{animation-play-state:paused}
@@ -308,7 +308,7 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 #newsBar .nbX{flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;background:#a50d26;font-size:13.5px;white-space:nowrap;border-right:1px solid rgba(255,255,255,.25)}#newsBar .nbX span{font-weight:800;letter-spacing:.04em;font-size:12px}
 #newsBar .nbH{display:inline-block;margin-right:12px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.18);font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
 #newsBar .nbC{font-variant-numeric:tabular-nums}#newsBar .nbVar{display:inline-block;padding:0 5px;border-radius:4px;font-size:12.5px}#newsBar .nbUp{background:#e9fbe9;color:#0a7a32}#newsBar .nbDn{background:#fff;color:#c8102e}
-@media(max-width:560px){#newsBar .nbX{padding:0 8px;font-size:12.5px}#newsBar .nbX span{display:none}#newsBar .nbL{padding:0 8px}#newsBar .nbLg{display:none}}
+@media(max-width:560px){#newsBar .nbX{padding:0 8px;font-size:12.5px}#newsBar .nbL{padding:0 8px}#newsBar .nbLg{display:none}}
 @keyframes nbRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes nbBlink{50%{opacity:.25}}
 body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 @media(prefers-reduced-motion:reduce){#newsBar .nbT{animation-duration:400s}}
@@ -2670,7 +2670,7 @@ function newsBar(){const on=ME&&isPro()&&$('app');{const pb=$('proBadge');if(pb)
   newsLoad();nbTimer=setInterval(newsLoad,15*60*1000)}
 function nbRun(T,html){T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${html}</span><span style="padding-left:16px">${html}</span>`;void T.offsetWidth;const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}
 /* « Live » en vert pendant la séance (9 h - 14 h 15, du lundi au vendredi), « Offline » en rouge en dehors ; le reste du bandeau ne change pas */
-function nbState(){const e=$('nbSt');if(!e)return;const T=tunisNow(),on=seancePhase(T).live&&T.h*60+T.m>=SEANCE_H.open;/* Live de 9 h (début des échanges, pas la préouverture) à 14 h 15 */e.textContent=on?'Live':'Offline';e.className='nbSt '+(on?'on':'off');const L=e.closest('.nbL');if(L)L.classList.toggle('closed',!on)}
+function nbState(){const e=$('nbSt');if(!e)return;const T=tunisNow(),on=seancePhase(T).live&&T.h*60+T.m>=SEANCE_H.open;/* Live de 9 h (début des échanges, pas la préouverture) à 14 h 15 */e.textContent=on?'Live':'Offline';e.className='nbSt '+(on?'on':'off');const L=e.closest('.nbL');if(L){L.classList.add('st');L.classList.toggle('closed',!on)}}
 function liveBar(){const b=$('newsBar');if(!b||b.dataset.mode!=='live')return;
   const vr=v=>v==null?'':`<b class="nbVar ${v>0?'nbUp':v<0?'nbDn':''}">${v>0?'▲':v<0?'▼':'='} ${pct(v)}</b>`;
   const traded=n=>{const r=DATA.stocks[n];return r&&r.c[LAST]!=null&&r.v&&r.v[LAST]>0};
