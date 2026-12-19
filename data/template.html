@@ -950,7 +950,7 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   const li=(x)=>`<tr class="click" data-go="${esc(x.name||x.n)}"><td>${esc(x.name||x.n)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td></tr>`;
   V().innerHTML=`<div style="margin-top:0;padding:2px 2px 6px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     ${dirPillHtml()}
-    <span class="muted" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>${majTxt()}</b> · Heure à Tunis : <b id="dirClock">${dirClockTxt()}</b></span></div>
+    <span class="muted" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>${majTxt()}</b></span></div>
     <div class="muted" style="font-size:12px;margin-top:8px">${ph.note} ${ph.live?'<b>Ces cours ne sont pas en temps réel</b> : ils ne bougeront qu’après la clôture.':''}</div></div>
   ${dirTerminal(rows)}
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Baromètre du marché <span class="muted" style="font-size:12px;font-weight:400">Bourse de Tunis, ${TRADABLE.length} valeurs</span></h3>${dirBaro(rows,true)}</div>
@@ -963,7 +963,7 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   <p class="muted" style="font-size:12px;margin-top:10px">Le flux des cours pendant la séance sera branché sur cette page. Simulateur pédagogique, pas un conseil en investissement.</p>`;
   if(!DIRECT_COMPLET){/* pour le moment : seulement l'état de la séance et la remarque, le reste est masqué */
     const f=V().firstElementChild;while(f&&f.nextElementSibling)f.nextElementSibling.remove();
-    clearInterval(dirTimer);dirTimer=setInterval(()=>{if(!$('dirClock')){clearInterval(dirTimer);return}const T=tunisNow(),ph2=seancePhase(T),pl=$('dirPill'),tm=$('dirClock');if(pl){pl.className='pill '+(ph2.live?'up':'down');pl.querySelector('span.lbl').textContent=ph2.label}if(tm)tm.innerHTML=dirClockTxt()},15000);return}
+    clearInterval(dirTimer);dirTimer=setInterval(()=>{if(!$('dirPill')){clearInterval(dirTimer);return}const T=tunisNow(),ph2=seancePhase(T),pl=$('dirPill'),tm=$('dirClock');if(pl){pl.className='pill '+(ph2.live?'up':'down');pl.querySelector('span.lbl').textContent=ph2.label}if(tm)tm.innerHTML=dirClockTxt()},15000);return}
   V().querySelectorAll('[data-go]').forEach(r=>r.onclick=()=>{location.hash='#action/'+encodeURIComponent(r.dataset.go)});
   dirWire(rows);
   V().querySelectorAll('#dirChips button').forEach(b=>b.onclick=()=>{dirSec=b.dataset.k;pageDirect()});
