@@ -965,7 +965,7 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   <p class="muted" style="font-size:12px;margin-top:10px">Le flux des cours pendant la séance sera branché sur cette page. Simulateur pédagogique, pas un conseil en investissement.</p>`;
   if(!DIRECT_COMPLET){/* pour le moment : seulement l'état de la séance et la remarque, le reste est masqué */
     const f=V().firstElementChild;while(f&&f.nextElementSibling)f.nextElementSibling.remove();
-    V().insertAdjacentHTML('beforeend','<div id="dirEcran"></div>');dirEcranDraw(rows);dirLoad();
+    V().insertAdjacentHTML('beforeend','<div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" id="dirSon" class="chip" onclick="dirSonToggle()">'+(dirAudio&&!dirAudio.paused?'🔊 Musique : activée':'🔈 Musique : désactivée')+'</button><span class="muted" style="font-size:11px">Musique d’ambiance « Breaking News » (Nastelbom, Pixabay).</span></div><div id="dirEcran"></div>');dirEcranDraw(rows);dirLoad();
     clearInterval(dirTimer);dirTimer=setInterval(()=>{if(!$('dirPill')){clearInterval(dirTimer);return}const T=tunisNow(),ph2=seancePhase(T),pl=$('dirPill'),tm=$('dirClock');if(pl){pl.className='pill '+(ph2.live?'up':'down');pl.querySelector('span.lbl').textContent=ph2.label}if(tm)tm.innerHTML=dirClockTxt()},15000);return}
   V().querySelectorAll('[data-go]').forEach(r=>r.onclick=()=>{location.hash='#action/'+encodeURIComponent(r.dataset.go)});
   dirWire(rows);
@@ -990,6 +990,15 @@ function dirBaro(rows,noChart){const b=baroAt(LAST);const buy=rows.filter(x=>{tr
 const DIRECT_COMPLET=false; /* passer à true pour réafficher le graphique, le baromètre, les classements et les secteurs */
 
 /* ===== Écran d'affichage (abonnés Pro) : courbe de la journée du TUNINDEX, palmarès et indices, fond bleu ===== */
+
+/* Musique d'ambiance de la page Bourse en direct : coupée par défaut, lancée seulement par un clic */
+let dirAudio=null;
+function dirSonToggle(){const bt=$('dirSon');
+  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.25}
+  if(dirAudio.paused){dirAudio.play().then(()=>{if(bt)bt.textContent='🔊 Musique : activée'}).catch(()=>{if(bt)bt.textContent='🔈 Musique : indisponible'})}
+  else{dirAudio.pause();if(bt)bt.textContent='🔈 Musique : désactivée'}}
+function dirSonStop(){if(dirAudio&&!dirAudio.paused)dirAudio.pause()}
+window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('/')[0]!=='direct')dirSonStop()});
 let DIR_SNAPS=[],dirLoadT=null;
 async function dirLoad(){
   clearInterval(dirLoadT);
