@@ -1054,8 +1054,10 @@ function dirChartSvg(pts,prev,live,stroke,gid,H,vide){
   if(live)for(let h=9;h<=14;h++)svg+=`<text x="${X(h*60)}" y="${H-8}" text-anchor="middle" style="font-size:11px;fill:#9fb6c9">${h} h</text>`;
   else[0,Math.floor(pts.length/2),pts.length-1].forEach(k=>{svg+=`<text x="${X(pts[k].t)}" y="${H-8}" text-anchor="middle" style="font-size:11px;fill:#9fb6c9">${dfr(D[pts[k].t]).slice(0,5)}</text>`});
   const d=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join('');
-  svg+=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${stroke}" stop-opacity=".5"/><stop offset="1" stop-color="${stroke}" stop-opacity="0"/></linearGradient></defs>`;
-  svg+=`<path d="${d}L${X(pts[pts.length-1].t).toFixed(1)},${pt+ih}L${X(pts[0].t).toFixed(1)},${pt+ih}Z" fill="url(#${gid})"/><path d="${d}" fill="none" stroke="${stroke}" stroke-width="2"/>`;
+  const yb=Math.max(pt,Math.min(pt+ih,Y(prev!=null&&prev>0?prev:pts[0].v)));
+  svg+=`<defs><clipPath id="${gid}u"><rect x="0" y="0" width="${W}" height="${yb}"/></clipPath><clipPath id="${gid}d"><rect x="0" y="${yb}" width="${W}" height="${H-yb}"/></clipPath></defs>`;
+  const zone=`${d}L${X(pts[pts.length-1].t).toFixed(1)},${yb}L${X(pts[0].t).toFixed(1)},${yb}Z`;
+  svg+=`<path d="${zone}" fill="#23d16f" fill-opacity=".30" clip-path="url(#${gid}u)"/><path d="${zone}" fill="#ff5a5f" fill-opacity=".30" clip-path="url(#${gid}d)"/><path d="${d}" fill="none" stroke="${stroke}" stroke-width="2"/>`;
   if(prev)svg+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(prev)}" y2="${Y(prev)}" stroke="#ff5a5f" stroke-dasharray="4 4" stroke-opacity=".8"/>`;
   return`<svg data-g="${gid}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;cursor:crosshair">${svg}</svg>`}
 function dirHover(el){const tip=el.querySelector('#dirTip2');if(!tip)return;
