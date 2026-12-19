@@ -610,6 +610,11 @@ function rebAt(s,i){if(i<2||s.name==='TUNINDEX'||(typeof INDICES!=='undefined'&&
   if(c0/c1-1>-.02||c1/c2-1<0)return 0;
   try{const t=S('TUNINDEX').c;if(t[i]==null||t[i-1]==null||t[i]<t[i-1])return 0}catch(e){return 0}
   return 1}
+/* Deux baisses de suite (signal à surveiller, hors score) : chacune des deux dernières séances en baisse de plus de 2 %.
+   Test sur l'historique : le titre ne remonte le lendemain que dans environ 50 % des cas, donc ce n'est pas un signal de rebond. */
+function bas2At(s,i){if(i<2||s.name==='TUNINDEX'||(typeof INDICES!=='undefined'&&INDICES.includes(s.name)))return 0;
+  const c0=s.c[i],c1=s.c[i-1],c2=s.c[i-2];if(c0==null||c1==null||c2==null||c1<=0||c2<=0)return 0;
+  return(c0/c1-1<-.02&&c1/c2-1<-.02)?1:0}
 /* Élan (signal à part, hors score) : hausse de plus de 4 % à la séance i avec un TUNINDEX en hausse ce jour-là.
    Test sur l'historique : le titre monte encore le lendemain dans environ 64 % des cas où il bouge (47 % pour l'ensemble). */
 function elanAt(s,i){if(i<1||s.name==='TUNINDEX'||(typeof INDICES!=='undefined'&&INDICES.includes(s.name)))return 0;
@@ -790,6 +795,14 @@ function mergeList(b,l,s){b=b||[];l=l||[];s=s||[];if(jsEq(l,b))return s;if(jsEq(
   const bk=new Set(b.map(x=>JSON.stringify(x))),sk=new Set(s.map(x=>JSON.stringify(x)));
   return s.concat(l.filter(x=>{const k=JSON.stringify(x);return!bk.has(k)&&!sk.has(k)}))}
 function mergeSessions(l,s){const m=new Map();[...(s||[]),...(l||[])].forEach(x=>{const o=m.get(x.s);if(!o||(x.e||0)>(o.e||0))m.set(x.s,{...x})});return[...m.values()].sort((x,y)=>x.s-y.s)}
+/* Ordres : un ordre est reconnu par sa date, sa valeur, son sens, sa quantité et son prix, pas par ses frais.
+   Sinon, changer la commission (qui réécrit les frais de tous les ordres) faisait croire à de nouveaux achats et doublait les quantités. */
+const txKey=o=>[o.d,o.n,o.s,o.q,o.p].join('|');
+function mergeTx(b,l,s){const lm=new Map();l.forEach(o=>{const k=txKey(o);(lm.get(k)||lm.set(k,[]).get(k)).push(o)});
+  const bm=new Map();(b||[]).forEach(o=>{const k=txKey(o);bm.set(k,(bm.get(k)||0)+1)});
+  const out=[];s.forEach(o=>{const k=txKey(o),a=lm.get(k);if(a&&a.length)out.push(a.shift());else if(!bm.has(k))out.push(o)}); // sur le serveur seulement : ordre ajouté ailleurs ; absent d'ici mais connu avant : supprimé ici
+  lm.forEach(a=>a.forEach(o=>out.push(o))); // ordres passés ici
+  return out.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0)}
 function mergeAcc(base,loc,srv){const r={},keys=new Set([...Object.keys(base),...Object.keys(loc),...Object.keys(srv)]);
   for(const k of keys){const b=base[k],l=loc[k],s=srv[k];
     if(k==='sessions')r[k]=mergeSessions(l,s);
@@ -797,6 +810,7 @@ function mergeAcc(base,loc,srv){const r={},keys=new Set([...Object.keys(base),..
     else if(jsEq(l,b))r[k]=s; // pas modifié ici : on garde la version du serveur
     else if(jsEq(s,b))r[k]=l; // modifié seulement ici
     else if(k==='cash'&&typeof l==='number'&&typeof s==='number'&&typeof b==='number')r[k]=+(s+(l-b)).toFixed(3); // les deux ont bougé : on additionne les variations
+    else if(k==='tx'&&Array.isArray(l)&&Array.isArray(s))r[k]=mergeTx(b,l,s);
     else if(Array.isArray(l)&&Array.isArray(s))r[k]=mergeList(b,l,s);
     else r[k]=l;
     if(r[k]===undefined)delete r[k]}
@@ -1862,6 +1876,7 @@ function pagePortefeuille(){
       <div><label for="fStamp">Droit de timbre (DT par jour d'opérations)</label><input id="fStamp" type="number" min="0" step="0.001" value="${+a.stamp||0}" style="width:190px"></div>
       <button class="btn primary" id="fSave">Enregistrer</button></div>
     <div class="muted" style="font-size:12px;margin-top:8px">Exemple : vente de 20 titres à 98,800 = 1 976 DT ; commission 0,35 % = 6,916 DT ; TVA 19 % = 1,314 DT ; net = 1 967,770 DT, plus le timbre. Le timbre est compté une seule fois par jour d'opérations : tous les achats et ventes d'une même journée ne paient qu'un timbre. En enregistrant, les frais sont recalculés pour tout l'historique.</div></div>
+  <div class="card" style="margin-top:14px" id="dupCard"><h3>Écritures en double</h3><div id="dupBody"></div></div>
   <div class="card" style="margin-top:14px"><div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">📄 Relevés mensuels</h3>
     <div style="display:flex;gap:6px;align-items:center">${stmtMonths(a).length?`<select id="msMonth" style="width:auto;padding:6px 8px">${stmtMonths(a).map(m=>`<option value="${m}">${moisNom(m)}</option>`).join('')}</select><button class="btn small primary" id="msOpen">Télécharger le PDF</button>`:''}</div></div>
     <div class="muted" style="font-size:12px;margin-top:6px">${stmtMonths(a).length?'Un relevé par mois terminé : opérations au débit et au crédit, frais, gain ou perte réalisé et récapitulatif, sur une page A4. Sur téléphone, choisis « Enregistrer au format PDF » dans la fenêtre d’impression.':'Ton premier relevé sera disponible au début du mois prochain, pour le mois en cours.'} Le relevé du mois écoulé est aussi envoyé par e-mail, en PDF, le lendemain de la fin du mois.</div></div>
@@ -1877,11 +1892,26 @@ function pagePortefeuille(){
   $('hStmt').innerHTML=statementHTML(a,hFilter);if($('msOpen'))$('msOpen').onclick=()=>downloadMonthStmt($('msMonth').value);$('hFilter').onchange=e=>{hFilter=e.target.value;$('hStmt').innerHTML=statementHTML(acct(),hFilter)};
   $('hMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{hMode=b.dataset.m;$('hMode').querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));$('hStmt').innerHTML=statementHTML(acct(),hFilter)});
   $('pfDate').onchange=e=>{const v=e.target.value;if(!v)return;let i=LAST;while(i>0&&D[i]>v)i--;pfIdx=i;pagePortefeuille()};if($('pfNow'))$('pfNow').onclick=()=>{pfIdx=LAST;pagePortefeuille()};
+  dupRender();
   $('fSave').onclick=()=>{const r=+$('fRate').value,s=+$('fStamp').value,v=+$('fVat').value;if(!(r>=0&&r<=5)||!(s>=0)||!(v>=0&&v<=30)){toast('Valeurs invalides : commission entre 0 et 5 %, TVA entre 0 et 30 %, timbre positif.');return}const x=acct();x.feeRate=r;x.stamp=s;x.vat=v;x.stampDay=1;const d=refees(x);saveAcct(x);
     toast(`Frais enregistrés (commission ${F2.format(r)} % HT + TVA ${F0.format(v)} % + timbre ${F3.format(s)} DT par jour d'opérations) et appliqués aux ${x.tx.length} opérations. ${x.pfImported?`Liquidités actuelles conservées, capital de départ recalculé : ${dt(x.capital)}.`:`Effet sur les liquidités : ${d>=0?'−':'+'}${F3.format(Math.abs(d))} DT.`}`);pagePortefeuille()};
   $('reset').onclick=()=>{if(confirmReset()){const x=acct(),K=+(x.capital||CAPITAL_INITIAL);/* retour au jour zéro : capital de départ en liquidités, aucune opération, aucun dividende */
     x.cash=K;x.tx=[];x.divs=[];x.divPaid=[];x.alertSeen=[];x.resetAt=Date.now();saveAcct(x);flushSync();toast(`Portefeuille remis à zéro : ${dt(K)} de liquidités, aucune position.`);route()}};
 }
+
+/* écritures en double : même date, même valeur, même sens (achat ou vente), même quantité, même prix → on garde une seule écriture */
+function dupGroups(a){const m=new Map();(a.tx||[]).forEach((o,i)=>{const k=txKey(o);(m.get(k)||m.set(k,[]).get(k)).push(i)});return[...m.values()].filter(g=>g.length>1)}
+function dupRender(){const a=acct(),box=$('dupBody');if(!box)return;const G=dupGroups(a),extra=G.reduce((t,g)=>t+g.length-1,0);
+  if(!G.length){box.innerHTML='<div class="muted">Aucune écriture en double dans ton historique (même date, même valeur, même sens, même quantité, même prix).</div>';return}
+  box.innerHTML=`<div class="muted" style="margin-bottom:8px">J’ai trouvé <b>${extra}</b> écriture${extra>1?'s':''} en trop. Pour chaque groupe ci-dessous, une seule écriture sera gardée.</div>
+   <div class="tw"><table><thead><tr><th style="text-align:left">Date</th><th style="text-align:left">Valeur</th><th>Sens</th><th class="num">Quantité</th><th class="num">Prix</th><th class="num">Écritures</th></tr></thead><tbody>${G.map(g=>{const o=a.tx[g[0]];return`<tr><td style="text-align:left">${dfr(o.d)}</td><td style="text-align:left">${esc(o.n)}</td><td>${o.s==='A'?'Achat':'Vente'}</td><td class="num">${F0.format(o.q)}</td><td class="num">${F3.format(o.p)}</td><td class="num"><b>${g.length}</b> → 1</td></tr>`}).join('')}</tbody></table></div>
+   <button class="btn primary" id="dupGo" style="margin-top:10px">Garder une seule écriture par groupe</button>
+   <div class="muted" style="font-size:12px;margin-top:6px">Les frais et les liquidités sont recalculés à partir de l’historique corrigé.</div>`;
+  $('dupGo').onclick=dupFix}
+function dupFix(){const x=acct(),G=dupGroups(x);if(!G.length)return;const drop=new Set();G.forEach(g=>g.slice(1).forEach(i=>drop.add(i)));
+  x.tx=x.tx.filter((o,i)=>!drop.has(i));refees(x);
+  if(x.pfImported){const e=expectedCash(x);x.capital=+((x.capital||CAPITAL_INITIAL)+(+x.cash-e)).toFixed(3)}else{x.cash=expectedCash(x)}
+  saveAcct(x);flushSync();toast(`${drop.size} écriture${drop.size>1?'s':''} en double supprimée${drop.size>1?'s':''}. Liquidités : ${dt(x.cash)}.`);pagePortefeuille()}
 let resetArmed=0;function confirmReset(){const b=$('reset');if(Date.now()-resetArmed<4000)return true;resetArmed=Date.now();b.textContent='Clique encore pour confirmer';b.classList.add('sell');setTimeout(()=>{if(b.isConnected){b.textContent='Réinitialiser mon portefeuille';b.classList.remove('sell')}},4000);return false}
 
 
@@ -2430,20 +2460,25 @@ function panierCalc(a,part,maxN){
   for(let k=0;k<8&&open.length&&rest>1;k++){const W=open.reduce((t,x)=>t+x.w,0);let used=0;const nx=[];
     open.forEach(x=>{const dq=Math.max(0,Math.min(Math.floor(rest*x.w/W/(x.c*fr)),room(x)));x.q+=dq;used+=dq*x.c*fr;if(room(x)>0)nx.push(x)});rest-=used;open=nx;if(used<1)break}
   it.slice().sort((x,y)=>y.w-x.w).forEach(x=>{const dq=Math.max(0,Math.min(Math.floor(rest/(x.c*fr)),room(x)));x.q+=dq;rest-=dq*x.c*fr});
-  return{items:it,budget}}
+  /* autres alertes : rebond probable, élan probable, à surveiller. Proposées au choix dans le panier, décochées par défaut,
+     avec une quantité suggérée (5 % du budget au plus) ; elles ne changent pas la répartition des alertes d'achat. */
+  const L2=alertList(),have=new Set(it.map(x=>x.n)),extra=[];
+  [[L2.reb,'Rebond probable'],[L2.elan,'Élan probable'],[L2.bas2,'À surveiller']].forEach(([arr,lab])=>arr.forEach(x=>{if(have.has(x.n))return;have.add(x.n);const sn=snap(x.n)||{},capQ=Math.floor((sn.avgv||0)*.2);
+    if(!(x.c>0)||capQ<1)return;extra.push({n:x.n,c:x.c,score:null,concl:lab,tag:true,avgv:sn.avgv||0,w:0,capQ,q:Math.max(0,Math.min(capQ,Math.floor(budget*.05/(x.c*fr)))),on:false})}));
+  return{items:it.concat(extra),budget}}
 function panierTot(a,P){let st=stampDue(a),tot=0,fee=0;P.items.forEach(x=>{x.amt=x.on?x.q*x.c:0;x.fee=x.on&&x.q?feeParts(a,x.amt,st).f:0;if(x.on&&x.q)st=false;tot+=x.amt;fee+=x.fee});return{tot,fee,all:tot+fee}}
 function openPanier(){const a=acct();if(!hasPanier(a))return;closeAlerts();closeAI();let part=90,maxN=8,P=panierCalc(a,part,maxN);
   const m=document.createElement('div');m.className='modal on';m.id='panierModal';m.style.zIndex=70;
   const draw=()=>{const T=panierTot(a,P),ok=P.items.some(x=>x.on&&x.q>0)&&T.all<=a.cash+1e-9;
     m.innerHTML=`<div class="card" style="max-width:760px;max-height:90vh;overflow:auto">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Panier d’investissement</h3><button class="btn small" id="pnX">✕</button></div>
-      <p class="muted" style="font-size:13px;margin:6px 0 10px">Proposé à partir des dernières alertes d’achat (séance du ${dfr(D[LAST])}). Chaque valeur reçoit une part proportionnelle à la force de son signal (score), réduite de moitié pour un « Achat prudent », avec au plus 25 % du montant investi par valeur et au plus 20 % du volume moyen échangé par jour, pour que l’ordre reste réaliste.</p>
+      <p class="muted" style="font-size:13px;margin:6px 0 10px">Proposé à partir des dernières alertes (séance du ${dfr(D[LAST])}). Chaque valeur reçoit une part proportionnelle à la force de son signal (score), réduite de moitié pour un « Achat prudent », avec au plus 25 % du montant investi par valeur et au plus 20 % du volume moyen échangé par jour, pour que l’ordre reste réaliste. Les valeurs des alertes « rebond probable », « élan probable » et « à surveiller » sont proposées décochées, avec une quantité suggérée : coche celles que tu veux ajouter.</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;margin-bottom:10px">
         <label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink)">Part des liquidités à investir <select id="pnPart" style="width:auto;padding:5px 8px">${[25,50,75,90,100].map(v=>`<option${v===part?' selected':''}>${v}</option>`).join('')}</select> %</label>
         <label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink)">Nombre de valeurs au plus <select id="pnN" style="width:auto;padding:5px 8px">${[3,5,8,10,15].map(v=>`<option${v===maxN?' selected':''}>${v}</option>`).join('')}</select></label>
         <span class="muted">Liquidités : <b class="num">${dt(a.cash)}</b></span></div>
       ${P.items.length?`<div class="tw"><table><thead><tr><th></th><th style="text-align:left">Valeur</th><th>Cours</th><th>Quantité et montant</th></tr></thead><tbody>
-      ${P.items.map((x,i)=>`<tr style="${x.on?'':'opacity:.45'}"><td><input type="checkbox" data-pon="${i}"${x.on?' checked':''}></td><td style="text-align:left"><a href="#action/${encodeURIComponent(x.n)}">${esc(x.n)}</a><div style="margin-top:2px"><span class="pill ${x.concl==='Achat'?'up':''}" style="font-size:11px">${x.concl} · score ${scF(x.score)}</span></div><div class="muted" style="font-size:11px">${F0.format(x.avgv)} titres/jour en moyenne</div></td>
+      ${P.items.map((x,i)=>`<tr style="${x.on?'':'opacity:.45'}"><td><input type="checkbox" data-pon="${i}"${x.on?' checked':''}></td><td style="text-align:left"><a href="#action/${encodeURIComponent(x.n)}">${esc(x.n)}</a><div style="margin-top:2px"><span class="pill ${x.concl==='Achat'||x.concl==='Rebond probable'||x.concl==='Élan probable'?'up':''}" style="font-size:11px">${x.concl}${x.tag?'':' · score '+scF(x.score)}</span></div><div class="muted" style="font-size:11px">${F0.format(x.avgv)} titres/jour en moyenne</div></td>
         <td class="num">${px(x.c)}</td>
         <td><input type="number" min="0" step="1" data-pq="${i}" value="${x.q}" style="width:76px;padding:4px 6px;text-align:right"><div class="num" style="margin-top:3px">${dt(x.amt)}</div><div class="muted" style="font-size:11px">${T.tot&&x.amt?pct(x.amt/T.tot).replace(/^\+/,'')+' du panier':''}</div></td></tr>`).join('')}
       </tbody><tfoot><tr><th></th><th style="text-align:left">Total</th><th></th><th class="num">${dt(T.tot)}</th></tr></tfoot></table></div>
@@ -2462,8 +2497,8 @@ function openPanier(){const a=acct();if(!hasPanier(a))return;closeAlerts();close
       const A=acct();let st=stampDue(A);L.forEach(x=>{const amt=x.q*x.c,fp=feeParts(A,amt,st);st=false;A.tx.push({d:D[LAST],n:x.n,s:'A',q:x.q,p:x.c,f:fp.f,fc:fp.c,fv:fp.v,fs:fp.s,memo:'Panier d’investissement'});A.cash=+(A.cash-amt-fp.f).toFixed(3)});
       saveAcct(A);close();toast(`Panier acheté : ${L.length} valeur(s), ${dt(T2.all)} frais compris.`);location.hash='#portefeuille';route()}};
   document.body.appendChild(m);draw()}
-function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[],reb:[],elan:[]};const key=LAST+'|'+(a.tx||[]).length+'|'+(a.divs||[]).length;if(_ALR&&_ALR.key===key)return _ALR;
-  const held=positions(a).map(x=>x.n);const buy=[],sell=[],reb=[],elan=[];
+function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[],reb:[],elan:[],bas2:[]};const key=LAST+'|'+(a.tx||[]).length+'|'+(a.divs||[]).length;if(_ALR&&_ALR.key===key)return _ALR;
+  const held=positions(a).map(x=>x.n);const buy=[],sell=[],reb=[],elan=[],bas2=[];
   for(const n of TRADABLE){const r=readingAt(n,D[LAST]);if(!r)continue;const c=DATA.stocks[n].c[LAST];
     if(held.includes(n)){if(r.concl==='Vente')sell.push({n,r,c})}else if(r.concl==='Achat'||r.concl==='Achat prudent')buy.push({n,r,c})}
   /* alerte à part, en dehors du score : rebond probable à la prochaine séance */
@@ -2471,11 +2506,13 @@ function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[],reb:[],el
   reb.sort((x,y)=>x.dr-y.dr);
   for(const n of TRADABLE){const s=S(n);if(elanAt(s,LAST)){const dr=s.c[LAST]/s.c[LAST-1]-1;elan.push({n,c:s.c[LAST],dr,held:held.includes(n)})}}
   elan.sort((x,y)=>y.dr-x.dr);
+  for(const n of TRADABLE){const s=S(n);if(bas2At(s,LAST)){const d1=s.c[LAST]/s.c[LAST-1]-1,d2=s.c[LAST-1]/s.c[LAST-2]-1;bas2.push({n,c:s.c[LAST],d1,d2,dr:(1+d1)*(1+d2)-1,held:held.includes(n)})}}
+  bas2.sort((x,y)=>x.dr-y.dr);
   buy.sort((x,y)=>y.r.score-x.r.score);sell.sort((x,y)=>x.r.score-y.r.score);
-  const lim=D[Math.max(0,LAST-21)],div=(a.divs||[]).filter(v=>v.d>=lim).slice().reverse();return _ALR={key,buy,sell,div,reb,elan}}
+  const lim=D[Math.max(0,LAST-21)],div=(a.divs||[]).filter(v=>v.d>=lim).slice().reverse();return _ALR={key,buy,sell,div,reb,elan,bas2}}
 const alertKey=(x,type)=>type==='D'?'DIV|'+x.n+'|'+x.d:D[LAST]+'|'+type+'|'+x.n;
 function alertSeen(){const a=acct();return new Set((a&&a.alertSeen)||[])}
-function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length+L.div.filter(x=>!seen.has(alertKey(x,'D'))).length+L.reb.filter(x=>!seen.has(alertKey(x,'R'))).length+L.elan.filter(x=>!seen.has(alertKey(x,'E'))).length;
+function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length+L.div.filter(x=>!seen.has(alertKey(x,'D'))).length+L.reb.filter(x=>!seen.has(alertKey(x,'R'))).length+L.elan.filter(x=>!seen.has(alertKey(x,'E'))).length+L.bas2.filter(x=>!seen.has(alertKey(x,'B'))).length;
   b.textContent=n>99?'99+':n;b.style.display=n?'':'none';b.style.background='#d63031'}catch(e){console.warn(e)}}
 function closeAlerts(){const p=$('alertPanel');if(p)p.remove();document.removeEventListener('click',alertOutside,true)}
 function alertOutside(e){const p=$('alertPanel');if(p&&!p.contains(e.target)&&!$('alertBtn').contains(e.target))closeAlerts()}
@@ -2493,24 +2530,29 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
       <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(22,121,74,.14);color:var(--up)">↗</div>
       <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : <b>élan probable</b> de la hausse demain${x.held?' (dans ton portefeuille)':''}.<div class="muted" style="font-size:12px;margin-top:2px">Hausse de ${pct(x.dr,false)} hier, cours ${px(x.c)} DT.</div></div>
       ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
+  const bitem=x=>{const isNew=!seen.has(alertKey(x,'B'));return`<a href="#action/${encodeURIComponent(x.n)}" class="alitem" style="display:flex;gap:10px;padding:10px 12px;text-decoration:none;color:var(--ink);border-radius:8px;${isNew?'background:rgba(24,119,242,.08)':''}">
+      <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(212,160,23,.18);color:#b9860b">⏬</div>
+      <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : <b>deux baisses de suite</b>${x.held?' (dans ton portefeuille)':''}.<div class="muted" style="font-size:12px;margin-top:2px">${pct(Math.abs(x.d2),false)} puis ${pct(Math.abs(x.d1),false)} de baisse, cours ${px(x.c)} DT. À surveiller : ce n’est pas un signal de rebond.</div></div>
+      ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
   const ditem=x=>{const isNew=!seen.has(alertKey(x,'D'));return`<a href="#portefeuille" class="alitem" style="display:flex;gap:10px;padding:10px 12px;text-decoration:none;color:var(--ink);border-radius:8px;${isNew?'background:rgba(24,119,242,.08)':''}">
       <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(212,160,23,.18)">💰</div>
       <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : dividende de <b>${F3.format(x.m)} DT</b> par action sur tes ${F0.format(x.q)} titres. <b class="up">${dt(x.net)}</b> net crédités sur tes liquidités.<div class="muted" style="font-size:12px;margin-top:2px">Brut ${dt(x.b)} · retenue à la source 10 % : ${dt(x.r)}</div><div style="font-size:11px;margin-top:2px;color:${isNew?'#1877f2':'var(--muted)'}">Détachement du ${dfr(x.d)}${isNew?' · nouveau':''}</div></div>
       ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
   const r=$('alertBtn').getBoundingClientRect(),W=Math.min(380,innerWidth-16);const p=document.createElement('div');p.id='alertPanel';
   p.style.cssText=`position:fixed;top:${r.bottom+8}px;left:${Math.max(8,Math.min(r.right-W,innerWidth-W-8))}px;width:${W}px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:60;padding:8px`;
-  const n=L.sell.length+L.buy.length+L.div.length+L.reb.length+L.elan.length;
+  const n=L.sell.length+L.buy.length+L.div.length+L.reb.length+L.elan.length+L.bas2.length;
   p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px 8px"><b style="font-size:18px">Alertes</b><span class="muted" style="font-size:12px">${n} au ${dfr(D[LAST])}</span></div>
     ${L.div.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">DIVIDENDES REÇUS</div>${L.div.map(ditem).join('')}`:''}
     ${L.sell.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">À VENDRE DANS MON PORTEFEUILLE</div>${L.sell.map(x=>item(x,'V')).join('')}`:''}
-    ${L.buy.length&&hasPanier(acct())?`<div style="padding:8px 8px 2px"><button class="btn small buy" id="pnOpen" style="width:100%">Proposer un panier d’investissement</button></div>`:''}${L.buy.length+L.reb.length+L.elan.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">OPPORTUNITÉS D’ACHAT</div>`:''}${L.buy.map(x=>item(x,'A')).join('')}
+    ${L.buy.length+L.reb.length+L.elan.length+L.bas2.length&&hasPanier(acct())?`<div style="padding:8px 8px 2px"><button class="btn small buy" id="pnOpen" style="width:100%">Proposer un panier d’investissement</button></div>`:''}${L.buy.length+L.reb.length+L.elan.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">OPPORTUNITÉS D’ACHAT</div>`:''}${L.buy.map(x=>item(x,'A')).join('')}
     ${L.reb.length?L.reb.map(ritem).join(''):''}
     ${L.elan.length?L.elan.map(eitem).join(''):''}
+    ${L.bas2.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">À SURVEILLER</div>${L.bas2.map(bitem).join('')}`:''}
     ${n?'':'<div class="muted" style="padding:16px 12px;font-size:13px">Aucune alerte aujourd’hui.</div>'}
     <div class="muted" style="font-size:11px;padding:8px 12px 4px;border-top:1px solid var(--line);margin-top:6px">D’après la lecture technique de la page Analyse, recalculée chaque jour de bourse. Simulateur pédagogique, pas un conseil en investissement.</div>`;
   document.body.appendChild(p);p.querySelectorAll('.alitem').forEach(x=>x.onclick=()=>closeAlerts());const po=p.querySelector('#pnOpen');if(po)po.onclick=e=>{e.stopPropagation();openPanier()};setTimeout(()=>document.addEventListener('click',alertOutside,true),0);
   // tout est vu : le compteur repasse à zéro
-  const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A')),...L.div.map(x=>alertKey(x,'D')),...L.reb.map(x=>alertKey(x,'R')),...L.elan.map(x=>alertKey(x,'E'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[LAST])||k.startsWith('DIV|'));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
+  const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A')),...L.div.map(x=>alertKey(x,'D')),...L.reb.map(x=>alertKey(x,'R')),...L.elan.map(x=>alertKey(x,'E')),...L.bas2.map(x=>alertKey(x,'B'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[LAST])||k.startsWith('DIV|'));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
   alertBadge()}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
