@@ -1020,21 +1020,24 @@ async function dirLoad(){
 function dirSnapVals(snap){/* cours de séance d'un relevé : nom -> dernier cours */
   const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];const c=parseFloat(String(r[5]).replace(/\s/g,'').replace(',','.'));if(n&&c>0)m[n]=c});return m}
 function dirHM(iso){const u=new Date(iso);return{h:u.getUTCHours()+1,m:u.getUTCMinutes()}/* heure de Tunis = UTC+1 */}
+let dirSel=null;/* valeur choisie dans la liste ; null = TUNINDEX */
 function dirEcranDraw(rowsFallback){
-  const el=$('dirEcran');if(!el)return;
+  const el=$('dirEcran');if(!el)return;const SN=dirSel||'TUNINDEX';const oldMov=el.querySelector('#dirMov'),movTop=oldMov?oldMov.scrollTop:0;
   const last=DIR_SNAPS.length?DIR_SNAPS[DIR_SNAPS.length-1]:null;
-  let list,idxNow,idxPrev,caption='',pts=null;
+  let list,idxNow,idxPrev,caption='',pts=null,tiNow=null,tiPrev=null;
   if(last){const jour=last.jour,ref=jour>D[LAST]?LAST:LAST-1;const v=dirSnapVals(last);
     const prevOf=n=>{try{const s=S(n);return s.c[lastIdx(s.c,ref)]}catch(e){return null}};
     list=TRADABLE.filter(n=>v[n]).map(n=>{const p=prevOf(n);return{name:n,c:v[n],day:p?v[n]/p-1:null}}).filter(x=>x.day!=null);
-    idxNow=v['TUNINDEX'];idxPrev=prevOf('TUNINDEX');
-    pts=DIR_SNAPS.map(s=>{const m=dirSnapVals(s)['TUNINDEX'],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean);
+    idxNow=v[SN];idxPrev=prevOf(SN);tiNow=v['TUNINDEX'];tiPrev=prevOf('TUNINDEX');
+    pts=DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SN],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean);
     const u=dirHM(last.at);caption=`Dernier relevé : ${String(u.h).padStart(2,'0')} h ${String(u.m).padStart(2,'0')} · séance du ${dfr(jour)}`}
   else{list=(rowsFallback||TRADABLE.map(n=>snap(n)).filter(x=>x&&x.day!=null&&x.c!=null)).map(x=>({name:x.name,c:x.c,day:x.day}));
-    const s=S('TUNINDEX'),li=lastIdx(s.c);idxNow=s.c[li];idxPrev=s.c[lastIdx(s.c,li-1)];
+    const s=S(SN),li=lastIdx(s.c);idxNow=s.c[li];idxPrev=s.c[lastIdx(s.c,li-1)];{const s0=S('TUNINDEX'),l0=lastIdx(s0.c);tiNow=s0.c[l0];tiPrev=s0.c[lastIdx(s0.c,l0-1)]}
     const from=Math.max(0,LAST-39);pts=[];for(let i=from;i<=LAST;i++)if(s.c[i]!=null)pts.push({t:i,v:s.c[i]});
     caption='Clôtures des 40 dernières séances · la courbe de la journée apparaîtra pendant la séance'}
   const up=list.filter(x=>x.day>0).sort((p,q)=>q.day-p.day),dn=list.filter(x=>x.day<0).sort((p,q)=>p.day-q.day);
+  const dTi=tiNow&&tiPrev?tiNow/tiPrev-1:null;
+  const mov=list.filter(x=>Math.abs(x.day)>=.00005).sort((p,q)=>q.day-p.day);
   const dIdx=idxNow&&idxPrev?idxNow/idxPrev-1:null,col=v=>v==null||Math.abs(v)<.00005?'#9fb6c9':v>0?'#23d16f':'#ff5a5f';
   const pc=v=>v==null?'–':(v>0?'+':'')+F2.format(v*100)+' %',iv=v=>v?F2.format(v):'–';
   const row=x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px"><span style="color:${col(x.day)};min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap"><span style="margin-right:10px">${px(x.c)}</span><b style="color:${col(x.day)}">${pc(x.day)}</b></span></div>`;
@@ -1042,7 +1045,7 @@ function dirEcranDraw(rowsFallback){
   if(pts&&pts.length>1){const live=!!last;const t0=live?9*60:pts[0].t,t1=live?14*60+15:pts[pts.length-1].t;
     let lo=Math.min(...pts.map(p=>p.v),idxPrev||1e9),hi=Math.max(...pts.map(p=>p.v),idxPrev||-1e9);const pd=(hi-lo)*.12||1;lo-=pd;hi+=pd;
     const X=t=>pl+(t-t0)/(t1-t0||1)*iw,Y=v=>pt+(hi-v)/(hi-lo)*ih;
-    for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,y=Y(v);svg+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#ffffff" stroke-opacity=".08"/><text x="${pl-6}" y="${y+4}" text-anchor="end" style="font-size:11px;fill:#9fb6c9">${F0.format(Math.round(v))}</text>`}
+    for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,y=Y(v);svg+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#ffffff" stroke-opacity=".08"/><text x="${pl-6}" y="${y+4}" text-anchor="end" style="font-size:11px;fill:#9fb6c9">${(hi-lo<30?F2.format(v):F0.format(Math.round(v)))}</text>`}
     if(live)for(let h=9;h<=14;h++)svg+=`<text x="${X(h*60)}" y="${H-8}" text-anchor="middle" style="font-size:11px;fill:#9fb6c9">${h} h</text>`;
     else[0,Math.floor(pts.length/2),pts.length-1].forEach(k=>{svg+=`<text x="${X(pts[k].t)}" y="${H-8}" text-anchor="middle" style="font-size:11px;fill:#9fb6c9">${dfr(D[pts[k].t]).slice(0,5)}</text>`});
     const d=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join('');
@@ -1050,15 +1053,19 @@ function dirEcranDraw(rowsFallback){
     svg+=`<path d="${d}L${X(pts[pts.length-1].t).toFixed(1)},${pt+ih}L${X(pts[0].t).toFixed(1)},${pt+ih}Z" fill="url(#dirGr)"/><path d="${d}" fill="none" stroke="#6bb8ee" stroke-width="2"/>`;
     if(idxPrev)svg+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(idxPrev)}" y2="${Y(idxPrev)}" stroke="#ff5a5f" stroke-dasharray="4 4" stroke-opacity=".8"/>`}
   else svg=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:13px;fill:#9fb6c9">Pas encore de relevé pour cette séance</text>`;
-  el.innerHTML=`<div class="dirEcran" style="margin-top:14px;background:#123a5a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(170px,210px) minmax(0,1fr) minmax(210px,280px);gap:18px">
+  el.innerHTML=`<div class="dirEcran" style="margin-top:14px;background:#123a5a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(180px,230px) minmax(0,1fr) minmax(210px,280px);gap:18px">
     <div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
-      <div style="background:#0f3250;padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(idxNow)}</span><b style="color:${col(dIdx)}">${pc(dIdx)}</b></div></div></div>
-    <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px"><b>TUNINDEX</b> &nbsp;${iv(idxNow)} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></div>
+      <div data-dsel="" style="cursor:pointer;background:${dirSel?'#0f3250':'#1d5a8a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
+      <div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS QUI BOUGENT (${mov.length})</div>
+      <div id="dirMov" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;justify-content:space-between;gap:6px;padding:5px 6px;border-radius:5px;font-size:12.5px;background:${dirSel===x.name?'#1d5a8a':'transparent'}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><b style="color:${col(x.day)};white-space:nowrap">${pc(x.day)}</b></div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
+    <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px"><b>${esc(SN)}</b> &nbsp;${SN==='TUNINDEX'?iv(idxNow):(idxNow?F3.format(idxNow):'–')} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${svg}</svg>
       <div style="font-size:11px;color:#9fb6c9;margin-top:4px">${caption}</div></div>
     <div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:6px">PALMARÈS ACTIONS</div>
       ${up.slice(0,4).map(row).join('')}<div style="height:8px"></div>${dn.slice(0,4).map(row).join('')}
-      <div style="display:flex;gap:10px;margin-top:14px"><div style="flex:1;background:#17c964;color:#04301a;font-weight:800;border-radius:6px;text-align:center;padding:7px">↗ ${up.length}</div><div style="flex:1;background:#ff5a5f;color:#3a0507;font-weight:800;border-radius:6px;text-align:center;padding:7px">↘ ${dn.length}</div></div></div></div>`}
+      <div style="display:flex;gap:10px;margin-top:14px"><div style="flex:1;background:#17c964;color:#04301a;font-weight:800;border-radius:6px;text-align:center;padding:7px">↗ ${up.length}</div><div style="flex:1;background:#ff5a5f;color:#3a0507;font-weight:800;border-radius:6px;text-align:center;padding:7px">↘ ${dn.length}</div></div></div></div>`;
+  const nm=el.querySelector('#dirMov');if(nm)nm.scrollTop=movTop;
+  el.querySelectorAll('[data-dsel]').forEach(d=>{d.onclick=()=>{dirSel=d.dataset.dsel||null;dirEcranDraw(rowsFallback)}})}
 let dirOv=false,dirTimer=null;
 function dirTerminal(rows){const ti=snap('TUNINDEX');
   return`<div class="card" id="dirTerm" style="margin-top:14px;padding:10px 10px 6px;position:relative;background:#f5f2e9;border-color:#ddd6c3;color:#2b2a26">
