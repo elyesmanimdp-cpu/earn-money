@@ -308,7 +308,8 @@ input[type=date]{min-height:36px;font-size:15px;padding:6px 10px}
 #newsBar .nbX{flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;background:#a50d26;font-size:13.5px;white-space:nowrap;border-right:1px solid rgba(255,255,255,.25)}#newsBar .nbX span{font-weight:800;letter-spacing:.04em;font-size:12px}
 #newsBar .nbH{display:inline-block;margin-right:12px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.18);font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
 #newsBar .nbC{font-variant-numeric:tabular-nums}#newsBar .nbVar{display:inline-block;padding:0 5px;border-radius:4px;font-size:12.5px}#newsBar .nbUp{background:#e9fbe9;color:#0a7a32}#newsBar .nbDn{background:#fff;color:#c8102e}
-@media(max-width:560px){#newsBar .nbX{padding:0 8px;font-size:12.5px}#newsBar .nbL{padding:0 8px}#newsBar .nbLg{display:none}}
+#newsBar .nbI0{display:none}
+@media(max-width:560px){#newsBar .nbX{padding:0 7px;gap:4px;font-size:12px}#newsBar .nbX span{font-size:10.5px;letter-spacing:0}#newsBar .nbI2{display:none}#newsBar .nbI0{display:inline}#newsBar .nbX .nbVar{background:none;padding:0;font-size:11.5px}#newsBar .nbX .nbUp{color:#b9f6ca}#newsBar .nbX .nbDn{color:#ffd3d9}#newsBar .nbL{padding:0 8px;font-size:11px;gap:5px}#newsBar .nbLg{display:none}}
 @keyframes nbRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes nbBlink{50%{opacity:.25}}
 body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 @media(prefers-reduced-motion:reduce){#newsBar .nbT{animation-duration:400s}}
@@ -2676,7 +2677,7 @@ function liveBar(){const b=$('newsBar');if(!b||b.dataset.mode!=='live')return;
   const vr=v=>v==null?'':`<b class="nbVar ${v>0?'nbUp':v<0?'nbDn':''}">${v>0?'▲':v<0?'▼':'='} ${pct(v)}</b>`;
   const traded=n=>{const r=DATA.stocks[n];return r&&r.c[LAST]!=null&&r.v&&r.v[LAST]>0};
   const dayOf=n=>{const s=S(n),pi=lastIdx(s.c,LAST-1);return traded(n)&&pi>=0&&s.c[pi]?s.c[LAST]/s.c[pi]-1:0};
-  {const t=S('TUNINDEX'),pi=lastIdx(t.c,LAST-1);$('nbIdx').innerHTML=`<span>TUNINDEX</span> <b>${F2.format(t.c[LAST])}</b> ${vr(pi>=0?t.c[LAST]/t.c[pi]-1:null)}`}
+  {const t=S('TUNINDEX'),pi=lastIdx(t.c,LAST-1);$('nbIdx').innerHTML=`<span>TUNINDEX</span> <b class="nbI2">${F2.format(t.c[LAST])}</b><b class="nbI0">${F0.format(t.c[LAST])}</b> ${vr(pi>=0?t.c[LAST]/t.c[pi]-1:null)}`}
   const sep='<span class="nbD">◆</span>',it=(n,c,v,extra)=>`<a href="#action/${encodeURIComponent(n)}">${esc(n)}</a>${extra||''} <span class="nbC">${px(c)}</span> ${vr(v)}${sep}`;
   const ps=positions(acct());let h='';
   const psv=ps.map(x=>({...x,v:dayOf(x.n)})).filter(x=>x.v!==0);if(psv.length)h+=`<span class="nbH">Mon portefeuille</span>`+psv.map(x=>it(x.n,x.c,x.v,` <span class="nbS">${F0.format(x.q)} titres · ${dt(x.val)}</span>`)).join('');
