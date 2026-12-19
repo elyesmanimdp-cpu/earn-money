@@ -376,7 +376,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <a href="#labo" data-p="labo">Mon labo</a>
       <a href="#apprendre" data-p="apprendre">Apprendre</a>
       <a href="#portefeuille" data-p="portefeuille">Portefeuille</a>
-      <a href="#direct" data-p="direct" id="navDirect" style="display:none">Bourse Live</a>
+      <a href="#direct" data-p="direct" id="navDirect" style="display:none">Bourse en direct</a>
       <a href="#abonnements" data-p="abonnements">Abonnements</a>
       <a href="#compte" data-p="compte">Mon compte</a>
       <a href="#admin" data-p="admin" id="navAdmin" style="display:none">Admin</a>
@@ -921,11 +921,11 @@ const PLANS={standard:{nom:'Standard',prix:20,texte:"Tout pour s'entraîner à i
   ['Cours de clôture chaque jour de bourse',"Les cours, volumes, plus hauts et plus bas de toutes les valeurs sont mis à jour chaque jour de bourse vers 16 h, avec la lettre de clôture envoyée par e-mail : récapitulatif de la séance, de votre portefeuille et de vos alertes."],
   ['Analyse technique et conclusions',"Pour chaque valeur : graphique (moyennes mobiles, Bollinger, support, résistance), indicateurs (RSI, MACD, stochastique, ADX, OBV…), lecture expliquée ligne par ligne, score et conclusion (Achat, Conserver, Vente), niveaux de stop et d'objectif, PER et dividende, fiches mémo de vos opérations."],
   ['Alertes, Mon labo et Apprendre',"Alertes sur vos titres et opportunités du marché, un laboratoire pour tester vos propres stratégies, et des leçons pour comprendre les indicateurs et les notions de bourse."]]},
- pro:{nom:'Pro',prix:30,texte:"Tout l'abonnement Standard, avec en plus un Assistant IA, un bandeau d'information et la rubrique « Bourse Live ».",points:[
+ pro:{nom:'Pro',prix:30,texte:"Tout l'abonnement Standard, avec en plus un Assistant IA, un bandeau d'information et la rubrique « Bourse en direct ».",points:[
   ['Tout le contenu de l\'abonnement Standard',"Portefeuille fictif, cours de clôture, analyse technique, alertes, Mon labo, Apprendre, lettre de clôture et relevé mensuel."],
   ['Assistant IA',"Posez vos questions par écrit ou à la voix, sur toutes les pages. L'assistant explique les signaux d'un titre, analyse votre portefeuille et réalise des études sur l'historique des cours (plus fortes hausses et baisses, comportement le lendemain, classements, comparaisons…). Il présente les résultats en tableau, trace des graphiques (cours, volumes, comparaison de valeurs) et chaque réponse se télécharge en PDF."],
   ['Bandeau d\'information',"Un bandeau défilant en bas de toutes les pages, avec les dernières nouvelles de la Bourse de Tunis et des sociétés cotées, mises à jour régulièrement. Bientôt, pendant la séance : l'activité du marché en cours (plus fortes hausses et baisses, volumes, cours)."],
-  ['Bourse Live (bientôt)',"Suivez les cours pendant la séance et entraînez-vous à investir dans les conditions du marché, avec des cours mis à jour plusieurs fois par heure."]]}};
+  ['Bourse en direct (bientôt)',"Suivez les cours pendant la séance et entraînez-vous à investir dans les conditions du marché, avec des cours mis à jour plusieurs fois par heure."]]}};
 const planOf=a=>a&&a.role==='admin'?'pro':(a&&a.plan==='pro'?'pro':'standard');
 const isPro=()=>planOf(acct())==='pro';
 function planPill(a){const p=planOf(a);return`<span class="pill${p==='pro'?' up':''}" title="Abonnement ${PLANS[p].nom} : ${PLANS[p].prix} DT par mois">${PLANS[p].nom}</span>`}
@@ -938,7 +938,7 @@ function pageAbonnements(focus){const cur=planOf(acct()),adm=isAdmin();
     <table style="margin-top:12px"><thead><tr><th>Durée</th><th class="num">Prix</th></tr></thead><tbody>${DUREES.map(d=>`<tr><td>${d.nom}${d.remise?` <span class="pill up">remise de ${d.remise} %</span>`:''}</td><td class="num"><b>${fmtDT(prixDuree(p.prix,d))}</b>${d.remise?`<br><span class="muted" style="font-size:12px;text-decoration:line-through">${fmtDT(p.prix*d.m)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Contact</h3><p style="margin:0">Pour souscrire, renouveler ou changer d'abonnement, contactez-nous au <b>${CONTACT_TEL}</b> ou par e-mail à <a href="mailto:${CONTACT_EMAIL}"><b>${CONTACT_EMAIL}</b></a>. L'abonnement peut être pris pour 1 mois, 3 mois (remise de 5 %), 6 mois (remise de 10 %) ou 1 an (remise de 15 %).</p></div>`;
   if(focus&&$('plan-'+focus))setTimeout(()=>$('plan-'+focus).scrollIntoView({behavior:'smooth',block:'start'}),60)}
-function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse Live</h2><div class="card"><p style="margin-top:0"><span class="pill" style="background:#f6d365;color:#5a4300;font-weight:700">Pro</span> <b>Rubrique réservée à l'abonnement Pro.</b></p><p>Suivez les cours pendant la séance, avec le bandeau « Bourse Live » : le TUNINDEX, les actions de votre portefeuille, puis les plus fortes hausses et les plus fortes baisses.</p><a href="#abonnements/pro" class="btn primary" style="text-decoration:none;display:inline-block">Découvrir l'abonnement Pro</a></div>`;return}
+function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div class="card"><p style="margin-top:0"><span class="pill" style="background:#f6d365;color:#5a4300;font-weight:700">Pro</span> <b>Rubrique réservée à l'abonnement Pro.</b></p><p>Suivez les cours pendant la séance, avec le bandeau « Bourse en direct » : le TUNINDEX, les actions de votre portefeuille, puis les plus fortes hausses et les plus fortes baisses.</p><a href="#abonnements/pro" class="btn primary" style="text-decoration:none;display:inline-block">Découvrir l'abonnement Pro</a></div>`;return}
   const T=tunisNow(),ph=seancePhase(T),ti=snap('TUNINDEX'),a=acct();
   const rows=TRADABLE.map(n=>snap(n)).filter(x=>x&&x.day!=null&&x.c!=null);
   const up=rows.filter(x=>x.day>0).sort((p,q)=>q.day-p.day).slice(0,5),dn=rows.filter(x=>x.day<0).sort((p,q)=>p.day-q.day).slice(0,5);
@@ -946,7 +946,7 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse Live</h2><div class
   const mvg=rows.filter(x=>Math.abs(x.day)>=.01).sort((p,q)=>Math.abs(q.day)-Math.abs(p.day)).slice(0,14).sort((p,q)=>q.day-p.day);
   const ps=positions(a).map(x=>({...x,...priceAt(x.n,LAST)})).sort((p,q)=>Math.abs(q.day||0)-Math.abs(p.day||0));
   const li=(x)=>`<tr class="click" data-go="${esc(x.name||x.n)}"><td>${esc(x.name||x.n)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td></tr>`;
-  V().innerHTML=`<h2>Bourse Live</h2>
+  V().innerHTML=`<h2>Bourse en direct</h2>
   <div style="margin-top:6px;padding:2px 2px 6px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     ${dirPillHtml()}
     <span class="muted" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>vers 16 h</b> · Heure à Tunis : <b id="dirClock">${dirClockTxt()}</b></span></div>
@@ -2653,12 +2653,12 @@ function pageApprendre(id){
 let nbTimer=null;
 function newsBar(){const on=ME&&isPro()&&$('app');{const pb=$('proBadge');if(pb)pb.style.display=on?'inline-block':'none'}let b=$('newsBar');
   if(!on){if(b)b.remove();document.body.classList.remove('hasNews');clearInterval(nbTimer);nbTimer=null;return}
-  /* sur la page « Bourse Live », le bandeau passe en « Bourse Live » : TUNINDEX fixe, puis le portefeuille, les hausses et les baisses */
+  /* sur la page « Bourse en direct », le bandeau passe en « Bourse en direct » : TUNINDEX fixe, puis le portefeuille, les hausses et les baisses */
   const hp=location.hash.slice(1).split('/'),live=hp[0]==='direct',soc=hp[0]==='action'&&hp[1]?decodeURIComponent(hp[1]):null,mode=live?'live':soc?'soc:'+soc:'news';
   if(b&&b.dataset.mode===mode){if(live)liveBar();return}
   if(!b){b=document.createElement('div');b.id='newsBar';$('app').appendChild(b);document.body.classList.add('hasNews');b.addEventListener('touchstart',()=>b.classList.toggle('pause'),{passive:true})}
   b.dataset.mode=mode;clearInterval(nbTimer);nbTimer=null;
-  if(live){b.innerHTML='<div class="nbL"><i></i><span class="nbLg">Bourse en&nbsp;</span>live</div><div class="nbX" id="nbIdx"></div><div class="nbV"><div class="nbT"></div></div>';liveBar();return}
+  if(live){b.innerHTML='<div class="nbL"><i></i><span class="nbLg">Bourse&nbsp;</span>Live</div><div class="nbX" id="nbIdx"></div><div class="nbV"><div class="nbT"></div></div>';liveBar();return}
   if(soc){b.innerHTML=`<div class="nbL"><i></i>Actualités</div><div class="nbX"><span style="display:inline">${esc(soc)}</span></div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des actualités de ${esc(soc)}…</span></div></div>`;socBar(soc);return}
   b.innerHTML='<div class="nbL"><i></i>Actualités</div><div class="nbV"><div class="nbT"><span style="padding-left:16px;opacity:.85">Chargement des dernières actualités de la Bourse de Tunis…</span></div></div>';
   newsLoad();nbTimer=setInterval(newsLoad,15*60*1000)}
