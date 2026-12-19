@@ -946,10 +946,9 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   const mvg=rows.filter(x=>Math.abs(x.day)>=.01).sort((p,q)=>Math.abs(q.day)-Math.abs(p.day)).slice(0,14).sort((p,q)=>q.day-p.day);
   const ps=positions(a).map(x=>({...x,...priceAt(x.n,LAST)})).sort((p,q)=>Math.abs(q.day||0)-Math.abs(p.day||0));
   const li=(x)=>`<tr class="click" data-go="${esc(x.name||x.n)}"><td>${esc(x.name||x.n)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td></tr>`;
-  V().innerHTML=`<h2>Bourse en direct</h2>
-  <div style="margin-top:6px;padding:2px 2px 6px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+  V().innerHTML=`<div style="margin-top:0;padding:2px 2px 6px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     ${dirPillHtml()}
-    <span class="muted" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>vers 16 h</b> · Heure à Tunis : <b id="dirClock">${dirClockTxt()}</b></span></div>
+    <span class="muted" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>${majTxt()}</b> · Heure à Tunis : <b id="dirClock">${dirClockTxt()}</b></span></div>
     <div class="muted" style="font-size:12px;margin-top:8px">${ph.note} ${ph.live?'<b>Ces cours ne sont pas en temps réel</b> : ils ne bougeront qu’après la clôture.':''}</div></div>
   ${dirTerminal(rows)}
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Baromètre du marché <span class="muted" style="font-size:12px;font-weight:400">Bourse de Tunis, ${TRADABLE.length} valeurs</span></h3>${dirBaro(rows,true)}</div>
@@ -990,6 +989,7 @@ function dirTerminal(rows){const ti=snap('TUNINDEX');
 function dirOvRows(rows){return[...rows].sort((p,q)=>q.day-p.day).map(x=>{const c=Math.abs(x.day)<.0005?'#7a7667':x.day>0?'#13854f':'#c23a2f',bg=Math.abs(x.day)<.0005?'rgba(150,150,150,.12)':x.day>0?'rgba(22,160,100,.20)':'rgba(220,70,60,.18)';return`<div data-go="${esc(x.name)}" class="click" style="display:flex;justify-content:space-between;gap:8px;padding:4px 8px;font-size:12px;color:#2b2a26;background:${bg};border-bottom:1px solid rgba(0,0,0,.05)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><b class="num" style="color:${c};white-space:nowrap">${pct(x.day)}</b></div>`}).join('')}
 const dirH=()=>Math.max(300,Math.round(innerHeight*.55));
 function dirClockTxt(){const T=tunisNow();return String(T.h).padStart(2,'0')+' h '+String(T.m).padStart(2,'0')}
+function majTxt(){const m=(DATA.maj||'').match(/T(\d\d):(\d\d)/);return m?m[1]+' h '+m[2]:'vers 16 h'}
 function dirPillHtml(){const ph=seancePhase(tunisNow());return`<span id="dirPill" class="pill ${ph.live?'up':'down'}" style="font-weight:700;font-size:14px"><span style="font-size:16px">●</span> <span class="lbl">${ph.label}</span></span>`}
 function dirDrawChart(){const el=$('dirChart');if(!el)return;const rows=market().filter(x=>x.day!=null&&TRADABLE.includes(x.name));
   const order=[...Object.keys(SECTEURS),'Autres'];const items=[];order.forEach(k=>rows.filter(x=>secteur(x.name)===k).sort((p,q)=>p.name<q.name?-1:1).forEach(x=>items.push({...x,sec:k})));

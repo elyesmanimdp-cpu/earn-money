@@ -140,7 +140,7 @@ def build(raw):
         f = os.path.join(ROOT, 'data', nom)
         return json.load(open(f, encoding='utf-8')) if os.path.exists(f) else defaut
     data = 'const DATA=' + json.dumps({'dates': raw['dates'], 'stocks': stocks, 'fund': raw.get('fund', {}), 'div': raw.get('div', {}),
-                                       'divh': raw.get('divh', {}), 'news': lire_json('news.json', {}), 'newsh': lire_json('news_hist.json', {})},
+                                       'divh': raw.get('divh', {}), 'maj': raw.get('maj', ''), 'news': lire_json('news.json', {}), 'newsh': lire_json('news_hist.json', {})},
                                       separators=(',', ':'), ensure_ascii=False) + ';'
     open(os.path.join(ROOT, 'data.js'), 'w', encoding='utf-8').write(data)
     v = hashlib.sha1(data.encode('utf-8')).hexdigest()[:10]
@@ -164,6 +164,7 @@ def main():
         if os.path.exists(jour):
             j = json.load(open(jour, encoding='utf-8'))
             if add_day(raw, j['date'], session_rows(j['rows'])):
+                raw['maj'] = (dt.datetime.utcnow() + dt.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')
                 json.dump(raw, open(RAW, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
             os.remove(jour)
         build(raw); return
@@ -173,6 +174,7 @@ def main():
         if day.weekday() >= 5:
             print('Week-end : pas de séance.')
         elif add_day(raw, day.isoformat(), session(fetch())):
+            raw['maj'] = (dt.datetime.utcnow() + dt.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')  # heure exacte de la mise à jour (Tunis)
             json.dump(raw, open(RAW, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     build(raw)
 
