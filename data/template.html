@@ -2886,7 +2886,9 @@ function liveBar(){const b=$('newsBar');if(!b||b.dataset.mode!=='live')return;
 function nbAgo(d){const m=Math.round((Date.now()-d)/60000);return m<60?`il y a ${Math.max(1,m)} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
 async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
   try{const c=JSON.parse(sessionStorage.getItem('em_actus')||'null');if(c&&Date.now()-c.t<15*60*1000)items=c.items}catch(e){}
-  if(!items){try{if(!sb)throw 0;const{data,error}=await sb.functions.invoke('actus',{body:{}});if(error)throw error;items=(data&&data.items)||[];try{sessionStorage.setItem('em_actus',JSON.stringify({t:Date.now(),items}))}catch(e){}}catch(e){items=[]}}
+  if(!items){try{if(!sb)throw 0;const{data,error}=await sb.functions.invoke('actus',{body:{}});if(error)throw error;items=(data&&data.items)||[];try{if(items.length)sessionStorage.setItem('em_actus',JSON.stringify({t:Date.now(),items}))}catch(e){}}catch(e){console.warn('actus',e);items=[]}}
+  /* si le service d'actualités ne répond pas : titres déjà recueillis lors de la dernière mise à jour des cours */
+  if(!items.length){try{const N=DATA.news&&DATA.news.items||{},seen=new Set(),all=[];Object.keys(N).forEach(k=>(N[k].top||[]).slice(0,2).forEach(x=>{const key=(x.t||'').slice(0,60);if(x.t&&x.u&&!seen.has(key)){seen.add(key);all.push({t:x.t,u:x.u,s:x.s||k,d:x.d||DATA.news.t||0})}}));items=all.slice(0,30)}catch(e){items=[]}}
   const T=b.querySelector('.nbT');if(!items.length){T.innerHTML='<span style="padding-left:16px;opacity:.85">Pas d’actualité disponible pour le moment.</span>';T.style.animation='none';return}
   const one=items.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><span class="nbS">${esc(x.s||'')}${x.d?' · '+nbAgo(x.d):''}</span><span class="nbD">◆</span>`).join('');
   T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${one}</span><span style="padding-left:16px">${one}</span>`;void T.offsetWidth;
