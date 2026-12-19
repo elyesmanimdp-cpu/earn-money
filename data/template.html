@@ -1038,12 +1038,14 @@ function dirSnapVol(snap){const m={},codes=DATA.codes||{};(snap.rows||[]).forEac
 function dirHM(iso){const u=new Date(iso);return{h:u.getUTCHours()+1,m:u.getUTCMinutes()}/* heure de Tunis = UTC+1 */}
 let dirSel=null;
 const dirCirc=(bg,fg)=>`display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;box-sizing:border-box;flex:none;border-radius:50%;background:transparent;border:2px solid ${bg};color:${bg};font-size:16px;font-weight:700;line-height:1;cursor:pointer`;
+const DIR_CH={};
 function dirChartSvg(pts,prev,live,stroke,gid,H,vide){
   const W=620,pl=56,pr=12,pt=14,pb=30,iw=W-pl-pr,ih=H-pt-pb;let svg='';
   if(!pts||pts.length<2)return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:13px;fill:#9fb6c9">${vide}</text></svg>`;
   const t0=live?9*60:pts[0].t,t1=live?14*60+15:pts[pts.length-1].t;
   let lo=Math.min(...pts.map(p=>p.v),prev||1e9),hi=Math.max(...pts.map(p=>p.v),prev||-1e9);const pd=(hi-lo)*.12||(hi*.002)||1;lo-=pd;hi+=pd;
   const X=t=>pl+(t-t0)/(t1-t0||1)*iw,Y=v=>pt+(hi-v)/(hi-lo)*ih;
+  DIR_CH[gid]={pts,prev,live,stroke,X,Y,W,H,pt,ih};
   for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,y=Y(v);svg+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#ffffff" stroke-opacity=".08"/><text x="${pl-6}" y="${y+4}" text-anchor="end" style="font-size:11px;fill:#9fb6c9">${hi-lo<30?F2.format(v):F0.format(Math.round(v))}</text>`}
   if(live)for(let h=9;h<=14;h++)svg+=`<text x="${X(h*60)}" y="${H-8}" text-anchor="middle" style="font-size:11px;fill:#9fb6c9">${h} h</text>`;
   else[0,Math.floor(pts.length/2),pts.length-1].forEach(k=>{svg+=`<text x="${X(pts[k].t)}" y="${H-8}" text-anchor="middle" style="font-size:11px;fill:#9fb6c9">${dfr(D[pts[k].t]).slice(0,5)}</text>`});
@@ -1051,7 +1053,20 @@ function dirChartSvg(pts,prev,live,stroke,gid,H,vide){
   svg+=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${stroke}" stop-opacity=".5"/><stop offset="1" stop-color="${stroke}" stop-opacity="0"/></linearGradient></defs>`;
   svg+=`<path d="${d}L${X(pts[pts.length-1].t).toFixed(1)},${pt+ih}L${X(pts[0].t).toFixed(1)},${pt+ih}Z" fill="url(#${gid})"/><path d="${d}" fill="none" stroke="${stroke}" stroke-width="2"/>`;
   if(prev)svg+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(prev)}" y2="${Y(prev)}" stroke="#ff5a5f" stroke-dasharray="4 4" stroke-opacity=".8"/>`;
-  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${svg}</svg>`}
+  return`<svg data-g="${gid}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;cursor:crosshair">${svg}</svg>`}
+function dirHover(el){const tip=el.querySelector('#dirTip2');if(!tip)return;
+  el.querySelectorAll('svg[data-g]').forEach(sv=>{const c=DIR_CH[sv.dataset.g];if(!c)return;
+    const NS='http://www.w3.org/2000/svg',ln=document.createElementNS(NS,'line'),dot=document.createElementNS(NS,'circle');
+    ln.setAttribute('y1',c.pt);ln.setAttribute('y2',c.pt+c.ih);ln.setAttribute('stroke','#fff');ln.setAttribute('stroke-opacity','.5');ln.style.display='none';
+    dot.setAttribute('r','4');dot.setAttribute('fill',c.stroke);dot.setAttribute('stroke','#fff');dot.style.display='none';sv.appendChild(ln);sv.appendChild(dot);
+    const fm=v=>(v>=1000?F2:F3).format(v);
+    sv.onmousemove=e=>{const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.W;let b=null,bd=1e9;c.pts.forEach(p=>{const d=Math.abs(c.X(p.t)-x);if(d<bd){bd=d;b=p}});if(!b)return;
+      const px=c.X(b.t);ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.style.display='';dot.setAttribute('cx',px);dot.setAttribute('cy',c.Y(b.v));dot.style.display='';
+      const lab=c.live?String(Math.floor(b.t/60)).padStart(2,'0')+' h '+String(b.t%60).padStart(2,'0'):dfr(D[b.t]);
+      const idx=c.pts.indexOf(b),pv=c.live?c.prev:(idx>0?c.pts[idx-1].v:null),dv=pv?b.v/pv-1:null;
+      tip.innerHTML=`<b>${lab}</b><br>Valeur : <b>${fm(b.v)}</b>${pv?`<br>Veille : ${fm(pv)}${dv!=null?` &nbsp;<span style="color:${dv>=0?'#23d16f':'#ff5a5f'}">${dv>=0?'+':''}${F2.format(dv*100)} %</span>`:''}`:''}`;
+      tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'};
+    sv.onmouseleave=()=>{ln.style.display='none';dot.style.display='none';tip.style.display='none'}})}
 function dirEcranDraw(rowsFallback){
   const el=$('dirEcran');if(!el)return;const SN='TUNINDEX',SEL=dirSel;const oldMov=el.querySelector('#dirMov'),movTop=oldMov?oldMov.scrollTop:0;
   const last=DIR_SNAPS.length?DIR_SNAPS[DIR_SNAPS.length-1]:null;
@@ -1081,7 +1096,7 @@ function dirEcranDraw(rowsFallback){
   const H=SEL?210:250;
   const svgT=dirChartSvg(pts,idxPrev,!!last,'#6bb8ee','dirGrT',H,'Pas encore de relevé pour cette séance');
   const svgS=SEL?dirChartSvg(spts,sPrev,!!last,'#ffb347','dirGrS',H,'Pas encore de relevé pour cette valeur'):'';
-  el.innerHTML=`<div class="dirEcran" style="margin-top:14px;background:#123a5a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
+  el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirEcran" style="margin-top:14px;background:#123a5a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
     <div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
       <div data-dsel="" style="cursor:pointer;background:${dirSel?'#0f3250':'#1d5a8a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
       <div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS QUI BOUGENT (${mov.length})</div>
@@ -1096,6 +1111,7 @@ function dirEcranDraw(rowsFallback){
       ${up.slice(0,4).map(row).join('')}<div style="height:8px"></div>${dn.slice(0,4).map(row).join('')}
       <div style="display:flex;gap:10px;margin-top:14px"><div style="flex:1;background:rgba(23,201,100,.7);color:#fff;font-weight:400;border-radius:6px;text-align:center;padding:7px">${up.length}</div><div style="flex:1;background:rgba(255,90,95,.7);color:#fff;font-weight:400;border-radius:6px;text-align:center;padding:7px">${dn.length}</div></div></div></div>`;
   const nm=el.querySelector('#dirMov');if(nm)nm.scrollTop=movTop;
+  dirHover(el);
   el.querySelectorAll('[data-dsel]').forEach(d=>{d.onclick=()=>{dirSel=d.dataset.dsel||null;dirEcranDraw(rowsFallback)}})
   el.querySelectorAll('[data-buy]').forEach(d=>{d.onclick=e=>{e.stopPropagation();openOrder(d.dataset.buy,'A',+d.dataset.px)}});
   el.querySelectorAll('[data-sell]').forEach(d=>{d.onclick=e=>{e.stopPropagation();openOrder(d.dataset.sell,'V',+d.dataset.px)}})}
