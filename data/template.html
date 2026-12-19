@@ -933,10 +933,11 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   const ps=positions(a).map(x=>({...x,...priceAt(x.n,LAST)})).sort((p,q)=>Math.abs(q.day||0)-Math.abs(p.day||0));
   const li=(x)=>`<tr class="click" data-go="${esc(x.name||x.n)}"><td>${esc(x.name||x.n)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td></tr>`;
   V().innerHTML=`<h2>Bourse en direct</h2>
-  <div class="card" style="border-color:var(--accent)"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-    <div><div class="muted" style="font-size:12px">TUNINDEX</div><div style="font-size:30px;font-weight:700">${ti?F2.format(ti.c):'–'} <span class="${cls(ti&&ti.day)}" style="font-size:18px">${ti?pct(ti.day):''}</span></div></div>
-    </div>
-    <div class="muted" style="font-size:13px;margin-top:10px">${ph.note} Cours affichés : <b>clôture du ${dfr(D[LAST])}</b>, mis à jour chaque jour de bourse vers 16 h. ${ph.live?'<b>Ces cours ne sont pas en temps réel</b> : ils ne bougeront qu’après la clôture.':''}</div></div>
+  <div class="card" style="border-color:var(--accent);padding:12px 14px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    ${dirPillHtml()}
+    <span class="num ${cls(ti&&ti.day)}" style="font-size:22px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px">${ti?pct(ti.day):'–'}</span>
+    <span class="muted" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>vers 16 h</b> · Heure à Tunis : <b id="dirClock">${dirClockTxt()}</b></span></div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${ph.note} ${ph.live?'<b>Ces cours ne sont pas en temps réel</b> : ils ne bougeront qu’après la clôture.':''}</div></div>
   ${dirTerminal(rows)}
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Baromètre du marché <span class="muted" style="font-size:12px;font-weight:400">Bourse de Tunis, ${TRADABLE.length} valeurs</span></h3>${dirBaro(rows,true)}</div>
   <div class="grid g2" style="margin-top:14px">
@@ -969,8 +970,7 @@ function dirBaro(rows,noChart){const b=baroAt(LAST);const buy=rows.filter(x=>{tr
 let dirOv=false,dirTimer=null;
 function dirTerminal(rows){const ti=snap('TUNINDEX');
   return`<div class="card" id="dirTerm" style="margin-top:14px;padding:10px 10px 6px;position:relative">
-   <div class="toolbar" style="justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${dirPillHtml()}<span class="muted" style="font-size:12px">Heure à Tunis : <b id="dirClock">${dirClockTxt()}</b> · Dernière mise à jour : cours du <b>${dfr(D[LAST])}</b> (clôture)</span></div>
-    <button type="button" id="dirOvBtn" class="chip${dirOv?' on':''}">Liste des valeurs</button></div>
+   <div class="toolbar" style="justify-content:flex-end;margin-bottom:6px"><button type="button" id="dirOvBtn" class="chip${dirOv?' on':''}">Liste des valeurs</button></div>
    <div style="position:relative"><div id="dirChart" class="chart"></div>
     <div id="dirOv" style="display:${dirOv?'block':'none'};position:absolute;top:4px;right:68px;height:${dirH()-8}px;width:min(290px,62%);overflow:auto;border-radius:10px;border:1px solid var(--line);background:rgba(20,26,32,.38);-webkit-backdrop-filter:none;backdrop-filter:none">${dirOvRows(rows)}</div></div>
    <div class="muted" style="font-size:11px;margin:4px 2px">Chaque point est une valeur, classée par secteur : vert au-dessus de 0 %, rouge en dessous, gris si elle ne bouge pas. Axe de −10 % à +10 % (un point hors limites est collé au bord ; son vrai pourcentage s’affiche au toucher). Les cours se mettent à jour à la clôture.</div><div id="dirTip" style="display:none;position:absolute;z-index:5;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.3)"></div></div>`}
