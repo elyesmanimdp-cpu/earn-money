@@ -328,6 +328,9 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #dirMov::-webkit-scrollbar-thumb{background:#3f7fb0;border-radius:8px;border:2px solid #0f3250}
 #dirMov::-webkit-scrollbar-thumb:hover{background:#6bb8ee}
 #dirMov [data-dsel]:hover{background:#1a4d78 !important}
+#dirMov [data-buy] circle,#dirMov [data-sell] circle{transition:fill .15s}
+#dirMov [data-buy]:hover circle{fill:rgba(26,154,95,.35)}
+#dirMov [data-sell]:hover circle{fill:rgba(217,58,58,.35)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1037,7 +1040,8 @@ function dirSnapVals(snap){/* cours de séance d'un relevé : nom -> dernier cou
 function dirSnapVol(snap){const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];const v=parseFloat(String(r[4]).replace(/\s/g,'').replace(',','.'));if(n&&v>0)m[n]=v});return m}
 function dirHM(iso){const u=new Date(iso);return{h:u.getUTCHours()+1,m:u.getUTCMinutes()}/* heure de Tunis = UTC+1 */}
 let dirSel=null;
-const dirCirc=(bg,fg)=>`display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;box-sizing:border-box;flex:none;border-radius:50%;background:transparent;border:2px solid ${bg};color:${bg};font-size:16px;font-weight:700;line-height:1;cursor:pointer`;
+const dirCirc=()=>`display:inline-flex;width:20px;height:20px;flex:none;cursor:pointer;line-height:0`;
+const dirRing=(c,minus)=>`<svg viewBox="0 0 20 20" width="20" height="20" style="display:block;pointer-events:none"><circle cx="10" cy="10" r="8.6" fill="none" stroke="${c}" stroke-width="1.6"/><path d="${minus?'M5.8 10H14.2':'M5.8 10H14.2M10 5.8V14.2'}" stroke="${c}" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>`;
 const DIR_CH={};
 function dirChartSvg(pts,prev,live,stroke,gid,H,vide){
   const W=620,pl=56,pr=12,pt=14,pb=30,iw=W-pl-pr,ih=H-pt-pb;let svg='';
@@ -1100,7 +1104,7 @@ function dirEcranDraw(rowsFallback){
     <div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
       <div data-dsel="" style="cursor:pointer;background:${dirSel?'#0f3250':'#1d5a8a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
       <div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS QUI BOUGENT (${mov.length})</div>
-      <div id="dirMov" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:12px;background:${dirSel===x.name?'#1d5a8a':'transparent'}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;color:#cfe0ee">${px(x.c)}</span><span style="white-space:nowrap;color:${col(x.day)};min-width:54px;text-align:right">${pc(x.day)}</span><span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc('#1a9a5f','')}">+</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc('#d93a3a','')}">−</span>`:`<span style="display:inline-block;width:20px;flex:none"></span>`}</div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
+      <div id="dirMov" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:12px;background:${dirSel===x.name?'#1d5a8a':'transparent'}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;color:#cfe0ee">${px(x.c)}</span><span style="white-space:nowrap;color:${col(x.day)};min-width:54px;text-align:right">${pc(x.day)}</span><span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc()}">${dirRing('#1a9a5f',0)}</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc()}">${dirRing('#d93a3a',1)}</span>`:`<span style="display:inline-block;width:20px;flex:none"></span>`}</div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
     <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px"><b>TUNINDEX</b> &nbsp;${iv(idxNow)} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></div>
       ${svgT}
       ${SEL?`<div style="height:12px"></div><div style="font-size:15px;margin-bottom:6px;color:#ffb347"><b>${esc(SEL)}</b> &nbsp;${sNow?F3.format(sNow):'–'} <b style="color:${col(dSel)}">${pc(dSel)}</b></div>${svgS}`:''}
