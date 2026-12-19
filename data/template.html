@@ -938,6 +938,7 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
     <div><div class="muted" style="font-size:12px">TUNINDEX</div><div style="font-size:30px;font-weight:700">${ti?F2.format(ti.c):'–'} <span class="${cls(ti&&ti.day)}" style="font-size:18px">${ti?pct(ti.day):''}</span></div></div>
     <div style="text-align:right">${pill}<div class="muted" style="font-size:12px;margin-top:6px">Heure à Tunis : <b>${String(T.h).padStart(2,'0')} h ${String(T.m).padStart(2,'0')}</b></div><div class="muted" style="font-size:12px">Dernière mise à jour : cours du <b>${dfr(D[LAST])}</b> (clôture)</div></div></div>
     <div class="muted" style="font-size:13px;margin-top:10px">${ph.note} Cours affichés : <b>clôture du ${dfr(D[LAST])}</b>, mis à jour chaque jour de bourse vers 16 h. ${ph.live?'<b>Ces cours ne sont pas en temps réel</b> : ils ne bougeront qu’après la clôture.':''}</div></div>
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Baromètre du marché <span class="muted" style="font-size:12px;font-weight:400">Bourse de Tunis, ${TRADABLE.length} valeurs</span></h3>${dirBaro(rows)}</div>
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><h3 style="margin-top:0">Plus fortes hausses <span class="pill up">séance</span></h3>${up.length?`<table style="width:100%"><tbody>${up.map(li).join('')}</tbody></table>`:'<div class="muted">Aucune hausse.</div>'}</div>
     <div class="card"><h3 style="margin-top:0">Plus fortes baisses <span class="pill down">séance</span></h3>${dn.length?`<table style="width:100%"><tbody>${dn.map(li).join('')}</tbody></table>`:'<div class="muted">Aucune baisse.</div>'}</div></div>
@@ -949,6 +950,20 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   V().querySelectorAll('#dirChips button').forEach(b=>b.onclick=()=>{dirSec=b.dataset.k;pageDirect()});
   V().querySelectorAll('#dirSeg button').forEach(b=>b.onclick=()=>{dirMode=b.dataset.m;pageDirect()});
 }
+
+function baroAt(i){let n=0,a50=0,a200=0,n200=0;TRADABLE.forEach(t=>{const q=S(t),k=lastIdx(q.c,i);if(k<0||q.c[k]==null)return;if(q.m50&&q.m50[k]!=null){n++;if(q.c[k]>q.m50[k])a50++}if(q.m200&&q.m200[k]!=null){n200++;if(q.c[k]>q.m200[k])a200++}});return{p50:n?a50/n*100:null,p200:n200?a200/n200*100:null,n,n200}}
+function dirBaro(rows){const b=baroAt(LAST);const buy=rows.filter(x=>{try{return /^Achat/.test(reading(x).concl||'')}catch(e){return false}}).length;
+  let hi=0,lo=0;TRADABLE.forEach(t=>{const q=S(t),k=lastIdx(q.c,LAST);if(k<30||q.c[k]==null)return;let mx=-1e9,mn=1e9;for(let j=Math.max(0,k-249);j<=k;j++){const v=q.c[j];if(v!=null){if(v>mx)mx=v;if(v<mn)mn=v}}if(q.c[k]>=mx)hi++;if(q.c[k]<=mn)lo++});
+  const up=rows.filter(x=>x.day>0).length,dn=rows.filter(x=>x.day<0).length;
+  const st=b.p50>=55?['Haussier','var(--up)']:b.p50<=45?['Baissier','var(--down)']:['Neutre','var(--muted)'];
+  const N=120,from=Math.max(0,LAST-N+1),pts=[];for(let i=from;i<=LAST;i++){const v=baroAt(i).p50;pts.push(v==null?null:v)}
+  const W=420,H=130,X=i=>i/(pts.length-1)*W,Y=v=>H-v/100*H;let d='';pts.forEach((v,i)=>{if(v!=null)d+=(d?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)});
+  const row=(l,v,c)=>`<tr><td class="muted">${l}</td><td class="num" style="font-weight:700;${c?'color:'+c:''}">${v}</td></tr>`;
+  const f0=v=>v==null?'–':F1.format(v)+' %';
+  return`<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+   <div style="flex:1 1 280px;min-width:0"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:130px;display:block;border-radius:8px;background:var(--panel2,transparent)"><rect x="0" y="0" width="${W}" height="${Y(55)}" fill="var(--up)" fill-opacity=".10"/><rect x="0" y="${Y(45)}" width="${W}" height="${H-Y(45)}" fill="var(--down)" fill-opacity=".10"/><line x1="0" x2="${W}" y1="${Y(50)}" y2="${Y(50)}" stroke="var(--line)" stroke-dasharray="4 3"/><path d="${d}" fill="none" stroke="${st[1]}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="muted" style="font-size:12px;margin-top:6px">Part des valeurs au-dessus de leur moyenne à 50 jours, sur ${pts.length} séances. Vert : zone haussière (55 % et plus). Rouge : zone baissière (45 % et moins).</div></div>
+   <table style="flex:1 1 220px;min-width:0"><tbody>${row('Statut du marché',`<span class="pill" style="background:${st[1]};color:#fff">${st[0]}</span>`)}${row('Valeurs au-dessus de la MM 50',f0(b.p50),b.p50>=55?'var(--up)':b.p50<=45?'var(--down)':'')}${row('Valeurs au-dessus de la MM 200',f0(b.p200))}${row('Valeurs en phase d’achat',`${buy} / ${rows.length}`)}${row('En hausse / en baisse',`<span class="up">${up}</span> / <span class="down">${dn}</span>`)}${row('Plus hauts / plus bas sur 1 an',`<span class="up">${hi}</span> / <span class="down">${lo}</span>`)}</tbody></table></div>`}
 
 let dirMode='graph';
 function dirSectors(rows){const keys=[...Object.keys(SECTEURS),'Autres'];return keys.map(k=>{const m=rows.filter(x=>secteur(x.name||x.n)===k);if(!m.length)return null;const cap=m.reduce((t,x)=>t+(x.v||0)*x.c,0);const avg=cap>0?m.reduce((t,x)=>t+x.day*(x.v||0)*x.c,0)/cap:m.reduce((t,x)=>t+x.day,0)/m.length;return{k,n:m.length,cap,avg}}).filter(Boolean)}
