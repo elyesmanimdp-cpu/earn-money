@@ -148,6 +148,16 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
   h2{font-size:18px}
   .toolbar input,.toolbar select{max-width:100%!important}
   .modal .card{max-height:90vh;overflow-y:auto}
+  /* fenêtre d'ordre ouverte depuis la Bourse en direct, sur téléphone : fond opaque, plus compacte, boutons toujours visibles */
+  #orderModal.dirOrd{background:rgba(0,0,0,.6);padding:8px;align-items:center}
+  #orderModal.dirOrd .card{background:var(--panel);max-height:calc(100dvh - 16px);padding:12px 14px;overflow-y:auto}
+  #orderModal.dirOrd h3{margin:0 0 4px}
+  #orderModal.dirOrd .row{padding:3px 0;gap:10px}
+  #orderModal.dirOrd label{display:block;margin:7px 0 3px;line-height:1.25}
+  #orderModal.dirOrd input,#orderModal.dirOrd select{padding:6px 10px!important;margin:0}
+  #orderModal.dirOrd .muted{line-height:1.25}
+  #orderModal.dirOrd #oWarn{margin-top:6px}
+  #orderModal.dirOrd .card>div:last-child{position:sticky;bottom:-12px;background:var(--panel);padding:8px 0 4px;margin-top:8px!important}
 }
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;font-size:14px;display:none;z-index:20;max-width:calc(100% - 32px)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin}
