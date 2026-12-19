@@ -994,7 +994,7 @@ const DIRECT_COMPLET=false; /* passer à true pour réafficher le graphique, le 
 /* Musique d'ambiance de la page Bourse en direct : coupée par défaut, lancée seulement par un clic */
 let dirAudio=null;
 function dirSonToggle(){const bt=$('dirSon');
-  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.4}
+  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.2}
   if(dirAudio.paused){dirSonOff=false;dirAudio.muted=false;const bm0=$('dirMute');if(bm0)bm0.textContent='🔊 Muet';dirAudio.play().then(()=>{if(bt)bt.textContent='🔊 Musique : activée'}).catch(()=>{if(bt)bt.textContent='🔈 Musique : indisponible'})}
   else{dirSonOff=true;dirAudio.pause();if(bt)bt.textContent='🔈 Musique : désactivée'}}
 function dirMuteToggle(){const bm=$('dirMute');
@@ -1004,7 +1004,7 @@ let dirSonOff=false;
 function dirSonLabels(){const bt=$('dirSon'),bm=$('dirMute');if(bt)bt.textContent=dirAudio&&!dirAudio.paused?'🔊 Musique : activée':'🔈 Musique : désactivée';if(bm)bm.textContent=dirAudio&&dirAudio.muted?'🔇 Son coupé':'🔊 Muet'}
 /* lancée par défaut à l'ouverture de la page ; si le navigateur refuse le son tant que la personne n'a rien touché, elle démarre au premier clic ou à la première touche */
 function dirSonAuto(){if(dirSonOff)return;
-  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.4}
+  if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.2}
   if(!dirAudio.paused){dirSonLabels();return}
   dirAudio.play().then(dirSonLabels).catch(()=>{const go=()=>{document.removeEventListener('pointerdown',go,true);document.removeEventListener('keydown',go,true);
     if(!dirSonOff&&$('dirEcran')&&dirAudio.paused)dirAudio.play().then(dirSonLabels).catch(()=>{})};
