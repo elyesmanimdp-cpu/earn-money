@@ -1037,7 +1037,7 @@ function dirSnapVals(snap){/* cours de séance d'un relevé : nom -> dernier cou
 function dirSnapVol(snap){const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];const v=parseFloat(String(r[4]).replace(/\s/g,'').replace(',','.'));if(n&&v>0)m[n]=v});return m}
 function dirHM(iso){const u=new Date(iso);return{h:u.getUTCHours()+1,m:u.getUTCMinutes()}/* heure de Tunis = UTC+1 */}
 let dirSel=null;
-const dirCirc=(bg,fg)=>`display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;box-sizing:border-box;flex:none;border-radius:50%;background:#fff;border:2px solid ${bg};color:${bg};font-size:16px;font-weight:700;line-height:1;cursor:pointer`;
+const dirCirc=(bg,fg)=>`display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;box-sizing:border-box;flex:none;border-radius:50%;background:transparent;border:2px solid ${bg};color:${bg};font-size:16px;font-weight:700;line-height:1;cursor:pointer`;
 function dirChartSvg(pts,prev,live,stroke,gid,H,vide){
   const W=620,pl=56,pr=12,pt=14,pb=30,iw=W-pl-pr,ih=H-pt-pb;let svg='';
   if(!pts||pts.length<2)return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:13px;fill:#9fb6c9">${vide}</text></svg>`;
