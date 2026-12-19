@@ -1779,6 +1779,7 @@ function pagePortefeuille(){
       <div><label for="fStamp">Droit de timbre (DT par jour d'opérations)</label><input id="fStamp" type="number" min="0" step="0.001" value="${+a.stamp||0}" style="width:190px"></div>
       <button class="btn primary" id="fSave">Enregistrer</button></div>
     <div class="muted" style="font-size:12px;margin-top:8px">Exemple : vente de 20 titres à 98,800 = 1 976 DT ; commission 0,35 % = 6,916 DT ; TVA 19 % = 1,314 DT ; net = 1 967,770 DT, plus le timbre. Le timbre est compté une seule fois par jour d'opérations : tous les achats et ventes d'une même journée ne paient qu'un timbre. En enregistrant, les frais sont recalculés pour tout l'historique.</div></div>
+  <div class="card" style="margin-top:14px" id="dupCard"><h3>Écritures en double</h3><div id="dupBody"></div></div>
   <div class="card" style="margin-top:14px"><div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">📄 Relevés mensuels</h3>
     <div style="display:flex;gap:6px;align-items:center">${stmtMonths(a).length?`<select id="msMonth" style="width:auto;padding:6px 8px">${stmtMonths(a).map(m=>`<option value="${m}">${moisNom(m)}</option>`).join('')}</select><button class="btn small primary" id="msOpen">Télécharger le PDF</button>`:''}</div></div>
     <div class="muted" style="font-size:12px;margin-top:6px">${stmtMonths(a).length?'Un relevé par mois terminé : opérations au débit et au crédit, frais, gain ou perte réalisé et récapitulatif, sur une page A4. Sur téléphone, choisis « Enregistrer au format PDF » dans la fenêtre d’impression.':'Ton premier relevé sera disponible au début du mois prochain, pour le mois en cours.'} Le relevé du mois écoulé est aussi envoyé par e-mail, en PDF, le lendemain de la fin du mois.</div></div>
@@ -1794,11 +1795,26 @@ function pagePortefeuille(){
   $('hStmt').innerHTML=statementHTML(a,hFilter);if($('msOpen'))$('msOpen').onclick=()=>downloadMonthStmt($('msMonth').value);$('hFilter').onchange=e=>{hFilter=e.target.value;$('hStmt').innerHTML=statementHTML(acct(),hFilter)};
   $('hMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{hMode=b.dataset.m;$('hMode').querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));$('hStmt').innerHTML=statementHTML(acct(),hFilter)});
   $('pfDate').onchange=e=>{const v=e.target.value;if(!v)return;let i=LAST;while(i>0&&D[i]>v)i--;pfIdx=i;pagePortefeuille()};if($('pfNow'))$('pfNow').onclick=()=>{pfIdx=LAST;pagePortefeuille()};
+  dupRender();
   $('fSave').onclick=()=>{const r=+$('fRate').value,s=+$('fStamp').value,v=+$('fVat').value;if(!(r>=0&&r<=5)||!(s>=0)||!(v>=0&&v<=30)){toast('Valeurs invalides : commission entre 0 et 5 %, TVA entre 0 et 30 %, timbre positif.');return}const x=acct();x.feeRate=r;x.stamp=s;x.vat=v;x.stampDay=1;const d=refees(x);saveAcct(x);
     toast(`Frais enregistrés (commission ${F2.format(r)} % HT + TVA ${F0.format(v)} % + timbre ${F3.format(s)} DT par jour d'opérations) et appliqués aux ${x.tx.length} opérations. ${x.pfImported?`Liquidités actuelles conservées, capital de départ recalculé : ${dt(x.capital)}.`:`Effet sur les liquidités : ${d>=0?'−':'+'}${F3.format(Math.abs(d))} DT.`}`);pagePortefeuille()};
   $('reset').onclick=()=>{if(confirmReset()){const x=acct(),K=+(x.capital||CAPITAL_INITIAL);/* retour au jour zéro : capital de départ en liquidités, aucune opération, aucun dividende */
     x.cash=K;x.tx=[];x.divs=[];x.divPaid=[];x.alertSeen=[];x.resetAt=Date.now();saveAcct(x);flushSync();toast(`Portefeuille remis à zéro : ${dt(K)} de liquidités, aucune position.`);route()}};
 }
+
+/* écritures en double : même date, même valeur, même sens (achat ou vente), même quantité, même prix → on garde une seule écriture */
+function dupGroups(a){const m=new Map();(a.tx||[]).forEach((o,i)=>{const k=txKey(o);(m.get(k)||m.set(k,[]).get(k)).push(i)});return[...m.values()].filter(g=>g.length>1)}
+function dupRender(){const a=acct(),box=$('dupBody');if(!box)return;const G=dupGroups(a),extra=G.reduce((t,g)=>t+g.length-1,0);
+  if(!G.length){box.innerHTML='<div class="muted">Aucune écriture en double dans ton historique (même date, même valeur, même sens, même quantité, même prix).</div>';return}
+  box.innerHTML=`<div class="muted" style="margin-bottom:8px">J’ai trouvé <b>${extra}</b> écriture${extra>1?'s':''} en trop. Pour chaque groupe ci-dessous, une seule écriture sera gardée.</div>
+   <div class="tw"><table><thead><tr><th style="text-align:left">Date</th><th style="text-align:left">Valeur</th><th>Sens</th><th class="num">Quantité</th><th class="num">Prix</th><th class="num">Écritures</th></tr></thead><tbody>${G.map(g=>{const o=a.tx[g[0]];return`<tr><td style="text-align:left">${dfr(o.d)}</td><td style="text-align:left">${esc(o.n)}</td><td>${o.s==='A'?'Achat':'Vente'}</td><td class="num">${F0.format(o.q)}</td><td class="num">${F3.format(o.p)}</td><td class="num"><b>${g.length}</b> → 1</td></tr>`}).join('')}</tbody></table></div>
+   <button class="btn primary" id="dupGo" style="margin-top:10px">Garder une seule écriture par groupe</button>
+   <div class="muted" style="font-size:12px;margin-top:6px">Les frais et les liquidités sont recalculés à partir de l’historique corrigé.</div>`;
+  $('dupGo').onclick=dupFix}
+function dupFix(){const x=acct(),G=dupGroups(x);if(!G.length)return;const drop=new Set();G.forEach(g=>g.slice(1).forEach(i=>drop.add(i)));
+  x.tx=x.tx.filter((o,i)=>!drop.has(i));refees(x);
+  if(x.pfImported){const e=expectedCash(x);x.capital=+((x.capital||CAPITAL_INITIAL)+(+x.cash-e)).toFixed(3)}else{x.cash=expectedCash(x)}
+  saveAcct(x);flushSync();toast(`${drop.size} écriture${drop.size>1?'s':''} en double supprimée${drop.size>1?'s':''}. Liquidités : ${dt(x.cash)}.`);pagePortefeuille()}
 let resetArmed=0;function confirmReset(){const b=$('reset');if(Date.now()-resetArmed<4000)return true;resetArmed=Date.now();b.textContent='Clique encore pour confirmer';b.classList.add('sell');setTimeout(()=>{if(b.isConnected){b.textContent='Réinitialiser mon portefeuille';b.classList.remove('sell')}},4000);return false}
 
 
