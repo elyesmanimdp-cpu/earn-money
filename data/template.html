@@ -2368,20 +2368,25 @@ function panierCalc(a,part,maxN){
   for(let k=0;k<8&&open.length&&rest>1;k++){const W=open.reduce((t,x)=>t+x.w,0);let used=0;const nx=[];
     open.forEach(x=>{const dq=Math.max(0,Math.min(Math.floor(rest*x.w/W/(x.c*fr)),room(x)));x.q+=dq;used+=dq*x.c*fr;if(room(x)>0)nx.push(x)});rest-=used;open=nx;if(used<1)break}
   it.slice().sort((x,y)=>y.w-x.w).forEach(x=>{const dq=Math.max(0,Math.min(Math.floor(rest/(x.c*fr)),room(x)));x.q+=dq;rest-=dq*x.c*fr});
-  return{items:it,budget}}
+  /* autres alertes : rebond probable, élan probable, à surveiller. Proposées au choix dans le panier, décochées par défaut,
+     avec une quantité suggérée (5 % du budget au plus) ; elles ne changent pas la répartition des alertes d'achat. */
+  const L2=alertList(),have=new Set(it.map(x=>x.n)),extra=[];
+  [[L2.reb,'Rebond probable'],[L2.elan,'Élan probable'],[L2.bas2,'À surveiller']].forEach(([arr,lab])=>arr.forEach(x=>{if(have.has(x.n))return;have.add(x.n);const sn=snap(x.n)||{},capQ=Math.floor((sn.avgv||0)*.2);
+    if(!(x.c>0)||capQ<1)return;extra.push({n:x.n,c:x.c,score:null,concl:lab,tag:true,avgv:sn.avgv||0,w:0,capQ,q:Math.max(0,Math.min(capQ,Math.floor(budget*.05/(x.c*fr)))),on:false})}));
+  return{items:it.concat(extra),budget}}
 function panierTot(a,P){let st=stampDue(a),tot=0,fee=0;P.items.forEach(x=>{x.amt=x.on?x.q*x.c:0;x.fee=x.on&&x.q?feeParts(a,x.amt,st).f:0;if(x.on&&x.q)st=false;tot+=x.amt;fee+=x.fee});return{tot,fee,all:tot+fee}}
 function openPanier(){const a=acct();if(!hasPanier(a))return;closeAlerts();closeAI();let part=90,maxN=8,P=panierCalc(a,part,maxN);
   const m=document.createElement('div');m.className='modal on';m.id='panierModal';m.style.zIndex=70;
   const draw=()=>{const T=panierTot(a,P),ok=P.items.some(x=>x.on&&x.q>0)&&T.all<=a.cash+1e-9;
     m.innerHTML=`<div class="card" style="max-width:760px;max-height:90vh;overflow:auto">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Panier d’investissement</h3><button class="btn small" id="pnX">✕</button></div>
-      <p class="muted" style="font-size:13px;margin:6px 0 10px">Proposé à partir des dernières alertes d’achat (séance du ${dfr(D[LAST])}). Chaque valeur reçoit une part proportionnelle à la force de son signal (score), réduite de moitié pour un « Achat prudent », avec au plus 25 % du montant investi par valeur et au plus 20 % du volume moyen échangé par jour, pour que l’ordre reste réaliste.</p>
+      <p class="muted" style="font-size:13px;margin:6px 0 10px">Proposé à partir des dernières alertes (séance du ${dfr(D[LAST])}). Chaque valeur reçoit une part proportionnelle à la force de son signal (score), réduite de moitié pour un « Achat prudent », avec au plus 25 % du montant investi par valeur et au plus 20 % du volume moyen échangé par jour, pour que l’ordre reste réaliste. Les valeurs des alertes « rebond probable », « élan probable » et « à surveiller » sont proposées décochées, avec une quantité suggérée : coche celles que tu veux ajouter.</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;margin-bottom:10px">
         <label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink)">Part des liquidités à investir <select id="pnPart" style="width:auto;padding:5px 8px">${[25,50,75,90,100].map(v=>`<option${v===part?' selected':''}>${v}</option>`).join('')}</select> %</label>
         <label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink)">Nombre de valeurs au plus <select id="pnN" style="width:auto;padding:5px 8px">${[3,5,8,10,15].map(v=>`<option${v===maxN?' selected':''}>${v}</option>`).join('')}</select></label>
         <span class="muted">Liquidités : <b class="num">${dt(a.cash)}</b></span></div>
       ${P.items.length?`<div class="tw"><table><thead><tr><th></th><th style="text-align:left">Valeur</th><th>Cours</th><th>Quantité et montant</th></tr></thead><tbody>
-      ${P.items.map((x,i)=>`<tr style="${x.on?'':'opacity:.45'}"><td><input type="checkbox" data-pon="${i}"${x.on?' checked':''}></td><td style="text-align:left"><a href="#action/${encodeURIComponent(x.n)}">${esc(x.n)}</a><div style="margin-top:2px"><span class="pill ${x.concl==='Achat'?'up':''}" style="font-size:11px">${x.concl} · score ${scF(x.score)}</span></div><div class="muted" style="font-size:11px">${F0.format(x.avgv)} titres/jour en moyenne</div></td>
+      ${P.items.map((x,i)=>`<tr style="${x.on?'':'opacity:.45'}"><td><input type="checkbox" data-pon="${i}"${x.on?' checked':''}></td><td style="text-align:left"><a href="#action/${encodeURIComponent(x.n)}">${esc(x.n)}</a><div style="margin-top:2px"><span class="pill ${x.concl==='Achat'||x.concl==='Rebond probable'||x.concl==='Élan probable'?'up':''}" style="font-size:11px">${x.concl}${x.tag?'':' · score '+scF(x.score)}</span></div><div class="muted" style="font-size:11px">${F0.format(x.avgv)} titres/jour en moyenne</div></td>
         <td class="num">${px(x.c)}</td>
         <td><input type="number" min="0" step="1" data-pq="${i}" value="${x.q}" style="width:76px;padding:4px 6px;text-align:right"><div class="num" style="margin-top:3px">${dt(x.amt)}</div><div class="muted" style="font-size:11px">${T.tot&&x.amt?pct(x.amt/T.tot).replace(/^\+/,'')+' du panier':''}</div></td></tr>`).join('')}
       </tbody><tfoot><tr><th></th><th style="text-align:left">Total</th><th></th><th class="num">${dt(T.tot)}</th></tr></tfoot></table></div>
@@ -2447,7 +2452,7 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
   p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px 8px"><b style="font-size:18px">Alertes</b><span class="muted" style="font-size:12px">${n} au ${dfr(D[LAST])}</span></div>
     ${L.div.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">DIVIDENDES REÇUS</div>${L.div.map(ditem).join('')}`:''}
     ${L.sell.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">À VENDRE DANS MON PORTEFEUILLE</div>${L.sell.map(x=>item(x,'V')).join('')}`:''}
-    ${L.buy.length&&hasPanier(acct())?`<div style="padding:8px 8px 2px"><button class="btn small buy" id="pnOpen" style="width:100%">Proposer un panier d’investissement</button></div>`:''}${L.buy.length+L.reb.length+L.elan.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">OPPORTUNITÉS D’ACHAT</div>`:''}${L.buy.map(x=>item(x,'A')).join('')}
+    ${L.buy.length+L.reb.length+L.elan.length+L.bas2.length&&hasPanier(acct())?`<div style="padding:8px 8px 2px"><button class="btn small buy" id="pnOpen" style="width:100%">Proposer un panier d’investissement</button></div>`:''}${L.buy.length+L.reb.length+L.elan.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">OPPORTUNITÉS D’ACHAT</div>`:''}${L.buy.map(x=>item(x,'A')).join('')}
     ${L.reb.length?L.reb.map(ritem).join(''):''}
     ${L.elan.length?L.elan.map(eitem).join(''):''}
     ${L.bas2.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">À SURVEILLER</div>${L.bas2.map(bitem).join('')}`:''}
