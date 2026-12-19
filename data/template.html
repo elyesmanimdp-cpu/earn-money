@@ -610,6 +610,12 @@ function rebAt(s,i){if(i<2||s.name==='TUNINDEX'||(typeof INDICES!=='undefined'&&
   if(c0/c1-1>-.02||c1/c2-1<0)return 0;
   try{const t=S('TUNINDEX').c;if(t[i]==null||t[i-1]==null||t[i]<t[i-1])return 0}catch(e){return 0}
   return 1}
+/* Élan (signal à part, hors score) : hausse de plus de 4 % à la séance i avec un TUNINDEX en hausse ce jour-là.
+   Test sur l'historique : le titre monte encore le lendemain dans environ 64 % des cas où il bouge (47 % pour l'ensemble). */
+function elanAt(s,i){if(i<1||s.name==='TUNINDEX'||(typeof INDICES!=='undefined'&&INDICES.includes(s.name)))return 0;
+  const c0=s.c[i],c1=s.c[i-1];if(c0==null||c1==null||c1<=0||c0/c1-1<=.04)return 0;
+  try{const t=S('TUNINDEX').c;if(t[i]==null||t[i-1]==null||t[i]<=t[i-1])return 0}catch(e){return 0}
+  return 1}
 /* Score simplifié à une séance passée (règles principales de la lecture) pour le backtest */
 function scoreAt(s,i){const c=s.c[i];if(c==null)return null;let sc=0;const W=W_SC;
   if(s.m50[i]!=null)sc+=(c>s.m50[i]?1:-1)*W.mm50;if(s.m200[i]!=null)sc+=(c>s.m200[i]?1:-1)*W.mm200;
@@ -680,6 +686,8 @@ function reading(x){
   if(W_SC.actu){const nt=newsTon(x.name,x.i);if(nt&&nt.ton)add(nt.ton>0?'up':'down',`Actualités récentes plutôt ${nt.ton>0?'bonnes':'mauvaises'}${nt.n!=null?` (${nt.pos} bonne${nt.pos>1?'s':''}, ${nt.neg} mauvaise${nt.neg>1?'s':''} sur ${nt.n} article${nt.n>1?'s':''} en 30 jours)`:''}.`,nt.ton*W_SC.actu)}
   // 6 ter. Rebond après une forte baisse (critère des scénarios, compté seulement si son poids n'est pas nul)
   if(rebAt(s,i))add(W_SC.reb?'up':'muted',`Rebond probable : baisse de ${pct(Math.abs(s.c[i]/s.c[i-1]-1),false)} à la dernière séance, après une séance sans baisse, avec un TUNINDEX stable ou en hausse. Sur l’historique, le titre remonte le lendemain dans environ 62 % des cas${W_SC.reb?'':' (information : ce signal n’entre pas dans le score)'}.`,W_SC.reb||0);
+  // 6 quater. Élan après une forte hausse : information seulement, jamais dans le score
+  if(elanAt(s,i))add('muted',`Élan probable : hausse de ${pct(s.c[i]/s.c[i-1]-1,false)} à la dernière séance, avec un TUNINDEX en hausse. Sur l’historique, le titre monte encore le lendemain dans environ 64 % des cas (information : ce signal n’entre pas dans le score).`);
   // 7. Supports et résistances
   if(lv.res!=null&&lv.res<=x.c*1.02)add('down',`Cours proche de la résistance à ${px(lv.res)} : il faut qu’elle soit franchie pour continuer à monter.`);
   if(lv.sup!=null&&lv.sup>=x.c*.98)add('up',`Cours proche du support à ${px(lv.sup)} : zone où les acheteurs sont déjà intervenus.`);
@@ -2351,18 +2359,20 @@ function openPanier(){const a=acct();if(!hasPanier(a))return;closeAlerts();close
       const A=acct();let st=stampDue(A);L.forEach(x=>{const amt=x.q*x.c,fp=feeParts(A,amt,st);st=false;A.tx.push({d:D[LAST],n:x.n,s:'A',q:x.q,p:x.c,f:fp.f,fc:fp.c,fv:fp.v,fs:fp.s,memo:'Panier d’investissement'});A.cash=+(A.cash-amt-fp.f).toFixed(3)});
       saveAcct(A);close();toast(`Panier acheté : ${L.length} valeur(s), ${dt(T2.all)} frais compris.`);location.hash='#portefeuille';route()}};
   document.body.appendChild(m);draw()}
-function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[],reb:[]};const key=LAST+'|'+(a.tx||[]).length+'|'+(a.divs||[]).length;if(_ALR&&_ALR.key===key)return _ALR;
-  const held=positions(a).map(x=>x.n);const buy=[],sell=[],reb=[];
+function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[],reb:[],elan:[]};const key=LAST+'|'+(a.tx||[]).length+'|'+(a.divs||[]).length;if(_ALR&&_ALR.key===key)return _ALR;
+  const held=positions(a).map(x=>x.n);const buy=[],sell=[],reb=[],elan=[];
   for(const n of TRADABLE){const r=readingAt(n,D[LAST]);if(!r)continue;const c=DATA.stocks[n].c[LAST];
     if(held.includes(n)){if(r.concl==='Vente')sell.push({n,r,c})}else if(r.concl==='Achat'||r.concl==='Achat prudent')buy.push({n,r,c})}
   /* alerte à part, en dehors du score : rebond probable à la prochaine séance */
   for(const n of TRADABLE){const s=S(n);if(rebAt(s,LAST)){const dr=s.c[LAST]/s.c[LAST-1]-1;reb.push({n,c:s.c[LAST],dr,held:held.includes(n)})}}
   reb.sort((x,y)=>x.dr-y.dr);
+  for(const n of TRADABLE){const s=S(n);if(elanAt(s,LAST)){const dr=s.c[LAST]/s.c[LAST-1]-1;elan.push({n,c:s.c[LAST],dr,held:held.includes(n)})}}
+  elan.sort((x,y)=>y.dr-x.dr);
   buy.sort((x,y)=>y.r.score-x.r.score);sell.sort((x,y)=>x.r.score-y.r.score);
-  const lim=D[Math.max(0,LAST-21)],div=(a.divs||[]).filter(v=>v.d>=lim).slice().reverse();return _ALR={key,buy,sell,div,reb}}
+  const lim=D[Math.max(0,LAST-21)],div=(a.divs||[]).filter(v=>v.d>=lim).slice().reverse();return _ALR={key,buy,sell,div,reb,elan}}
 const alertKey=(x,type)=>type==='D'?'DIV|'+x.n+'|'+x.d:D[LAST]+'|'+type+'|'+x.n;
 function alertSeen(){const a=acct();return new Set((a&&a.alertSeen)||[])}
-function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length+L.div.filter(x=>!seen.has(alertKey(x,'D'))).length+L.reb.filter(x=>!seen.has(alertKey(x,'R'))).length;
+function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length+L.div.filter(x=>!seen.has(alertKey(x,'D'))).length+L.reb.filter(x=>!seen.has(alertKey(x,'R'))).length+L.elan.filter(x=>!seen.has(alertKey(x,'E'))).length;
   b.textContent=n>99?'99+':n;b.style.display=n?'':'none';b.style.background='#d63031'}catch(e){console.warn(e)}}
 function closeAlerts(){const p=$('alertPanel');if(p)p.remove();document.removeEventListener('click',alertOutside,true)}
 function alertOutside(e){const p=$('alertPanel');if(p&&!p.contains(e.target)&&!$('alertBtn').contains(e.target))closeAlerts()}
@@ -2376,23 +2386,28 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
       <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(24,119,242,.14);color:#1877f2">↻</div>
       <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : <b>rebond probable demain</b>${x.held?' (dans ton portefeuille)':''}. Baisse de ${pct(Math.abs(x.dr),false)} à la dernière séance (cours ${px(x.c)} DT), après une séance sans baisse, avec un TUNINDEX stable ou en hausse.<div class="muted" style="font-size:12px;margin-top:2px">Sur l’historique : le titre remonte le lendemain dans environ 62 % des cas où il bouge, pour un gain moyen d’environ 0,5 % avant frais. Signal de court terme, hors du score.</div><div style="font-size:11px;margin-top:2px;color:${isNew?'#1877f2':'var(--muted)'}">${dfr(D[LAST])}${isNew?' · nouveau':''}</div></div>
       ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
+  const eitem=x=>{const isNew=!seen.has(alertKey(x,'E'));return`<a href="#action/${encodeURIComponent(x.n)}" class="alitem" style="display:flex;gap:10px;padding:10px 12px;text-decoration:none;color:var(--ink);border-radius:8px;${isNew?'background:rgba(24,119,242,.08)':''}">
+      <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(22,121,74,.14);color:var(--up)">↗</div>
+      <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : <b>élan probable demain</b>${x.held?' (dans ton portefeuille)':''}. Hausse de ${pct(x.dr,false)} à la dernière séance (cours ${px(x.c)} DT), avec un TUNINDEX en hausse.<div class="muted" style="font-size:12px;margin-top:2px">Sur l’historique : le titre monte encore le lendemain dans environ 64 % des cas où il bouge, pour un gain moyen d’environ 0,5 %, avant frais d’environ 1 % aller-retour. Signal de court terme, hors du score.</div><div style="font-size:11px;margin-top:2px;color:${isNew?'#1877f2':'var(--muted)'}">${dfr(D[LAST])}${isNew?' · nouveau':''}</div></div>
+      ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
   const ditem=x=>{const isNew=!seen.has(alertKey(x,'D'));return`<a href="#portefeuille" class="alitem" style="display:flex;gap:10px;padding:10px 12px;text-decoration:none;color:var(--ink);border-radius:8px;${isNew?'background:rgba(24,119,242,.08)':''}">
       <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(212,160,23,.18)">💰</div>
       <div style="min-width:0;font-size:13px;line-height:1.4"><b>${esc(x.n)}</b> : dividende de <b>${F3.format(x.m)} DT</b> par action sur tes ${F0.format(x.q)} titres. <b class="up">${dt(x.net)}</b> net crédités sur tes liquidités.<div class="muted" style="font-size:12px;margin-top:2px">Brut ${dt(x.b)} · retenue à la source 10 % : ${dt(x.r)}</div><div style="font-size:11px;margin-top:2px;color:${isNew?'#1877f2':'var(--muted)'}">Détachement du ${dfr(x.d)}${isNew?' · nouveau':''}</div></div>
       ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
   const r=$('alertBtn').getBoundingClientRect(),W=Math.min(380,innerWidth-16);const p=document.createElement('div');p.id='alertPanel';
   p.style.cssText=`position:fixed;top:${r.bottom+8}px;left:${Math.max(8,Math.min(r.right-W,innerWidth-W-8))}px;width:${W}px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:60;padding:8px`;
-  const n=L.sell.length+L.buy.length+L.div.length+L.reb.length;
+  const n=L.sell.length+L.buy.length+L.div.length+L.reb.length+L.elan.length;
   p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px 8px"><b style="font-size:18px">Alertes</b><span class="muted" style="font-size:12px">${n} au ${dfr(D[LAST])}</span></div>
     ${L.div.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">DIVIDENDES REÇUS</div>${L.div.map(ditem).join('')}`:''}
     ${L.sell.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">À VENDRE DANS MON PORTEFEUILLE</div>${L.sell.map(x=>item(x,'V')).join('')}`:''}
     ${L.buy.length&&hasPanier(acct())?`<div style="padding:8px 8px 2px"><button class="btn small buy" id="pnOpen" style="width:100%">Proposer un panier d’investissement</button></div>`:''}${L.buy.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">OPPORTUNITÉS D’ACHAT</div>${L.buy.map(x=>item(x,'A')).join('')}`:''}
     ${L.reb.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">REBOND PROBABLE DEMAIN</div>${L.reb.map(ritem).join('')}`:''}
+    ${L.elan.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">ÉLAN PROBABLE DEMAIN</div>${L.elan.map(eitem).join('')}`:''}
     ${n?'':'<div class="muted" style="padding:16px 12px;font-size:13px">Aucune alerte aujourd’hui.</div>'}
     <div class="muted" style="font-size:11px;padding:8px 12px 4px;border-top:1px solid var(--line);margin-top:6px">D’après la lecture technique de la page Analyse, recalculée chaque jour de bourse. Simulateur pédagogique, pas un conseil en investissement.</div>`;
   document.body.appendChild(p);p.querySelectorAll('.alitem').forEach(x=>x.onclick=()=>closeAlerts());const po=p.querySelector('#pnOpen');if(po)po.onclick=e=>{e.stopPropagation();openPanier()};setTimeout(()=>document.addEventListener('click',alertOutside,true),0);
   // tout est vu : le compteur repasse à zéro
-  const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A')),...L.div.map(x=>alertKey(x,'D')),...L.reb.map(x=>alertKey(x,'R'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[LAST])||k.startsWith('DIV|'));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
+  const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A')),...L.div.map(x=>alertKey(x,'D')),...L.reb.map(x=>alertKey(x,'R')),...L.elan.map(x=>alertKey(x,'E'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[LAST])||k.startsWith('DIV|'));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
   alertBadge()}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
