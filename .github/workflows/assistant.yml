@@ -32,6 +32,13 @@ jobs:
             echo "query HTTP $code"; cat r2.txt; echo
             [ "$code" -lt 300 ] || exit 1
           fi
+      - name: Table des cours en seance (SQL)
+        run: |
+          jq -Rs '{query: .}' supabase/seance.sql > qs.json
+          code=$(curl -s -o rs.txt -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @qs.json)
+          echo "seance.sql HTTP $code"; cat rs.txt; echo
+          [ "$code" -lt 300 ] || exit 1
       - name: Cle Gemini
         if: env.GEMINI_API_KEY != ''
         run: supabase secrets set GEMINI_API_KEY="$GEMINI_API_KEY" --project-ref $REF --yes
@@ -45,3 +52,5 @@ jobs:
           curl -s -X POST "https://$REF.supabase.co/functions/v1/assistant" -H "Content-Type: application/json" -d '{"q":"test"}' -w '\nHTTP %{http_code}\n'
           curl -s -X POST "https://$REF.supabase.co/functions/v1/actus" -H "Content-Type: application/json" -d '{}' | head -c 1500; echo
           for s in BIAT SFBT "Delice Holding"; do curl -s -X POST "https://$REF.supabase.co/functions/v1/actus" -H "Content-Type: application/json" -d "{\"societe\":\"$s\",\"alias\":[\"Délice\"]}" | jq -c --arg s "$s" '{societe:$s, n:(.items|length), exemples:[.items[:3][]|{t,ton}]}'; done
+      - name: Deployer la fonction seance
+        run: supabase functions deploy seance --project-ref $REF --no-verify-jwt --use-api --yes
