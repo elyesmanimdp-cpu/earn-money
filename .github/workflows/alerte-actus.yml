@@ -1,0 +1,31 @@
+name: Alerte fil d'actualite
+
+# Chaque heure de 9 h a 14 h (heure de Tunis, hiver = UTC+1), du lundi au vendredi : verifie la fonction « actus ».
+# Si 3 essais echouent, un e-mail d'alerte est envoye a l'administrateur.
+on:
+  schedule:
+    - cron: '7 8-13 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: "Envoyer un e-mail d'essai meme si tout va bien"
+        type: boolean
+        default: false
+
+jobs:
+  alerte:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verifier le fil d'actualite
+        env:
+          MJ_APIKEY_PUBLIC: ${{ secrets.MJ_APIKEY_PUBLIC }}
+          MJ_APIKEY_PRIVATE: ${{ secrets.MJ_APIKEY_PRIVATE }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          if [ "${{ inputs.essai }}" = "true" ]; then python scripts/alerte_actus.py --test; else python scripts/alerte_actus.py; fi
