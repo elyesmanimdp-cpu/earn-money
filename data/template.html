@@ -2282,6 +2282,38 @@ function letterHTML(a){
 }
 function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><div class="sub">Aperçu de la lettre envoyée par e-mail à ${esc(ME)} chaque jour de bourse vers 16 h, après la mise à jour des cours ${a.newsletter?'':'(tu n’es pas abonné : coche la case dans Mon compte)'}.</div>${letterHTML(a)}`}
 
+/* ---------- Admin : Apprenti, le scénario qui apprend chaque soir (données : data/apprenti.json, écrites par scripts/apprenti.py) ---------- */
+function pageApprenti(){if(!isAdmin()){location.hash='#accueil';return}
+  const A=(typeof DATA!=='undefined'&&DATA.apprenti)||null;
+  const ap=x=>x==null?'–':F1.format(x*100)+' %';
+  const head=`<h2>Apprenti : le scénario qui apprend</h2><div class="sub">Page réservée à l’administrateur. Deux modèles prédisent chaque soir les 5 valeurs les plus probables à la hausse à la séance suivante : le modèle « officiel » (poids figés) et l’« apprenant » (il change un peu chaque soir avec les vrais résultats). Rien n’est modifié sans ta décision.</div>`;
+  if(!A||!A.journal||!A.journal.length){V().innerHTML=head+`<div class="card"><p class="muted">Aucune donnée pour le moment : les premières prédictions apparaîtront après la prochaine mise à jour du soir.</p></div>`;return}
+  const J=A.journal,done=J.filter(e=>e.res),att=J.filter(e=>!e.res).slice(-1)[0],C=A.cum||{};
+  const row=(l,v)=>`<tr><td>${l}</td>${v.map(x=>`<td class="num" style="text-align:right">${x}</td>`).join('')}</tr>`;
+  const tab=(h,rows)=>`<div class="tw"><table><thead><tr>${h.map((x,i)=>`<th${i?' style="text-align:right"':''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  // 1. méthode de calcul, avant toute modification
+  const noms=A.noms||[],po=(A.poids&&A.poids.off)||[],pa=(A.poids&&A.poids.app)||[];
+  const c1=`<div class="card"><h3>1. Comment il calcule</h3><p style="font-size:14px;line-height:1.5">${esc(A.methode||'')}</p>
+    <div class="muted" style="font-size:12px;margin:8px 0 4px">Importance de chaque mesure dans la note (plus le chiffre est grand, plus la mesure pèse). L’écart montre ce que l’apprenant a déjà changé.</div>
+    ${tab(['Mesure','Officiel','Apprenant','Écart'],noms.map((n,k)=>{const d=(pa[k]||0)-(po[k]||0);return row(esc(n),[F3.format(po[k]||0),F3.format(pa[k]||0),`<span class="${d>0.01?'up':d<-0.01?'down':'muted'}">${(d>0?'+':'')+F3.format(d)}</span>`])}))}</div>`;
+  // 2. prédictions en attente
+  const lst=(m)=>m.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(x.n)}</b> · ${px(x.c)} DT · probabilité de hausse <b>${ap(x.p)}</b><div class="muted" style="font-size:12px">Pourquoi : ${esc(x.why||'')}</div></div>`).join('');
+  const c2=att?`<div class="card" style="margin-top:14px"><h3>2. Prédictions pour la prochaine séance</h3><div class="muted" style="font-size:12px;margin-bottom:6px">Faites à la clôture du ${dfr(att.d)}. Le résultat sera évalué à la séance suivante.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px"><div><b>Modèle officiel</b>${lst(att.off)}</div><div><b>Apprenant</b>${lst(att.app)}</div></div></div>`:'';
+  // 3. résultats et taux de réussite
+  const cell=r=>`${r.ok} <span class="up">✓</span> ${r.ko} <span class="down">✗</span>${r.st?` ${r.st} =`:''} · ${pct(r.moy)}`;
+  const c3=`<div class="card" style="margin-top:14px"><h3>3. Résultats et taux de réussite</h3>
+    ${done.length?`${tab(['Cumul','Officiel','Apprenant','Hasard (marché)'],[row('Taux de réussite (valeurs qui montent, parmi celles qui bougent)',[ap(C.off&&C.off.taux),ap(C.app&&C.app.taux),ap(C.mkt&&C.mkt.taux)]),row('Gain moyen du lendemain, avant frais de 1,6 %',[pct(C.off&&C.off.moy),pct(C.app&&C.app.moy),pct(C.mkt&&C.mkt.moy)]),row('Jours évalués',[C.jours||0,C.jours||0,C.jours||0])])}
+    <div class="muted" style="font-size:12px;margin:6px 0 10px">Un seul jour ne prouve rien : c’est le cumul sur plusieurs semaines qui compte. « ✓ » = la valeur a monté, « ✗ » = elle a baissé, « = » = son cours n’a pas changé.</div>
+    ${tab(['Prédiction du','Séance évaluée','Officiel','Apprenant','Marché : valeurs en hausse'],done.slice(-30).reverse().map(e=>row(dfr(e.d),[dfr(e.res.d),cell(e.res.off),cell(e.res.app),e.res.mkt.bouge?ap(e.res.mkt.monte/e.res.mkt.bouge):'–'])))}`:`<p class="muted">Premiers résultats après la prochaine séance.</p>`}
+    ${A.rejeu?`<div class="muted" style="font-size:12px;margin-top:8px">Pour repère, test à blanc sur ${A.rejeu.jours} jours de ${A.rejeu.annee} (hors du suivi réel) : officiel ${ap(A.rejeu.off.taux)}, apprenant ${ap(A.rejeu.app.taux)}, marché ${ap(A.rejeu.mkt.taux)}.</div>`:''}</div>`;
+  // 4. diagnostic des prédictions ratées
+  const rat=[];done.slice(-5).reverse().forEach(e=>[['Officiel',e.res.off],['Apprenant',e.res.app]].forEach(([m,r])=>r.picks.filter(q=>q.diag).forEach(q=>rat.push(`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(q.n)}</b> (${m}, prédiction du ${dfr(e.d)}) : <span class="down">${pct(q.r)}</span><div class="muted" style="font-size:12px">${esc(q.diag.txt)}</div></div>`))));
+  const c4=`<div class="card" style="margin-top:14px"><h3>4. Pourquoi il s’est trompé</h3>${rat.length?rat.join(''):`<p class="muted">${done.length?'Aucune prédiction ratée sur les derniers jours.':'Pas encore de prédiction évaluée.'}</p>`}</div>`;
+  // 5. propositions
+  const c5=`<div class="card" style="margin-top:14px;border-color:var(--accent)"><h3>5. Ses propositions de modification</h3>${(A.propositions||[]).map(t=>`<p style="font-size:14px;line-height:1.5;margin:6px 0">${esc(t)}</p>`).join('')}
+    <div class="muted" style="font-size:12px;margin-top:8px">Il ne fait que proposer. Pour adopter des changements, demande-les à Claude (par exemple « adopte les poids de l’apprenant ») : c’est toi qui décides. Dernière mise à jour : ${esc((A.maj||'').replace('T',' à '))}.</div></div>`;
+  V().innerHTML=head+`<div class="muted" style="margin:-6px 0 12px;font-size:13px">Suivi depuis le ${dfr(A.depuis)} · ${C.jours||0} jour(s) évalué(s) · ${J.length} prédiction(s) au journal</div>`+c1+c2+c3+c4+c5}
 /* ---------- Admin : comparer les scénarios de pondération (alertes et backtest) ---------- */
 const SCENARIOS=[
  ['actuelle','Actuelle (fond 2 · moyen 1 · nerveux 0,5)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,reb:0},4],
@@ -2371,7 +2403,7 @@ function pageAdmin(){
   const bars=days.map(d=>{const i=ins[key(d)]||0,c=con[key(d)]||0;return`<div title="${d.toLocaleDateString('fr-FR')} : ${i} inscription(s), ${c} connexion(s)" style="flex:1;display:flex;gap:1px;align-items:flex-end;height:100%"><div style="flex:1;background:var(--c2);height:${i/mx*100}%;min-height:${i?2:0}px;border-radius:2px 2px 0 0"></div><div style="flex:1;background:var(--c1);height:${c/mx*100}%;min-height:${c?2:0}px;border-radius:2px 2px 0 0"></div></div>`}).join('');
   const rows=[...cs].sort((x,y)=>{const v=c=>({name:fullName(c.a).toLowerCase(),created:c.a.createdAt||'',acc:c.a.blocked?-1e6:daysLeft(c.a),n:c.us.n,tot:c.us.tot,last:c.us.last||'',val:c.t.tot,perf:c.t.perf}[aSort.k]);const A=v(x),B=v(y);return(A<B?-1:A>B?1:0)*aSort.d});
   const th=(k,l)=>`<th class="sort" data-k="${k}">${l}${aSort.k===k?(aSort.d>0?' ▲':' ▼'):''}</th>`;
-  V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div><div class="toolbar" style="margin:-4px 0 12px"><a href="#scenarios" class="btn small primary" style="text-decoration:none">Scénarios de score : alertes d’achat et de vente →</a></div>
+  V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div><div class="toolbar" style="margin:-4px 0 12px"><a href="#scenarios" class="btn small primary" style="text-decoration:none">Scénarios de score : alertes d’achat et de vente →</a> <a href="#apprenti" class="btn small primary" style="text-decoration:none">Apprenti : le scénario qui apprend →</a></div>
   ${(()=>{const rq=cs.filter(c=>c.a.resetReq);return rq.length?`<div class="card" style="margin-bottom:14px;border-color:var(--accent)"><h3>Demandes de mot de passe oublié (${rq.length})</h3><table><tbody>${rq.map(c=>`<tr><td>${esc(fullName(c.a))}<br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td>${fmtPhone(c.a.phone)}</td><td>demandé le ${fdt(c.a.resetReq)}</td><td style="text-align:right"><button class="btn small primary" data-acc="pw" data-em="${esc(c.e)}">Créer un mot de passe provisoire</button></td></tr>`).join('')}</tbody></table><div class="muted" style="font-size:12px;margin-top:6px">Vérifie l'identité du client, par exemple en l'appelant à son numéro, avant de lui communiquer le mot de passe provisoire.</div></div>`:''})()}
   <div class="card" id="adminNote" style="margin-bottom:14px;font-size:13px;${ONLINE?'display:none':''}" class="muted">Version d'essai : seuls les comptes créés dans ce navigateur apparaissent ici. Une fois l'application en ligne, cet espace affichera tous les clients inscrits.</div>
   <div class="grid g4">
@@ -2993,10 +3025,10 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
 function route(){if(!ME)return;migrateStamp();migrateFee();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
-  if((page==='admin'||page==='client'||page==='scenarios')&&!isAdmin())page='accueil';
+  if((page==='admin'||page==='client'||page==='scenarios'||page==='apprenti')&&!isAdmin())page='accueil';
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));{const on=document.querySelector('nav.tabs a.on'),nv=on&&on.parentNode;if(on&&nv.scrollWidth>nv.clientWidth){const l=on.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=l-12}}
-  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
-  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'||page==='scenarios'?'admin':page)));
+  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,apprenti:pageApprenti,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'||page==='scenarios'||page==='apprenti'?'admin':page)));
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{closeAlerts();route()});
 // un clic sur l'onglet déjà ouvert actualise la page (ex. Admin après une nouvelle inscription)

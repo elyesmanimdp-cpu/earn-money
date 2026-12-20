@@ -53,6 +53,13 @@ jobs:
       - name: Ajouter la seance envoyee et reconstruire le site
         run: python scripts/update.py --jour
 
+      # Scenario apprenant (page admin Apprenti) : evalue les predictions de la veille, apprend, predit la prochaine seance
+      - name: Mettre a jour l'apprenant
+        continue-on-error: true
+        run: |
+          python scripts/apprenti.py
+          python scripts/update.py --build-only
+
       - name: Enregistrer les nouveaux cours
         id: save
         run: |
