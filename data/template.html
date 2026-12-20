@@ -471,6 +471,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   </div>
 </div>
 <div class="modal" id="ficheModal"><div class="card" style="max-width:720px;width:100%;max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="fTitle" style="margin:0">Fiche mémo</h3><button class="btn small" id="fClose">Fermer</button></div><div id="fBody" style="margin-top:10px"></div></div></div>
+<div class="modal" id="subModal"><div class="card" style="max-width:460px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="sbTitle" style="margin:0">Abonnement</h3><button class="btn small" id="sbClose">Fermer</button></div><div id="sbBody" style="margin-top:10px"></div></div></div>
 <div class="modal" id="newsModal"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="nTitle" style="margin:0">Actualités</h3><button class="btn small" id="nClose">Fermer</button></div>
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
@@ -1088,11 +1089,28 @@ function pageAbonnements(focus){const cur=planOf(acct()),adm=isAdmin();
   V().innerHTML=`<h2>Abonnements</h2><p class="muted" style="margin-top:-6px">Deux formules pour s'entraîner à investir à la Bourse de Tunis avec un portefeuille fictif.</p>
   <div class="grid2">${Object.entries(PLANS).map(([k,p])=>`<div class="card" id="plan-${k}" style="${!adm&&k===cur||focus===k?'border-color:var(--brand);border-width:2px':''}">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Abonnement ${k==='pro'?'<span class="proGold">Pro</span>':p.nom}</h3>${!adm&&k===cur?'<span class="pill up">Votre abonnement</span>':''}</div>
+    <button type="button" class="btn ${k===cur||k==='pro'?'primary':''}" style="margin-top:10px" data-sub="${k}" data-act="${k===cur?'Update':(k==='pro'?'Upgrade':'Acheter')}">${k===cur?'Update':(k==='pro'?'Upgrade':'Acheter')}</button>
     <div style="font-size:30px;font-weight:700;margin:10px 0 2px">${p.prix} DT <span class="muted" style="font-size:15px;font-weight:400">par mois</span></div>
     <p>${p.texte}</p><div class="planPts">${p.points.map(([t,d])=>`<details><summary>${t}</summary><div>${d}</div></details>`).join('')}</div><div class="muted" style="font-size:12px;margin-top:4px">Touchez une ligne pour plus de détails.</div>
-    <table style="margin-top:12px"><thead><tr><th>Durée</th><th class="num">Prix</th></tr></thead><tbody>${DUREES.map(d=>`<tr><td>${d.nom}${d.remise?` <span class="pill up">remise de ${d.remise} %</span>`:''}</td><td class="num"><b>${fmtDT(prixDuree(p.prix,d))}</b>${d.remise?`<br><span class="muted" style="font-size:12px;text-decoration:line-through">${fmtDT(p.prix*d.m)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>
-  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Contact</h3><p style="margin:0">Pour souscrire, renouveler ou changer d'abonnement, contactez-nous au <b>${CONTACT_TEL}</b> ou par e-mail à <a href="mailto:${CONTACT_EMAIL}"><b>${CONTACT_EMAIL}</b></a>. L'abonnement peut être pris pour 1 mois, 3 mois (remise de 5 %), 6 mois (remise de 10 %) ou 1 an (remise de 15 %).</p></div>`;
+    <table style="margin-top:12px"><thead><tr><th>Durée</th><th class="num">Prix</th></tr></thead><tbody>${DUREES.map(d=>`<tr><td>${d.nom}${d.remise?` <span class="pill up">remise de ${d.remise} %</span>`:''}</td><td class="num"><b>${fmtDT(prixDuree(p.prix,d))}</b>${d.remise?`<br><span style="font-size:12px;text-decoration:line-through;color:var(--down)">${fmtDT(p.prix*d.m)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`;
+  V().querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>openSub(b.dataset.sub,b.dataset.act));
   if(focus&&$('plan-'+focus))setTimeout(()=>$('plan-'+focus).scrollIntoView({behavior:'smooth',block:'start'}),60)}
+/* Demande d'abonnement : durée -> montant final -> e-mail préparé à l'administrateur + informations de paiement */
+const PAY_NOM='Mani Elyes',PAY_TEL='23 868 993';
+function openSub(k,act){const p=PLANS[k],lab=k==='pro'?'Pro':'Standard',box=$('subModal');let di=0;
+  const objet=()=>act==='Update'?`Update (renouvellement) de l'abonnement ${lab}`:act==='Upgrade'?`Passage à l'abonnement ${lab}`:`Achat de l'abonnement ${lab}`;
+  const draw=()=>{const d=DUREES[di],mt=prixDuree(p.prix,d);
+    $('sbTitle').textContent=`${act} · abonnement ${lab}`;
+    $('sbBody').innerHTML=`<label>Durée choisie</label><div class="seg" id="sbDur" style="flex-wrap:wrap">${DUREES.map((x,n)=>`<button type="button" data-d="${n}" class="${n===di?'on':''}">${x.nom}${x.remise?` (−${x.remise} %)`:''}</button>`).join('')}</div>
+    <div style="margin:14px 0 4px" class="muted">Montant final à payer</div><div style="font-size:30px;font-weight:700">${fmtDT(mt)}</div>${d.remise?`<div class="muted" style="font-size:12px"><s style="color:var(--down)">${fmtDT(p.prix*d.m)}</s> · remise de ${d.remise} %</div>`:''}
+    <button type="button" class="btn primary" id="sbSend" style="margin-top:14px;width:100%">Envoyer ma demande par e-mail</button>
+    <div id="sbDone" style="display:none;margin-top:14px"></div>`;
+    $('sbDur').querySelectorAll('button').forEach(b=>b.onclick=()=>{di=+b.dataset.d;draw()});
+    $('sbSend').onclick=()=>{const ob=objet(),corps=`Bonjour,\n\nDemande : ${ob}\nExpéditeur : ${ME}\nDurée choisie : ${d.nom}\nMontant : ${fmtDT(mt)}\n\nMerci.`;
+      const a=document.createElement('a');a.href=`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Earn Money : '+ob+' ('+d.nom+')')}&body=${encodeURIComponent(corps)}`;a.click();
+      $('sbSend').style.display='none';
+      $('sbDone').style.display='block';$('sbDone').innerHTML=`<div class="card" style="background:var(--bg);margin:0"><b>Ta demande est prête : envoie le message qui vient de s'ouvrir dans ta messagerie.</b><div style="margin:8px 0">Pour finaliser, fais le paiement de <b>${fmtDT(mt)}</b> par <b>Zitouna Payment</b> :</div><div>Nom : <b>${PAY_NOM}</b></div><div>Téléphone : <b>${PAY_TEL}</b></div><div class="muted" style="font-size:13px;margin-top:8px">Pour tout renseignement, contacte le <b>${PAY_TEL}</b>.</div></div>`}};
+  draw();box.classList.add('on')}
 let dirForce=false,dirWasLive=null;
 function dirNote(ph){return`<div class="card" style="margin-top:14px"><p style="margin:0"><b>L’écran de la Bourse en direct s’affiche pendant la séance</b>, de 9 h à 14 h 15, heure de Tunis.</p><p class="muted" style="margin:6px 0 0;font-size:13px">${ph.note}</p></div>`}
 function dirAdminBtn(ph){if(!isAdmin())return'';return`<div style="margin-top:10px"><button type="button" id="dirAdm" class="chip${dirForce?' on':''}" title="Visible seulement par l’administrateur">🛠 Admin : ${dirForce?'masquer l’écran':'afficher l’écran hors séance'}</button></div>`}
@@ -1505,7 +1523,7 @@ function calcOrder(){const q=Math.floor(+$('oQty').value||0),a=acct();let pxErr=
   $('oAmt').textContent=dt(amt);$('oFee').textContent=dt(fee);$('oTotLbl').textContent=OD.side==='A'?'Total à payer':'Net encaissé';$('oTot').textContent=dt(tot);
   let err=pxErr;const dv=Math.floor(+$('oDv').value||0);if(!err&&OD.manual&&$('oDv').value!==''&&(dv<1||dv>q))err='La quantité dévoilée doit être comprise entre 1 et la quantité de l’ordre.';if(err){}else if(q<1)err=$('oQty').value===''?' ':'Indique une quantité d’au moins 1 titre.';else if(OD.side==='A'&&tot>a.cash+1e-9)err='Liquidités insuffisantes.';else if(OD.side==='V'&&q>OD.held)err='Tu ne détiens que '+F0.format(OD.held)+' titre(s).';
   $('oErr').textContent=err;$('oOk').disabled=!!err;$('oOk').style.opacity=err?.5:1;return{q,amt,fee,tot,err}}
-$('oQty').oninput=calcOrder;$('oPx').oninput=calcOrder;$('oType').onchange=calcOrder;$('oDv').oninput=calcOrder;$('nClose').onclick=()=>$('newsModal').classList.remove('on');$('fClose').onclick=()=>$('ficheModal').classList.remove('on');$('ficheModal').onclick=e=>{if(e.target.id==='ficheModal')$('ficheModal').classList.remove('on')};$('newsModal').onclick=e=>{if(e.target.id==='newsModal')$('newsModal').classList.remove('on')};$('oCancel').onclick=()=>$('orderModal').classList.remove('on');
+$('oQty').oninput=calcOrder;$('oPx').oninput=calcOrder;$('oType').onchange=calcOrder;$('oDv').oninput=calcOrder;$('nClose').onclick=()=>$('newsModal').classList.remove('on');$('sbClose').onclick=()=>$('subModal').classList.remove('on');$('fClose').onclick=()=>$('ficheModal').classList.remove('on');$('ficheModal').onclick=e=>{if(e.target.id==='ficheModal')$('ficheModal').classList.remove('on')};$('newsModal').onclick=e=>{if(e.target.id==='newsModal')$('newsModal').classList.remove('on')};$('oCancel').onclick=()=>$('orderModal').classList.remove('on');
 $('orderModal').onclick=e=>{if(e.target.id==='orderModal')$('orderModal').classList.remove('on')};
 $('oOk').onclick=()=>{const o=calcOrder();if(o.err)return;const a=acct();const fp=feeParts(a,o.amt,stampDue(a));const memo=$('oMemo').value.trim().slice(0,1000);a.tx.push({d:D[LAST],n:OD.name,s:OD.side,q:o.q,p:OD.c,...(OD.manual?{ot:$('oType').value,...($('oDv').value!==''?{dv:Math.floor(+$('oDv').value)}:{})}:{}),f:fp.f,fc:fp.c,fv:fp.v,fs:fp.s,...(memo?{memo}:{})});
   a.cash=+(a.cash+(OD.side==='A'?-o.tot:o.tot)).toFixed(3);saveAcct(a);$('orderModal').classList.remove('on');
