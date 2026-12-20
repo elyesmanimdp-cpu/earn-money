@@ -357,14 +357,15 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #dirMov::-webkit-scrollbar-thumb{background:#3f7fb0;border-radius:8px;border:2px solid #0b1522}
 #dirMov::-webkit-scrollbar-thumb:hover{background:#6bb8ee}
 #dirMov [data-dsel]:hover{background:#12304a !important}
-.dirBand{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;background:#0b1522;border:1px solid #14283a;border-bottom:1px solid #14283a;border-radius:12px 12px 0 0;font-size:12px;letter-spacing:.06em;color:#9fb6c9}
+.dirBand{display:flex;align-items:center;gap:14px;padding:0 0 0 16px;background:#0b1522;border:1px solid #14283a;border-radius:12px 12px 0 0;font-size:12px;letter-spacing:.06em;color:#9fb6c9;height:34px}
+.dirRel{color:#fff;font-weight:600}
+.dirFix{flex:none;white-space:nowrap;display:flex;align-items:center;color:#fff;padding-right:14px;border-right:1px solid #14283a;height:100%}
 .dirDot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;animation:dirBl 1.4s infinite}
 @keyframes dirBl{50%{opacity:.25}}
-.dirTk{overflow:hidden;white-space:nowrap;background:#0b1522;border:1px solid #14283a;border-top:1px solid #14283a;border-radius:0 0 12px 12px;padding:8px 0;font-size:12px;color:#cfe0ee}
+.dirTk{flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-size:12px;letter-spacing:0;color:#cfe0ee}
 .dirTk>div{display:inline-block;animation:dirTkS 70s linear infinite}
 .dirTk:hover>div{animation-play-state:paused}
 @keyframes dirTkS{to{transform:translateX(-50%)}}
-@media (max-width:820px){.dirBand span:nth-child(3){display:none}}
 @media (prefers-reduced-motion:reduce){.dirTk>div,.dirDot{animation:none}.dirTk{overflow-x:auto}}
 .dirEcran [style*="#2bff88"],.dirEcran [style*="#ff4d57"]{text-shadow:0 0 8px currentColor}
 #dirMov [data-buy] circle,#dirMov [data-sell] circle{transition:fill .15s}
@@ -1214,10 +1215,10 @@ function dirEcranDraw(rowsFallback){
   const ph0=seancePhase(tunisNow());
   const tkS=mov.slice(0,30).map(x=>`<span style="margin-right:28px"><b style="color:#fff;font-weight:500">${esc(x.name)}</b> ${px(x.c)} <b style="color:${col(x.day)};font-weight:500">${pc(x.day)}</b></span>`).join('')||'<span style="margin-right:28px">En attente des premiers relevés de la séance</span>';
   const tkD=-(((Date.now()-dirTkT0)/1000)%70);
-  el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirBand" style="margin-top:14px"><span><i class="dirDot" style="background:${ph0.live?'#2bff88':'#7a8794'}"></i>${ph0.live?'SÉANCE EN COURS':'MARCHÉ FERMÉ'}</span><span>${last?`RELEVÉ DE ${String(dirHM(last.at).h).padStart(2,'0')} H ${String(dirHM(last.at).m).padStart(2,'0')}`:`CLÔTURE DU ${dfr(D[LAST]).slice(0,5)}`}</span><span>BOURSE DE TUNIS</span></div><div class="dirEcran" style="margin-top:0;background:#060d16 url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M28 0H0V28' fill='none' stroke='%2310202f' stroke-width='1'/%3E%3C/svg%3E&quot;);border:1px solid #14283a;border-top:0;border-bottom:0;color:#fff;border-radius:0;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
+  el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirBand" style="margin-top:14px"><div class="dirFix" title="Heure du dernier relevé de cours"><i class="dirDot" style="background:${ph0.live?'#2bff88':'#7a8794'}"></i><span class="dirRel">${last?`${String(dirHM(last.at).h).padStart(2,'0')} H ${String(dirHM(last.at).m).padStart(2,'0')}`:`${dfr(D[LAST]).slice(0,5)}`}</span><span style="margin:0 7px;color:#4d6477">·</span>${ph0.live?'SÉANCE EN COURS':'MARCHÉ FERMÉ'}</div><div class="dirTk"><div style="animation-delay:${tkD}s">${tkS}${tkS}</div></div></div><div class="dirEcran" style="margin-top:0;background:#060d16 url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M28 0H0V28' fill='none' stroke='%2310202f' stroke-width='1'/%3E%3C/svg%3E&quot;);border:1px solid #14283a;border-top:0;color:#fff;border-radius:0 0 12px 12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
     <div><div class="dOrd1" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
       <div class="dOrd1" data-dsel="" style="cursor:pointer;background:${dirSel?'#0b1522':'#12304a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
-      <div class="dOrd3" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS ACTIVES (${mov.length})</div>
+      <div class="dOrd3" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS ACTIVES (${mov.length}) <span style="margin-left:6px;color:#2bff88;letter-spacing:0" title="Valeurs en hausse">▲ ${up.length}</span> <span style="margin-left:4px;color:#ff4d57;letter-spacing:0" title="Valeurs en baisse">▼ ${dn.length}</span></div>
       <div id="dirMov" class="dOrd3" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:12px;background:${dirSel===x.name?'#12304a':'transparent'}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;color:#cfe0ee">${px(x.c)}</span><span style="white-space:nowrap;color:${col(x.day)};min-width:54px;text-align:right">${pc(x.day)}</span><span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc()}">${dirRing('#1a9a5f',0)}</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc()}">${dirRing('#d93a3a',1)}</span>`:`<span aria-disabled="true" title="Vendre ${esc(x.name)} : pas en portefeuille" style="${dirCirc()};cursor:not-allowed;opacity:.28">${dirRing('#9fb6c9',1)}</span>`}</div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
     <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px"><b>TUNINDEX</b> &nbsp;${iv(idxNow)} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></div>
       ${svgT}
@@ -1227,7 +1228,7 @@ function dirEcranDraw(rowsFallback){
       ${topV.length?topV.map(rowV).join(''):'<div style="font-size:12px;color:#9fb6c9">Pas encore de volumes.</div>'}
       <div style="height:14px"></div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:6px">PALMARÈS ACTIONS</div>
       ${up.slice(0,4).map(row).join('')}<div style="height:8px"></div>${dn.slice(0,4).map(row).join('')}
-      <div style="display:flex;gap:10px;margin-top:14px"><div style="flex:1;background:rgba(23,201,100,.7);color:#fff;font-weight:400;border-radius:6px;text-align:center;padding:7px">${up.length}</div><div style="flex:1;background:rgba(255,90,95,.7);color:#fff;font-weight:400;border-radius:6px;text-align:center;padding:7px">${dn.length}</div></div></div></div><div class="dirTk"><div style="animation-delay:${tkD}s">${tkS}${tkS}</div></div>`;
+      </div></div>`;
   const nm=el.querySelector('#dirMov');if(nm)nm.scrollTop=movTop;
   if(last)flashRun('dir',Object.fromEntries(list.map(x=>[x.name,x.c])),el);else FLASH_PX.dir=null;
   dirHover(el);
