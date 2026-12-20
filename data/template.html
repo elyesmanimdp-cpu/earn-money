@@ -351,12 +351,13 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
  .dirEcran>div:nth-child(2){order:2}.dirEcran>div:nth-child(3){order:4}
  #dirMov{max-height:320px !important}
  body.onDirect #aiFab{display:none}}
-#dirMov{scrollbar-width:thin;scrollbar-color:#3f7fb0 #0f3250}
+#dirMov{scrollbar-width:thin;scrollbar-color:#3f7fb0 #0b1522}
 #dirMov::-webkit-scrollbar{width:8px}
-#dirMov::-webkit-scrollbar-track{background:#0f3250;border-radius:8px}
-#dirMov::-webkit-scrollbar-thumb{background:#3f7fb0;border-radius:8px;border:2px solid #0f3250}
+#dirMov::-webkit-scrollbar-track{background:#0b1522;border-radius:8px}
+#dirMov::-webkit-scrollbar-thumb{background:#3f7fb0;border-radius:8px;border:2px solid #0b1522}
 #dirMov::-webkit-scrollbar-thumb:hover{background:#6bb8ee}
-#dirMov [data-dsel]:hover{background:#1a4d78 !important}
+#dirMov [data-dsel]:hover{background:#12304a !important}
+.dirEcran [style*="#2bff88"],.dirEcran [style*="#ff4d57"]{text-shadow:0 0 8px currentColor}
 #dirMov [data-buy] circle,#dirMov [data-sell] circle{transition:fill .15s}
 #dirMov [data-buy]:hover circle{fill:rgba(26,154,95,.35)}
 #dirMov [data-sell]:hover circle{fill:rgba(217,58,58,.35)}
@@ -1157,8 +1158,8 @@ function dirChartSvg(pts,prev,live,stroke,gid,H,vide){
   const yb=Math.max(pt,Math.min(pt+ih,Y(prev!=null&&prev>0?prev:pts[0].v)));
   svg+=`<defs><clipPath id="${gid}u"><rect x="0" y="0" width="${W}" height="${yb}"/></clipPath><clipPath id="${gid}d"><rect x="0" y="${yb}" width="${W}" height="${H-yb}"/></clipPath></defs>`;
   const zone=`${d}L${X(pts[pts.length-1].t).toFixed(1)},${yb}L${X(pts[0].t).toFixed(1)},${yb}Z`;
-  svg+=`<path d="${zone}" fill="#23d16f" fill-opacity=".30" clip-path="url(#${gid}u)"/><path d="${zone}" fill="#ff5a5f" fill-opacity=".30" clip-path="url(#${gid}d)"/><path d="${d}" fill="none" stroke="${stroke}" stroke-width="2"/>`;
-  if(prev)svg+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(prev)}" y2="${Y(prev)}" stroke="#ff5a5f" stroke-dasharray="4 4" stroke-opacity=".8"/>`;
+  svg+=`<path d="${zone}" fill="#2bff88" fill-opacity=".30" clip-path="url(#${gid}u)"/><path d="${zone}" fill="#ff4d57" fill-opacity=".30" clip-path="url(#${gid}d)"/><path d="${d}" fill="none" stroke="${stroke}" stroke-width="2"/>`;
+  if(prev)svg+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(prev)}" y2="${Y(prev)}" stroke="#ff4d57" stroke-dasharray="4 4" stroke-opacity=".8"/>`;
   return`<svg data-g="${gid}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;cursor:crosshair">${svg}</svg>`}
 function dirHover(el){const tip=el.querySelector('#dirTip2');if(!tip)return;
   el.querySelectorAll('svg[data-g]').forEach(sv=>{const c=DIR_CH[sv.dataset.g];if(!c)return;
@@ -1170,7 +1171,7 @@ function dirHover(el){const tip=el.querySelector('#dirTip2');if(!tip)return;
       const px=c.X(b.t);ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.style.display='';dot.setAttribute('cx',px);dot.setAttribute('cy',c.Y(b.v));dot.style.display='';
       const lab=c.live?String(Math.floor(b.t/60)).padStart(2,'0')+' h '+String(b.t%60).padStart(2,'0'):dfr(D[b.t]);
       const idx=c.pts.indexOf(b),pv=c.live?c.prev:(idx>0?c.pts[idx-1].v:null),dv=pv?b.v/pv-1:null;
-      tip.innerHTML=`<b>${lab}</b><br>Valeur : <b>${fm(b.v)}</b>${pv?`<br>Veille : ${fm(pv)}${dv!=null?` &nbsp;<span style="color:${dv>=0?'#23d16f':'#ff5a5f'}">${dv>=0?'+':''}${F2.format(dv*100)} %</span>`:''}`:''}`;
+      tip.innerHTML=`<b>${lab}</b><br>Valeur : <b>${fm(b.v)}</b>${pv?`<br>Veille : ${fm(pv)}${dv!=null?` &nbsp;<span style="color:${dv>=0?'#2bff88':'#ff4d57'}">${dv>=0?'+':''}${F2.format(dv*100)} %</span>`:''}`:''}`;
       tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'};
     sv.onmouseleave=()=>{ln.style.display='none';dot.style.display='none';tip.style.display='none'}})}
 function dirEcranDraw(rowsFallback){
@@ -1196,17 +1197,17 @@ function dirEcranDraw(rowsFallback){
   const dTi=tiNow&&tiPrev?tiNow/tiPrev-1:null;
   let held=new Set();try{held=new Set(positions(acct()).map(p=>p.n))}catch(e){}
   const mov=list.filter(x=>Math.abs(x.day)>=.00005).sort((p,q)=>q.day-p.day);
-  const dIdx=idxNow&&idxPrev?idxNow/idxPrev-1:null,col=v=>v==null||Math.abs(v)<.00005?'#9fb6c9':v>0?'#23d16f':'#ff5a5f';
+  const dIdx=idxNow&&idxPrev?idxNow/idxPrev-1:null,col=v=>v==null||Math.abs(v)<.00005?'#9fb6c9':v>0?'#2bff88':'#ff4d57';
   const pc=v=>v==null?'–':(v>0?'+':'')+F2.format(v*100)+' %',iv=v=>v?F2.format(v):'–';
   const row=x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px"><span style="color:${col(x.day)};min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap"><span style="margin-right:10px">${px(x.c)}</span><b style="color:${col(x.day)}">${pc(x.day)}</b></span></div>`;
   const H=SEL?210:250;
   const svgT=dirChartSvg(pts,idxPrev,!!last,'#6bb8ee','dirGrT',H,'Pas encore de relevé pour cette séance');
   const svgS=SEL?dirChartSvg(spts,sPrev,!!last,'#ffb347','dirGrS',H,'Pas encore de relevé pour cette valeur'):'';
-  el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirEcran" style="margin-top:14px;background:#123a5a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
+  el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirEcran" style="margin-top:14px;background:#060d16 url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M28 0H0V28' fill='none' stroke='%2310202f' stroke-width='1'/%3E%3C/svg%3E&quot;);border:1px solid #14283a;color:#fff;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
     <div><div class="dOrd1" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
-      <div class="dOrd1" data-dsel="" style="cursor:pointer;background:${dirSel?'#0f3250':'#1d5a8a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
+      <div class="dOrd1" data-dsel="" style="cursor:pointer;background:${dirSel?'#0b1522':'#12304a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
       <div class="dOrd3" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS ACTIVES (${mov.length})</div>
-      <div id="dirMov" class="dOrd3" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:12px;background:${dirSel===x.name?'#1d5a8a':'transparent'}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;color:#cfe0ee">${px(x.c)}</span><span style="white-space:nowrap;color:${col(x.day)};min-width:54px;text-align:right">${pc(x.day)}</span><span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc()}">${dirRing('#1a9a5f',0)}</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc()}">${dirRing('#d93a3a',1)}</span>`:`<span aria-disabled="true" title="Vendre ${esc(x.name)} : pas en portefeuille" style="${dirCirc()};cursor:not-allowed;opacity:.28">${dirRing('#9fb6c9',1)}</span>`}</div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
+      <div id="dirMov" class="dOrd3" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:12px;background:${dirSel===x.name?'#12304a':'transparent'}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;color:#cfe0ee">${px(x.c)}</span><span style="white-space:nowrap;color:${col(x.day)};min-width:54px;text-align:right">${pc(x.day)}</span><span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc()}">${dirRing('#1a9a5f',0)}</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc()}">${dirRing('#d93a3a',1)}</span>`:`<span aria-disabled="true" title="Vendre ${esc(x.name)} : pas en portefeuille" style="${dirCirc()};cursor:not-allowed;opacity:.28">${dirRing('#9fb6c9',1)}</span>`}</div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
     <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px"><b>TUNINDEX</b> &nbsp;${iv(idxNow)} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></div>
       ${svgT}
       ${SEL?`<div style="height:12px"></div><div style="font-size:15px;margin-bottom:6px;color:#ffb347"><b>${esc(SEL)}</b> &nbsp;${sNow?F3.format(sNow):'–'} <b style="color:${col(dSel)}">${pc(dSel)}</b></div>${svgS}`:''}
