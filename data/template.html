@@ -502,6 +502,7 @@ const TRADABLE = NAMES.filter(n=>!INDICES.includes(n)&&!FONDS.includes(n)).sort(
 const nf = (d)=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const F2=nf(2),F3=nf(3),F0=nf(0),F1=nf(1);
 const px = v => v==null||isNaN(v)?'–':(Math.abs(v)<10?F3:F2).format(v);
+const px0 = px, pxN = (n,v) => FONDS.includes(n)&&v!=null&&!isNaN(v)?F3.format(v):px0(v); /* SICAV : valeur liquidative au millime (3 décimales) */
 const dt = v => v==null||isNaN(v)?'–':F3.format(v)+' DT';
 const pct = (v,sign=true) => v==null||isNaN(v)||!isFinite(v)?'–':(sign&&v>0?'+':'')+F2.format(v*100)+' %';
 const cls = v => v>0?'up':v<0?'down':'muted';
@@ -1614,7 +1615,7 @@ function pageMarche(){
   </tr></thead><tbody id="mBody"></tbody></table></div></div>`;
   const draw=()=>{const q=mQ.toLowerCase();const rows=marketAdm().map(x=>({...x,score:reading(x).score,rd:reading(x)})).filter(x=>x.name.toLowerCase().includes(q)&&(mSec==='Tous'||secteur(x.name)===mSec));
     rows.sort((a,b)=>{const k=mSort.k;if(k==='name')return a.name.localeCompare(b.name,'fr')*mSort.d;return((a[k]??-1e9)-(b[k]??-1e9))*mSort.d});
-    $('mBody').innerHTML=rows.map(x=>`<tr class="click" data-go="${esc(x.name)}"><td>${logo(x.name)}${esc(x.name)}${mSec==='Tous'?`<div class="muted" style="font-size:11px">${esc(secteur(x.name))}</div>`:''}${x.illiquid?' <span class="pill" title="Peu liquide">peu liquide</span>':''}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td><td class="num ${cls(x.ytd)}">${pct(x.ytd)}</td><td class="num">${vol(x.v)}</td><td class="num">${x.rsi==null?'–':F1.format(x.rsi)}</td><td><span class="pill ${x.rd.c}">${x.rd.label}</span></td><td><button class="btn small" data-news="${esc(x.name)}">Actualités</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Aucun résultat.</td></tr>';
+    $('mBody').innerHTML=rows.map(x=>`<tr class="click" data-go="${esc(x.name)}"><td>${logo(x.name)}${esc(x.name)}${mSec==='Tous'?`<div class="muted" style="font-size:11px">${esc(secteur(x.name))}</div>`:''}${x.illiquid?' <span class="pill" title="Peu liquide">peu liquide</span>':''}</td><td class="num">${pxN(x.name,x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td><td class="num ${cls(x.ytd)}">${pct(x.ytd)}</td><td class="num">${vol(x.v)}</td><td class="num">${x.rsi==null?'–':F1.format(x.rsi)}</td><td><span class="pill ${x.rd.c}">${x.rd.label}</span></td><td><button class="btn small" data-news="${esc(x.name)}">Actualités</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Aucun résultat.</td></tr>';
     $('mBody').querySelectorAll('[data-news]').forEach(b=>b.onclick=e=>{e.stopPropagation();openNews(b.dataset.news)})};
   draw();$('q').oninput=e=>{mQ=e.target.value;draw()};
   V().querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{mSec=b.dataset.sec;V().querySelectorAll('[data-sec]').forEach(c=>c.classList.toggle('on',c===b));draw()});
@@ -1952,6 +1953,7 @@ async function socNews(name){const box=$('socNews');if(!box)return;const items=a
   bx.classList.remove('muted');bx.innerHTML=`<div class="muted" style="font-size:12px;margin-bottom:8px">${items.length} article${items.length>1?'s':''} sur 90 jours · ${pos} plutôt bonne${pos>1?'s':''} · ${neg} plutôt mauvaise${neg>1?'s':''}. Le ton est estimé d’après les mots du titre ; c’est une simple information, non comptée dans le score.</div>
     <div style="display:grid;gap:8px">${items.map(x=>`<div style="font-size:14px;line-height:1.35"><a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" data-news="1">${esc(x.t)}</a><div class="muted" style="font-size:12px;margin-top:2px">${esc(x.s||'')}${x.d?' · '+new Date(x.d).toLocaleDateString('fr-FR'):''} · ${tag(x.ton)}</div></div>`).join('')}</div>`}
 function pageAction(name){
+  const px=v=>pxN(name,v);
   if(!name||!DATA.stocks[name])name=(positions(acct())[0]||{}).n||'BIAT';
   const s=S(name),x=snap(name),r=reading(x),a=acct();const pos=positions(a).find(p=>p.n===name);
   const tradable=TRADABLE.includes(name);
