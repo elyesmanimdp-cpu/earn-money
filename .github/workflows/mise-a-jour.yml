@@ -57,6 +57,7 @@ jobs:
       - name: Mettre a jour l'apprenant
         continue-on-error: true
         run: |
+          npm install --no-save --silent playwright-core@1.49.1
           python scripts/apprenti.py
           python scripts/update.py --build-only
 
