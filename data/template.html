@@ -540,7 +540,9 @@ function atrSeries(h,l,c,n=14){const o=Array(c.length).fill(null);let a=null,cnt
 const cache={};
 function S(name){
   if(cache[name])return cache[name];
-  const r=DATA.stocks[name];const c=clean(r.c),fd=FONDS.includes(name),h=fd?c.slice():clean(r.h),l=fd?c.slice():clean(r.l),v=r.v.map(x=>x==null?0:x);/* SICAV : une seule valeur par jour (valeur liquidative), les extrêmes de la source sont inutilisables */
+  const r=DATA.stocks[name];const c=clean(r.c),fd=FONDS.includes(name),h=fd?c.slice():clean(r.h),l=fd?c.slice():clean(r.l),v=r.v.map(x=>x==null?0:x);
+  /* plus haut / plus bas incohérents (cours hors de la fourchette) : la source les donne parfois faux, on prend alors le cours du jour */
+  if(!fd)for(let i=0;i<c.length;i++){const ci=c[i];if(ci==null)continue;const hi=h[i],lo=l[i];if(hi==null||lo==null||ci>hi*1.0000001||ci<lo*0.9999999||hi>ci*1.5||lo<ci*0.5){h[i]=ci;l[i]=ci}}/* SICAV : une seule valeur par jour (valeur liquidative), les extrêmes de la source sont inutilisables */
   const m20=sma(c,20),m50=sma(c,50),m100=sma(c,100),m200=sma(c,200),sd=stdev(c,20);
   const bu=m20.map((x,i)=>x==null||sd[i]==null?null:x+2*sd[i]),bl=m20.map((x,i)=>x==null||sd[i]==null?null:x-2*sd[i]);
   const R=rsi(c),M=macd(c),A=adx(h,l,c),ST=stochastic(h,l,c),OB=obvSeries(c,v),AT=atrSeries(h,l,c);
@@ -715,8 +717,10 @@ function liveRefresh(){
   if(!['accueil','marche','portefeuille'].includes(pg))return;
   if(document.querySelector('.modal.on'))return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
   const y=window.scrollY;route();window.scrollTo(0,y);flashRun('app',flashCur())}
+/* vrai de 8 h 30 à 15 h (heure de Tunis) en semaine : en dehors, inutile d'interroger le serveur chaque minute */
+function seanceProche(){try{const T=tunisNow(),m=T.h*60+T.m;return T.wd!=='Sat'&&T.wd!=='Sun'&&m>=510&&m<=900}catch(e){return true}}
 function liveStart(){clearInterval(liveT);if(!isPro())return;
-  const go=()=>{if(!ME){clearInterval(liveT);return}liveFetch().catch(e=>console.warn(e))};
+  const go=()=>{if(!ME){clearInterval(liveT);return}if(liveLast&&(document.hidden||!seanceProche()))return;liveFetch().catch(e=>console.warn(e))};
   go();liveT=setInterval(go,60000)}
 let _ALR=null;
 const W_SC={mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,actu:0,reb:0};
@@ -1186,7 +1190,7 @@ window.addEventListener('resize',()=>{const e=document.getElementById('dirEcran'
 let DIR_SNAPS=[],dirLoadT=null;
 async function dirLoad(){
   clearInterval(dirLoadT);
-  const go=async()=>{if(!$('dirEcran')){clearInterval(dirLoadT);return}
+  const go=async()=>{if(!$('dirEcran')){clearInterval(dirLoadT);return}if(DIR_SNAPS&&DIR_SNAPS.length&&(document.hidden||!seanceProche()))return;
     try{if(typeof sb==='undefined'||!sb)return;
       const a=await sb.from('cours_seance').select('jour').order('at',{ascending:false}).limit(1);if(a.error||!a.data||!a.data.length)return;
       const j=a.data[0].jour,b=await sb.from('cours_seance').select('at,rows').eq('jour',j).order('at',{ascending:true}).limit(120);
