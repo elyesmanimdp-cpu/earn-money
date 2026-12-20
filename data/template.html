@@ -471,7 +471,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   </div>
 </div>
 <div class="modal" id="ficheModal"><div class="card" style="max-width:720px;width:100%;max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="fTitle" style="margin:0">Fiche mémo</h3><button class="btn small" id="fClose">Fermer</button></div><div id="fBody" style="margin-top:10px"></div></div></div>
-<div class="modal" id="subModal"><div class="card" style="max-width:460px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="sbTitle" style="margin:0">Abonnement</h3><button class="btn small" id="sbClose">Fermer</button></div><div id="sbBody" style="margin-top:10px"></div></div></div>
+<div class="modal" id="subModal"><div class="card" style="max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="sbTitle" style="margin:0">Abonnement</h3><button class="btn small" id="sbClose">Fermer</button></div><div id="sbBody" style="margin-top:10px"></div></div></div>
 <div class="modal" id="newsModal"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="nTitle" style="margin:0">Actualités</h3><button class="btn small" id="nClose">Fermer</button></div>
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
@@ -1111,7 +1111,7 @@ function openSub(k,act){const p=PLANS[k],lab=k==='pro'?'Pro':'Standard',box=$('s
     $('sbSend').onclick=()=>{
       try{const ac=acct();if(ac){ac.subReq={plan:k,act,duree:d.nom,montant:mt,date:new Date().toISOString()};saveAcct(ac);flushSync()}}catch(e){console.warn(e)}
       $('sbSend').style.display='none';
-      $('sbDone').style.display='block';$('sbDone').innerHTML=`<div class="card" style="background:var(--bg);margin:0"><span style="font-weight:500">Ta demande a été ${ONLINE?'envoyée':'enregistrée'}.</span><div style="margin:8px 0;font-weight:300">Pour finaliser, fais le paiement de ${fmtDT(mt)} par Zitouna Payment :</div><div style="font-weight:300">Nom : ${PAY_NOM}</div><div style="font-weight:300">Téléphone : ${PAY_TEL}</div><div class="muted" style="font-size:13px;margin-top:8px;font-weight:300">Pour tout renseignement, contacte le ${PAY_TEL}.</div></div>`}};
+      $('sbDone').style.display='block';$('sbDone').innerHTML=`<div class="card" style="background:var(--bg);margin:0;max-width:none"><span style="font-weight:500">Ta demande a été ${ONLINE?'envoyée':'enregistrée'}.</span><div style="margin:8px 0;font-weight:300">Pour finaliser, fais le paiement de&nbsp;${fmtDT(mt)} par&nbsp;Zitouna&nbsp;Payment&nbsp;:</div><div style="font-weight:300">Nom&nbsp;: ${PAY_NOM}</div><div style="font-weight:300">Téléphone&nbsp;: ${PAY_TEL}</div><div class="muted" style="font-size:13px;margin-top:8px;font-weight:300">Pour tout renseignement, contacte le ${PAY_TEL}.</div></div>`}};
   draw();box.classList.add('on')}
 let dirForce=false,dirWasLive=null;
 function dirNote(ph){return`<div class="card" style="margin-top:14px"><p style="margin:0"><b>L’écran de la Bourse en direct s’affiche pendant la séance</b>, de 9 h à 14 h 15, heure de Tunis.</p><p class="muted" style="margin:6px 0 0;font-size:13px">${ph.note}</p></div>`}
