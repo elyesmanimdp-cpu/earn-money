@@ -357,7 +357,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #dirMov::-webkit-scrollbar-thumb{background:#3f7fb0;border-radius:8px;border:2px solid #0b1522}
 #dirMov::-webkit-scrollbar-thumb:hover{background:#6bb8ee}
 #dirMov [data-dsel]:hover{background:#12304a !important}
-.dirBand{display:flex;align-items:center;gap:14px;padding:0 0 0 16px;background:#0b1522;border:1px solid #14283a;border-radius:12px 12px 0 0;font-size:12px;letter-spacing:.06em;color:#9fb6c9;height:34px}
+.dirBand{position:sticky;top:var(--dirTop,0px);z-index:4;display:flex;align-items:center;gap:14px;padding:0 0 0 16px;background:#0b1522;border:1px solid #14283a;border-radius:12px 12px 0 0;font-size:12px;letter-spacing:.06em;color:#9fb6c9;height:34px}
 .dirRel{color:#fff;font-weight:600}
 .dirFix{flex:none;white-space:nowrap;display:flex;align-items:center;color:#fff;padding-right:14px;border-right:1px solid #14283a;height:100%}
 .dirDot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;animation:dirBl 1.4s infinite}
@@ -1137,6 +1137,7 @@ function dirSonAuto(){if(dirSonOff)return;
     document.addEventListener('pointerdown',go,true);document.addEventListener('keydown',go,true)})}
 function dirSonStop(){if(dirAudio&&!dirAudio.paused)dirAudio.pause()}
 window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('/')[0]!=='direct')dirSonStop()});
+window.addEventListener('resize',()=>{const e=document.getElementById('dirEcran'),hd=document.querySelector('header.top');if(e)e.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')});
 let DIR_SNAPS=[],dirLoadT=null;
 async function dirLoad(){
   clearInterval(dirLoadT);
@@ -1150,7 +1151,7 @@ function dirSnapVals(snap){/* cours de séance d'un relevé : nom -> dernier cou
   const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];const c=parseFloat(String(r[5]).replace(/\s/g,'').replace(',','.'));if(n&&c>0)m[n]=c});return m}
 function dirSnapVol(snap){const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];const v=parseFloat(String(r[4]).replace(/\s/g,'').replace(',','.'));if(n&&v>0)m[n]=v});return m}
 function dirHM(iso){const u=new Date(iso);return{h:u.getUTCHours()+1,m:u.getUTCMinutes()}/* heure de Tunis = UTC+1 */}
-let dirSel=null;
+let dirSel=null,dirSelTouched=false;
 const dirCirc=()=>`display:inline-flex;width:20px;height:20px;flex:none;cursor:pointer;line-height:0`;
 const dirRing=(c,minus)=>`<svg viewBox="0 0 20 20" width="20" height="20" style="display:block;pointer-events:none"><circle cx="10" cy="10" r="8.6" fill="none" stroke="${c}" stroke-width="1.6"/><path d="${minus?'M5.8 10H14.2':'M5.8 10H14.2M10 5.8V14.2'}" stroke="${c}" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>`;
 const DIR_CH={};
@@ -1206,12 +1207,14 @@ function dirEcranDraw(rowsFallback){
   const dTi=tiNow&&tiPrev?tiNow/tiPrev-1:null;
   let held=new Set();try{held=new Set(positions(acct()).map(p=>p.n))}catch(e){}
   const mov=list.filter(x=>Math.abs(x.day)>=.00005).sort((p,q)=>q.day-p.day);
+  if(!dirSelTouched&&!dirSel&&mov.length){dirSel=mov[0].name;return dirEcranDraw(rowsFallback)}/* par défaut : la première valeur de la liste est sélectionnée et sa courbe s'affiche ; un choix de l'utilisateur (même « aucune ») est respecté ensuite */
   const dIdx=idxNow&&idxPrev?idxNow/idxPrev-1:null,col=v=>v==null||Math.abs(v)<.00005?'#9fb6c9':v>0?'#2bff88':'#ff4d57';
   const pc=v=>v==null?'–':(v>0?'+':'')+F2.format(v*100)+' %',iv=v=>v?F2.format(v):'–';
   const row=x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px"><span style="color:${col(x.day)};min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap"><span style="margin-right:10px">${px(x.c)}</span><b style="color:${col(x.day)}">${pc(x.day)}</b></span></div>`;
   const H=SEL?210:250;
   const svgT=dirChartSvg(pts,idxPrev,!!last,'#6bb8ee','dirGrT',H,'Pas encore de relevé pour cette séance');
   const svgS=SEL?dirChartSvg(spts,sPrev,!!last,'#ffb347','dirGrS',H,'Pas encore de relevé pour cette valeur'):'';
+  {const hd=document.querySelector('header.top');el.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')}
   const ph0=seancePhase(tunisNow());
   const tkS=mov.slice(0,30).map(x=>`<span style="margin-right:28px"><b style="color:#fff;font-weight:500">${esc(x.name)}</b> ${px(x.c)} <b style="color:${col(x.day)};font-weight:500">${pc(x.day)}</b></span>`).join('')||'<span style="margin-right:28px">En attente des premiers relevés de la séance</span>';
   const tkD=-(((Date.now()-dirTkT0)/1000)%70);
@@ -1232,7 +1235,7 @@ function dirEcranDraw(rowsFallback){
   const nm=el.querySelector('#dirMov');if(nm)nm.scrollTop=movTop;
   if(last)flashRun('dir',Object.fromEntries(list.map(x=>[x.name,x.c])),el);else FLASH_PX.dir=null;
   dirHover(el);
-  el.querySelectorAll('[data-dsel]').forEach(d=>{d.onclick=()=>{dirSel=d.dataset.dsel||null;dirEcranDraw(rowsFallback)}})
+  el.querySelectorAll('[data-dsel]').forEach(d=>{d.onclick=()=>{dirSelTouched=true;dirSel=d.dataset.dsel||null;dirEcranDraw(rowsFallback)}})
   el.querySelectorAll('[data-buy]').forEach(d=>{d.onclick=e=>{e.stopPropagation();openOrder(d.dataset.buy,'A',+d.dataset.px)}});
   el.querySelectorAll('[data-sell]').forEach(d=>{d.onclick=e=>{e.stopPropagation();openOrder(d.dataset.sell,'V',+d.dataset.px)}})}
 let dirOv=false,dirTimer=null,dirTkT0=Date.now();
