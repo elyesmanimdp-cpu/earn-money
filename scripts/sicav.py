@@ -50,6 +50,15 @@ def liens(html):
     return out
 
 
+NOMS_MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre']
+
+
+def url_directe(dt):
+    """Adresse du fichier d'une séance, construite d'après le modèle observé : vl_du_18_decembre_2026.xlsx (« 1er » pour le premier du mois)."""
+    a, m, j = int(dt[:4]), int(dt[5:7]), int(dt[8:])
+    return f'https://www.cmf.tn/sites/default/files/pdfs/epargne/vl/vl_du_{"1er" if j == 1 else j}_{NOMS_MOIS[m - 1]}_{a}.xlsx'
+
+
 def valeurs_fichier(octets):
     """{nom SICAV: valeur liquidative de la date du fichier} : dernier nombre de la ligne de la SICAV."""
     z = zipfile.ZipFile(io.BytesIO(octets))
@@ -80,21 +89,30 @@ def main():
     brut = open(RAW, encoding='utf-8').read(); raw = json.loads(brut); d = raw['dates']
     L = len(d) - 1
     cibles = d[-DERNIERES:]
+    L_ = {}
     try:
-        L_ = liens(lire(PAGE))
+        html = lire(PAGE)
+        L_ = liens(html)
+        if not L_:
+            print('SICAV : page du CMF lue (', len(html), 'caractères) mais aucun lien repéré ; début :', re.sub(r'\s+', ' ', html[:200]))
     except Exception as e:
-        print('::warning::SICAV : page du CMF illisible :', e); sys.exit(1)
-    print('SICAV : fichiers du CMF repérés :', len(L_), '(dernier :', max(L_) if L_ else '-', ')')
+        print('SICAV : page du CMF illisible :', e, '; essai direct des adresses des fichiers')
+    print('SICAV : fichiers du CMF repérés sur la page :', len(L_), '(dernier :', max(L_) if L_ else '-', ')')
     changes = 0; manque = []
     for dt in cibles:
         i = d.index(dt)
         todo = [n for n in SICAV if n in raw['stocks'] and not (raw['stocks'][n]['v'][i] or 0)]
         if not todo:
             continue
-        if dt not in L_:
-            manque.append(dt); continue
         try:
-            vals = valeurs_fichier(lire(L_[dt], True))
+            vals = None
+            for u in ([L_[dt]] if dt in L_ else []) + [url_directe(dt)]:
+                try:
+                    vals = valeurs_fichier(lire(u, True)); break
+                except Exception as e:
+                    err = e
+            if vals is None:
+                print('SICAV :', dt, 'fichier introuvable :', err); manque.append(dt); continue
         except Exception as e:
             print('SICAV :', dt, 'fichier illisible :', e); manque.append(dt); continue
         for n in todo:
