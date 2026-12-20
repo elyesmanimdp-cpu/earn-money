@@ -32,6 +32,9 @@ jobs:
         run: |
           pip install pypdf
           python scripts/test_sources.py
+      - name: Tester la lecture des valeurs liquidatives du CMF (SICAV)
+        continue-on-error: true
+        run: python scripts/sicav.py --essai
 
   publier:
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test) }}
@@ -52,6 +55,14 @@ jobs:
 
       - name: Ajouter la seance envoyee et reconstruire le site
         run: python scripts/update.py --jour
+
+      # SICAV PRO / OPP : leur cours source reste fige ; on prend les valeurs liquidatives officielles du CMF (les 10 dernieres seances)
+      - name: Mettre a jour les SICAV (valeurs liquidatives du CMF)
+        continue-on-error: true
+        run: |
+          python scripts/sicav.py || SICAV_KO=1
+          python scripts/update.py --build-only
+          [ -z "$SICAV_KO" ]
 
       # Scenario apprenant (page admin Apprenti) : evalue les predictions de la veille, apprend, predit la prochaine seance
       - name: Mettre a jour l'apprenant
