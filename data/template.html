@@ -82,6 +82,12 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
 .tw{overflow-x:auto}
 .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft)}
 .pill.up{background:rgba(22,121,74,.12)} .pill.down{background:rgba(192,57,43,.12)}
+@keyframes emFu{0%{box-shadow:inset 0 0 0 999px rgba(22,160,100,.5)}100%{box-shadow:inset 0 0 0 999px rgba(22,160,100,0)}}
+@keyframes emFd{0%{box-shadow:inset 0 0 0 999px rgba(220,70,60,.5)}100%{box-shadow:inset 0 0 0 999px rgba(220,70,60,0)}}
+.emFu:not(tr){animation:emFu 1.2s ease-out} .emFd:not(tr){animation:emFd 1.2s ease-out}
+tr.emFu>td{animation:emFu 1.2s ease-out} tr.emFd>td{animation:emFd 1.2s ease-out}
+.emPill{position:fixed;left:50%;transform:translateX(-50%);z-index:9999;display:none;padding:7px 14px;border-radius:99px;border:0;background:#191919;color:#fff;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+@media (prefers-reduced-motion:reduce){.emFu:not(tr),.emFd:not(tr),tr.emFu>td,tr.emFd>td{animation:none}}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .toolbar input{max-width:260px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
@@ -663,12 +669,39 @@ async function liveFetch(){
     if(a.error||!a.data||!a.data.length)return;snap=a.data[0]}
   const sig=snap.jour+'|'+snap.at;if(sig===liveLast)return;
   if(!liveApply(snap))return;liveLast=sig;liveRefresh()}
+/* Petit flash quand le cours d'une valeur change à une mise à jour (vert = hausse, rouge = baisse).
+   Si la ligne est hors de l'écran, la liste ne bouge pas toute seule : une pastille « N valeurs modifiées » apparaît en haut ou en bas ; un appui amène à la valeur, qui clignote à l'arrivée. */
+const FLASH_PX={};let FLASH_OFF=[];
+function flashSide(el){const r=el.getBoundingClientRect();
+  for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowY;
+    if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+1){const q=p.getBoundingClientRect();if(r.bottom<=q.top+1)return -1;if(r.top>=q.bottom-1)return 1}}
+  if(r.bottom<=0)return -1;if(r.top>=innerHeight)return 1;return 0}
+function flashGo(k){const L=FLASH_OFF.filter(e=>e.isConnected&&flashSide(e)===k);if(!L.length)return;
+  const e=k<0?L[L.length-1]:L[0];e.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>{if(!e.isConnected)return;e.classList.remove('emFu','emFd');void e.offsetWidth;e.classList.add(e.dataset.fl||'emFu');flashPills()},600)}
+function flashPill(id,k){let b=document.getElementById(id);if(b)return b;b=document.createElement('button');b.id=id;b.type='button';b.className='emPill';
+  b.style.cssText=k<0?'top:70px':'bottom:18px';b.onclick=()=>flashGo(k);document.body.appendChild(b);return b}
+function flashPills(){FLASH_OFF=FLASH_OFF.filter(e=>e.isConnected);
+  const A=FLASH_OFF.filter(e=>flashSide(e)<0),B=FLASH_OFF.filter(e=>flashSide(e)>0);FLASH_OFF=A.concat(B);
+  const nm=L=>new Set(L.map(e=>e.dataset.go||e.dataset.dsel)).size;
+  [[A,-1,'emPillT','↑'],[B,1,'emPillB','↓']].forEach(([L,k,id,ar])=>{const b=flashPill(id,k),n=nm(L);b.style.display=n?'block':'none';b.textContent=ar+' '+n+(n>1?' valeurs modifiées':' valeur modifiée')})}
+function flashRun(key,cur,root){const old=FLASH_PX[key];FLASH_PX[key]=cur;if(!old)return;
+  const ch={};for(const n in cur){const a=old[n],b=cur[n];if(a!=null&&b!=null&&a!==b)ch[n]=b>a?'emFu':'emFd'}
+  if(!Object.keys(ch).length)return;
+  (root||document).querySelectorAll('[data-go],[data-dsel]').forEach(e=>{const n=e.dataset.go||e.dataset.dsel,c=ch[n];if(!c)return;
+    const r=e.getBoundingClientRect();if(!r.width&&!r.height)return;e.dataset.fl=c;
+    if(flashSide(e)){FLASH_OFF.push(e);return}
+    e.classList.remove('emFu','emFd');void e.offsetWidth;e.classList.add(c)});
+  flashPills()}
+window.addEventListener('scroll',()=>{if(FLASH_OFF.length)flashPills()},true);
+window.addEventListener('hashchange',()=>{FLASH_OFF=[];['emPillT','emPillB'].forEach(i=>{const b=document.getElementById(i);if(b)b.style.display='none'})});
+function flashCur(){const o={};for(const n in DATA.stocks){const c=DATA.stocks[n].c[LAST];if(c!=null)o[n]=c}return o}
 function liveRefresh(){
   try{alertBadge();newsBar()}catch(e){}
   const pg=location.hash.slice(1).split('/')[0]||'accueil';
   if(!['accueil','marche','portefeuille'].includes(pg))return;
   if(document.querySelector('.modal.on'))return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
-  const y=window.scrollY;route();window.scrollTo(0,y)}
+  const y=window.scrollY;route();window.scrollTo(0,y);flashRun('app',flashCur())}
 function liveStart(){clearInterval(liveT);if(!isPro())return;
   const go=()=>{if(!ME){clearInterval(liveT);return}liveFetch().catch(e=>console.warn(e))};
   go();liveT=setInterval(go,60000)}
@@ -1184,6 +1217,7 @@ function dirEcranDraw(rowsFallback){
       ${up.slice(0,4).map(row).join('')}<div style="height:8px"></div>${dn.slice(0,4).map(row).join('')}
       <div style="display:flex;gap:10px;margin-top:14px"><div style="flex:1;background:rgba(23,201,100,.7);color:#fff;font-weight:400;border-radius:6px;text-align:center;padding:7px">${up.length}</div><div style="flex:1;background:rgba(255,90,95,.7);color:#fff;font-weight:400;border-radius:6px;text-align:center;padding:7px">${dn.length}</div></div></div></div>`;
   const nm=el.querySelector('#dirMov');if(nm)nm.scrollTop=movTop;
+  if(last)flashRun('dir',Object.fromEntries(list.map(x=>[x.name,x.c])),el);else FLASH_PX.dir=null;
   dirHover(el);
   el.querySelectorAll('[data-dsel]').forEach(d=>{d.onclick=()=>{dirSel=d.dataset.dsel||null;dirEcranDraw(rowsFallback)}})
   el.querySelectorAll('[data-buy]').forEach(d=>{d.onclick=e=>{e.stopPropagation();openOrder(d.dataset.buy,'A',+d.dataset.px)}});
