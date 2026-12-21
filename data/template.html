@@ -87,6 +87,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
 .emFu:not(tr){animation:emFu 1.2s ease-out} .emFd:not(tr){animation:emFd 1.2s ease-out}
 tr.emFu>td{animation:emFu 1.2s ease-out} tr.emFd>td{animation:emFd 1.2s ease-out}
 .emPill{position:fixed;left:50%;transform:translateX(-50%);z-index:9999;display:none;padding:7px 14px;border-radius:99px;border:0;background:#191919;color:#fff;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.emPill.emPillIn{position:static;transform:none;left:auto;z-index:auto;background:#2a3b4d;border:1px solid #3d5a78}
 @media (prefers-reduced-motion:reduce){.emFu:not(tr),.emFd:not(tr),tr.emFu>td,tr.emFd>td{animation:none}}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .toolbar input{max-width:260px}
@@ -694,8 +695,15 @@ function flashSide(el){const r=el.getBoundingClientRect();
 function flashGo(k){const L=FLASH_OFF.filter(e=>e.isConnected&&flashSide(e)===k);if(!L.length)return;
   const e=k<0?L[L.length-1]:L[0];e.scrollIntoView({behavior:'smooth',block:'center'});
   setTimeout(()=>{if(!e.isConnected)return;e.classList.remove('emFu','emFd');void e.offsetWidth;e.classList.add(e.dataset.fl||'emFu');flashPills()},600)}
-function flashPill(id,k){let b=document.getElementById(id);if(b)return b;b=document.createElement('button');b.id=id;b.type='button';b.className='emPill';
-  b.style.cssText=k<0?'top:70px':'bottom:18px';b.onclick=()=>flashGo(k);document.body.appendChild(b);return b}
+function flashPill(id,k){let b=document.getElementById(id);
+  if(!b){b=document.createElement('button');b.id=id;b.type='button';b.className='emPill';b.onclick=()=>flashGo(k);document.body.appendChild(b)}
+  /* sur « Bourse en direct » : les pastilles s'affichent sous la liste (PC et téléphone), pas en bas de l'écran */
+  const dm=document.getElementById('dirMov');
+  if(dm){let sl=document.getElementById('dirPillSlot');if(!sl){sl=document.createElement('div');sl.id='dirPillSlot';sl.style.cssText='display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px';dm.insertAdjacentElement('afterend',sl)}
+    if(b.parentElement!==sl){b.classList.add('emPillIn');b.style.cssText='';sl.appendChild(b)}}
+  else if(b.classList.contains('emPillIn')||b.parentElement!==document.body){b.classList.remove('emPillIn');document.body.appendChild(b);b.style.cssText=k<0?'top:70px':'bottom:18px'}
+  else if(!b.style.cssText)b.style.cssText=k<0?'top:70px':'bottom:18px';
+  return b}
 function flashPills(){FLASH_OFF=FLASH_OFF.filter(e=>e.isConnected);
   const A=FLASH_OFF.filter(e=>flashSide(e)<0),B=FLASH_OFF.filter(e=>flashSide(e)>0);FLASH_OFF=A.concat(B);
   const nm=L=>new Set(L.map(e=>e.dataset.go||e.dataset.dsel)).size;
@@ -1132,7 +1140,7 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   V().innerHTML=`<div style="margin-top:0;padding:2px 2px 6px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     ${dirPillHtml()}
     <span class="muted" id="dirMaj" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>${majTxt()}</b></span></div>
-    <div class="muted" style="font-size:12px;margin-top:8px">${ph.note} ${ph.live?'<b>Ces cours ne sont pas en temps réel</b> : ils ne bougeront qu’après la clôture.':''}</div></div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${ph.note} ${ph.live?'<b>Cotations actualisées toutes les 5 minutes</b> pendant la séance (relevé périodique, pas de flux en temps réel).':''}</div></div>
   ${dirTerminal(rows)}
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Baromètre du marché <span class="muted" style="font-size:12px;font-weight:400">Bourse de Tunis, ${TRADABLE.length} valeurs</span></h3>${dirBaro(rows,true)}</div>
   <div class="grid g2" style="margin-top:14px">
