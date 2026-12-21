@@ -346,11 +346,35 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 .aiSway{display:grid;place-items:center;width:100%;height:100%;position:relative;will-change:transform}
 #aiFab{transition:none!important}
 .proGold{display:inline-block;padding:1px 10px;border-radius:7px;font-weight:800;letter-spacing:.06em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55)}
-@media(max-width:820px){.dirEcran{grid-template-columns:1fr !important;padding:12px !important}
- .dirEcran>div:first-child{display:contents}
- .dirEcran .dOrd1{order:1}.dirEcran .dOrd2{order:2}.dirEcran .dOrd3{order:3}.dirEcran .dOrd4{order:4}
- .dirEcran>div:nth-child(2){order:2}.dirEcran>div:nth-child(3){order:4}
- #dirMov{max-height:320px !important}
+.dBand2{display:grid;grid-template-columns:minmax(0,2fr) minmax(210px,1fr);gap:16px;align-items:start}
+.dChart{min-width:0}
+.dChH{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px;font-size:15px}
+.dChP{font-variant-numeric:tabular-nums}
+.dAct{margin-left:auto;display:inline-flex;gap:8px}
+.dBtn{font:inherit;font-size:13px;font-weight:700;border-radius:8px;padding:6px 16px;cursor:pointer;border:1px solid;background:transparent;min-height:34px}
+.dBtn.buy{color:#2bff88;border-color:#1a9a5f;background:rgba(26,154,95,.18)}.dBtn.buy:hover{background:rgba(26,154,95,.4)}
+.dBtn.sell{color:#ff4d57;border-color:#d93a3a;background:rgba(217,58,58,.16)}.dBtn.sell:hover:not(:disabled){background:rgba(217,58,58,.4)}
+.dBtn:disabled{opacity:.35;cursor:not-allowed}
+.dSide{display:grid;gap:10px;min-width:0}
+.dCard{background:#0b1522;border:1px solid #14283a;border-radius:10px;padding:8px 10px}
+.dCard h4{margin:0 0 4px;font-size:11.5px;font-weight:700;letter-spacing:.05em;color:#9fb6c9}
+.dMv{display:flex;justify-content:space-between;gap:8px;padding:3px 4px;font-size:13px;cursor:pointer;border-radius:5px}
+.dMv:hover{background:#12304a}.dMn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dMr{white-space:nowrap;font-weight:700}
+.dTtl{margin:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.04em}
+.dTab{display:grid;gap:10px}
+.dCol{border:1px solid #14283a;border-radius:8px;overflow:hidden;background:#060d16;min-width:0}
+.dHd,.dR{display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr 1fr 12px 20px 20px;align-items:center;gap:6px;padding:0 8px}
+.dHd{height:28px;font-size:10.5px;letter-spacing:.05em;color:#9fb6c9;text-transform:uppercase;background:#0b1522;border-bottom:1px solid #14283a}
+.dHd span:not(:first-child),.dR span.dPx,.dR span.dVo,.dR span.dVr{text-align:right}
+.dR{height:36px;cursor:pointer;background:#070b11;font-size:13px;font-variant-numeric:tabular-nums}.dR.alt{background:#0f2036}
+.dR:hover{outline:1px solid #3a506b;outline-offset:-1px}.dR.sel{outline:2px solid #9fc4ff;outline-offset:-2px}
+.dNm{font-weight:700;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6e0ec}
+.dPx{font-weight:700;font-size:14px}.dVo{color:#8fa1b6;font-size:12px}.dVr{font-weight:700}
+.dTri{justify-self:center;width:0;height:0;border-left:2.25px solid transparent;border-right:2.25px solid transparent}
+.dTri.up{border-bottom:4px solid #2bff88}.dTri.dn{border-top:4px solid #ff4d57}.dTri.eq{border:0;width:4px;height:1px;background:#8fa1b6}
+.dSp{width:20px;height:20px}
+@media(max-width:1100px){.dBand2{grid-template-columns:minmax(0,3fr) minmax(190px,2fr)}}
+@media(max-width:820px){.dirEcran{padding:12px !important}.dBand2{grid-template-columns:1fr}.dHd,.dR{gap:4px;padding:0 6px}}
  body.onDirect #aiFab{display:none}}
 #dirMov{scrollbar-width:thin;scrollbar-color:#3f7fb0 #0b1522}
 #dirMov::-webkit-scrollbar{width:8px}
@@ -1204,7 +1228,7 @@ function dirSonAuto(){if(dirSonOff)return;
     document.addEventListener('pointerdown',go,true);document.addEventListener('keydown',go,true)})}
 function dirSonStop(){if(dirAudio&&!dirAudio.paused)dirAudio.pause()}
 window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('/')[0]!=='direct')dirSonStop()});
-window.addEventListener('resize',()=>{const e=document.getElementById('dirEcran'),hd=document.querySelector('header.top');if(e)e.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')});
+window.addEventListener('resize',()=>{const e0=document.getElementById('dirEcran');if(e0&&dirLastN&&dirN()!==dirLastN)dirEcranDraw();const e=document.getElementById('dirEcran'),hd=document.querySelector('header.top');if(e)e.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')});
 let DIR_SNAPS=[],dirLoadT=null;
 /* charge les relevés du jour : tout au premier passage, ensuite seulement les nouveaux (un relevé toutes les 2 minutes : jusqu'à ~181 par séance) */
 async function dirFetchSnaps(cl){
@@ -1255,11 +1279,16 @@ function dirHover(el){const tip=el.querySelector('#dirTip2');if(!tip)return;
       const px=c.X(b.t);ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.style.display='';dot.setAttribute('cx',px);dot.setAttribute('cy',c.Y(b.v));dot.style.display='';
       const lab=b.clo?'Clôture':c.live?String(Math.floor(b.t/60)).padStart(2,'0')+' h '+String(b.t%60).padStart(2,'0'):dfr(D[b.t]);
       const idx=c.pts.indexOf(b),pv=c.live?c.prev:(idx>0?c.pts[idx-1].v:null),dv=pv?b.v/pv-1:null;
-      tip.innerHTML=`<b>${lab}</b><br>Valeur : <b>${fm(b.v)}</b>${pv?`<br>Veille : ${fm(pv)}${dv!=null?` &nbsp;<span style="color:${dv>=0?'#2bff88':'#ff4d57'}">${dv>=0?'+':''}${F2.format(dv*100)} %</span>`:''}`:''}`;
+      tip.innerHTML=`<b>${lab}</b><br>Valeur : <b>${fm(b.v)}</b>${b.vol?`<br>Volume : <b>${F0.format(b.vol)}</b> titres`:''}${pv?`<br>Veille : ${fm(pv)}${dv!=null?` &nbsp;<span style="color:${dv>=0?'#2bff88':'#ff4d57'}">${dv>=0?'+':''}${F2.format(dv*100)} %</span>`:''}`:''}`;
       tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'};
     sv.onmouseleave=()=>{ln.style.display='none';dot.style.display='none';tip.style.display='none'}})}
+let dirLastN=0;const dirN=()=>innerWidth<=700?1:(innerWidth<=1100?2:3);
+function dirVolSvg(gid,pts){const c=DIR_CH[gid];if(!c||!pts||pts.length<2)return'';const W=c.W,H=56,base=H-4;let mx=1;const bars=[];
+  for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k];if(b.clo||!b.vol)continue;const dv=b.vol-(a.vol||0);if(dv>0){bars.push([b,dv,b.v>=a.v]);mx=Math.max(mx,dv)}}
+  if(!bars.length)return'';const sp=(c.X(pts[pts.length-1].t)-c.X(pts[0].t))/pts.length,bw=Math.max(1.5,sp*.7);
+  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><text x="56" y="11" style="font-size:10.5px;fill:#9fb6c9">Volume par relevé</text>${bars.map(([b,dv,u])=>{const h=Math.max(1,dv/mx*(H-20));return`<rect x="${(c.X(b.t)-bw/2).toFixed(1)}" y="${(base-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${u?'#2bff88':'#ff4d57'}" fill-opacity=".6"/>`}).join('')}</svg>`}
 function dirEcranDraw(rowsFallback){
-  const el=$('dirEcran');if(!el)return;const SN='TUNINDEX',SEL=dirSel;const oldMov=el.querySelector('#dirMov'),movTop=oldMov?oldMov.scrollTop:0;
+  const el=$('dirEcran');if(!el)return;const SN='TUNINDEX',SEL=dirSel;
   const last=DIR_SNAPS.length?DIR_SNAPS[DIR_SNAPS.length-1]:null;
   let list,idxNow,idxPrev,caption='',pts=null,tiNow=null,tiPrev=null,spts=null,sPrev=null,sNow=null;
   /* clo : la clôture officielle de cette séance est arrivée (vers 16 h) : elle remplace le dernier relevé de la journée dans tout l'écran */
@@ -1270,7 +1299,7 @@ function dirEcranDraw(rowsFallback){
     const prevOf=n=>{try{const s=S(n);return s.c[lastIdx(s.c,ref)]}catch(e){return null}};
     list=TRADABLE.filter(n=>v[n]).map(n=>{const p=prevOf(n);return{name:n,c:v[n],day:p?v[n]/p-1:null,v:vo[n]||0}}).filter(x=>x.day!=null);
     idxNow=v[SN];idxPrev=prevOf(SN);tiNow=v['TUNINDEX'];tiPrev=prevOf('TUNINDEX');
-    if(SEL){sNow=v[SEL];sPrev=prevOf(SEL);spts=ptClo(DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SEL],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean),SEL)}
+    if(SEL){sNow=v[SEL];sPrev=prevOf(SEL);spts=ptClo(DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SEL],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m,vol:dirSnapVol(s)[SEL]||0}:null}).filter(Boolean),SEL)}
     pts=ptClo(DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SN],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean),SN);
     const u=dirHM(last.at);caption=clo?`Cours de clôture · séance du ${dfr(jour)}`:`Dernier relevé : ${String(u.h).padStart(2,'0')} h ${String(u.m).padStart(2,'0')} · séance du ${dfr(jour)}`}
   else{list=(rowsFallback||TRADABLE.map(n=>snap(n)).filter(x=>x&&x.day!=null&&x.c!=null)).map(x=>({name:x.name,c:x.c,day:x.day,v:x.v||0}));
@@ -1289,28 +1318,30 @@ function dirEcranDraw(rowsFallback){
   const dIdx=idxNow&&idxPrev?idxNow/idxPrev-1:null,col=v=>v==null||Math.abs(v)<.00005?'#9fb6c9':v>0?'#2bff88':'#ff4d57';
   const pc=v=>v==null?'–':(v>0?'+':'')+F2.format(v*100)+' %',iv=v=>v?F2.format(v):'–';
   const row=x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px"><span style="color:${col(x.day)};min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap"><span style="margin-right:10px">${px(x.c)}</span><b style="color:${col(x.day)}">${pc(x.day)}</b></span></div>`;
-  const H=SEL?210:250;
-  const svgT=dirChartSvg(pts,idxPrev,!!last,'#6bb8ee','dirGrT',H,'Pas encore de relevé pour cette séance');
-  const svgS=SEL?dirChartSvg(spts,sPrev,!!last,'#ffb347','dirGrS',H,'Pas encore de relevé pour cette valeur'):'';
+  const tName=SEL||'TUNINDEX',tPts=SEL?spts:pts,tPrev=SEL?sPrev:idxPrev,tNow=SEL?sNow:idxNow,tD=SEL?dSel:dIdx;
+  const svgM=dirChartSvg(tPts,tPrev,!!last,SEL?'#ffb347':'#6bb8ee','dirGrM',250,SEL?'Pas encore de relevé pour cette valeur':'Pas encore de relevé pour cette séance');
+  const svgV=SEL?dirVolSvg('dirGrM',tPts):'';
+  const tPx=SEL?((list.find(x=>x.name===SEL)||{}).c||sNow):null,tHeld=SEL&&held.has(SEL);
   {const hd=document.querySelector('header.top');el.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')}
   const ph0=seancePhase(tunisNow());
   const tkS=mov.slice(0,30).map(x=>`<span style="margin-right:28px"><b style="color:#fff;font-weight:500">${esc(x.name)}</b> ${px(x.c)} <b style="color:${col(x.day)};font-weight:500">${pc(x.day)}</b></span>`).join('')||'<span style="margin-right:28px">En attente des premiers relevés de la séance</span>';
   const tkD=-(((Date.now()-dirTkT0)/1000)%70);
-  el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirBand" style="margin-top:14px"><div class="dirFix" title="Heure du dernier relevé de cours"><i class="dirDot" style="background:${ph0.live?'#2bff88':'#7a8794'}"></i><span class="dirRel">${clo?'CLÔTURE':last?`${String(dirHM(last.at).h).padStart(2,'0')} H ${String(dirHM(last.at).m).padStart(2,'0')}`:`${dfr(D[LAST]).slice(0,5)}`}</span><span style="margin:0 7px;color:#4d6477">·</span>${ph0.live?'SÉANCE EN COURS':'MARCHÉ FERMÉ'}</div><div class="dirTk"><div style="animation-delay:${tkD}s">${tkS}${tkS}</div></div></div><div class="dirEcran" style="margin-top:0;background:#060d16 url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M28 0H0V28' fill='none' stroke='%2310202f' stroke-width='1'/%3E%3C/svg%3E&quot;);border:1px solid #14283a;border-top:0;color:#fff;border-radius:0 0 12px 12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
-    <div><div class="dOrd1" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
-      <div class="dOrd1" data-dsel="" style="cursor:pointer;background:${dirSel?'#0b1522':'#12304a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
-      <div class="dOrd3" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS ACTIVES (${mov.length}) <span style="margin-left:6px;color:#2bff88;letter-spacing:0" title="Valeurs en hausse">▲ ${up.length}</span> <span style="margin-left:4px;color:#ff4d57;letter-spacing:0" title="Valeurs en baisse">▼ ${dn.length}</span></div>
-      <div id="dirMov" class="dOrd3" style="max-height:300px;overflow:auto;padding-right:4px">${mov.length?mov.map(x=>`<div data-dsel="${esc(x.name)}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:12px;background:${dirSel===x.name?'#12304a':'transparent'}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap;color:#cfe0ee">${px(x.c)}</span><span style="white-space:nowrap;color:${col(x.day)};min-width:54px;text-align:right">${pc(x.day)}</span><span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc()}">${dirRing('#1a9a5f',0)}</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc()}">${dirRing('#d93a3a',1)}</span>`:`<span aria-disabled="true" title="Vendre ${esc(x.name)} : pas en portefeuille" style="${dirCirc()};cursor:not-allowed;opacity:.28">${dirRing('#9fb6c9',1)}</span>`}</div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">Aucune valeur ne bouge pour le moment.</div>'}</div></div>
-    <div style="min-width:0"><div style="font-size:15px;margin-bottom:6px"><b>TUNINDEX</b> &nbsp;${iv(idxNow)} <b style="color:${col(dIdx)}">${pc(dIdx)}</b></div>
-      ${svgT}
-      ${SEL?`<div style="height:12px"></div><div style="font-size:15px;margin-bottom:6px;color:#ffb347"><b>${esc(SEL)}</b> &nbsp;${sNow?F3.format(sNow):'–'} <b style="color:${col(dSel)}">${pc(dSel)}</b></div>${svgS}`:''}
-      <div style="font-size:11px;color:#9fb6c9;margin-top:4px">${caption}</div></div>
-    <div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:6px">PLUS FORTS VOLUMES DU JOUR</div>
-      ${topV.length?topV.map(rowV).join(''):'<div style="font-size:12px;color:#9fb6c9">Pas encore de volumes.</div>'}
-      <div style="height:14px"></div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:6px">PALMARÈS ACTIONS</div>
-      ${up.slice(0,4).map(row).join('')}<div style="height:8px"></div>${dn.slice(0,4).map(row).join('')}
-      </div></div>`;
-  const nm=el.querySelector('#dirMov');if(nm)nm.scrollTop=movTop;
+  const sorted=[...list].sort((p,q)=>q.day-p.day),flat=Object.assign([],{});
+  const nCol=dirN();dirLastN=nCol;
+  const rowT=(x,k,isIdx)=>{const d=isIdx?dTi:x.day,cl=d==null||Math.abs(d)<.00005?'eq':d>0?'up':'dn';
+    const bs=isIdx?'<span class="dSp"></span><span class="dSp"></span>':`<span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc()}">${dirRing('#1a9a5f',0)}</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc()}">${dirRing('#d93a3a',1)}</span>`:`<span aria-disabled="true" title="Vendre ${esc(x.name)} : pas en portefeuille" style="${dirCirc()};cursor:not-allowed;opacity:.28">${dirRing('#9fb6c9',1)}</span>`}`;
+    return `<div class="dR${k%2?' alt':''}${(isIdx?!dirSel:dirSel===x.name)?' sel':''}" data-dsel="${isIdx?'':esc(x.name)}"><span class="dNm">${isIdx?'TUNINDEX':esc(x.name)}</span><span class="dPx">${isIdx?iv(tiNow):px(x.c)}</span><span class="dVo">${isIdx?'':F0.format(x.v||0)}</span><span class="dVr" style="color:${col(d)}">${pc(d)}</span><span class="dTri ${cl}"></span>${bs}</div>`};
+  const allR=[{idx:1}].concat(sorted),per=Math.ceil(allR.length/nCol);
+  const cols=[];for(let c=0;c<nCol;c++){const part=allR.slice(c*per,(c+1)*per);cols.push(`<div class="dCol"><div class="dHd"><span>Valeur</span><span>Cours</span><span>Volume</span><span>Var.</span><span></span><span></span><span></span></div>${part.map((x,j)=>rowT(x,c*per+j,!!x.idx)).join('')}</div>`)}
+  const cardMv=(ttl,arr,vol)=>`<div class="dCard"><h4>${ttl}</h4>${arr.length?arr.map(x=>`<div class="dMv" data-dsel="${esc(x.name)}"><span class="dMn">${esc(x.name)}</span><span class="dMr">${vol?F0.format(x.v)+' titres':pc(x.day)}</span></div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">–</div>'}</div>`;
+  const cardUp=cardMv('PLUS FORTES HAUSSES',up.slice(0,4)).replace(/class="dMr"/g,'class="dMr" style="color:#2bff88"');
+  const cardDn=cardMv('PLUS FORTES BAISSES',dn.slice(0,4)).replace(/class="dMr"/g,'class="dMr" style="color:#ff4d57"');
+  const btns=SEL&&tPx?`<span class="dAct"><button type="button" class="dBtn buy" data-px="${tPx}" data-buy="${esc(SEL)}">Acheter</button>${tHeld?`<button type="button" class="dBtn sell" data-px="${tPx}" data-sell="${esc(SEL)}">Vendre</button>`:`<button type="button" class="dBtn sell" disabled title="Pas en portefeuille">Vendre</button>`}</span>`:'';
+  el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirBand" style="margin-top:14px"><div class="dirFix" title="Heure du dernier relevé de cours"><i class="dirDot" style="background:${ph0.live?'#2bff88':'#7a8794'}"></i><span class="dirRel">${clo?'CLÔTURE':last?`${String(dirHM(last.at).h).padStart(2,'0')} H ${String(dirHM(last.at).m).padStart(2,'0')}`:`${dfr(D[LAST]).slice(0,5)}`}</span><span style="margin:0 7px;color:#4d6477">·</span>${ph0.live?'SÉANCE EN COURS':'MARCHÉ FERMÉ'}</div><div class="dirTk"><div style="animation-delay:${tkD}s">${tkS}${tkS}</div></div></div><div class="dirEcran" style="margin-top:0;background:#060d16 url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M28 0H0V28' fill='none' stroke='%2310202f' stroke-width='1'/%3E%3C/svg%3E&quot;);border:1px solid #14283a;border-top:0;color:#fff;border-radius:0 0 12px 12px;padding:16px">
+    <div class="dBand2"><div class="dChart"><div class="dChH"><b>${esc(tName)}</b><span class="dChP">${tNow?(tNow>=1000?F2:F3).format(tNow):'–'}</span><b style="color:${col(tD)}">${pc(tD)}</b>${btns}</div>${svgM}${svgV}<div style="font-size:11px;color:#9fb6c9;margin-top:4px">${caption}</div></div>
+      <div class="dSide">${cardUp}${cardDn}${cardMv('PLUS FORTS VOLUMES DU JOUR',topV.slice(0,3),true)}</div></div>
+    <div class="dTtl">TOUTES LES VALEURS <span style="margin-left:10px;color:#2bff88;letter-spacing:0" title="Valeurs en hausse">▲ ${up.length}</span> <span style="margin-left:6px;color:#ff4d57;letter-spacing:0" title="Valeurs en baisse">▼ ${dn.length}</span> <span style="margin-left:6px;color:#9fb6c9;letter-spacing:0" title="Valeurs inchangées">= ${list.length-up.length-dn.length}</span></div>
+    <div class="dTab" style="grid-template-columns:repeat(${nCol},minmax(0,1fr))">${cols.join('')}</div></div>`;
   if(last)flashRun('dir',Object.fromEntries(list.map(x=>[x.name,x.c])),el);else FLASH_PX.dir=null;
   dirHover(el);
   el.querySelectorAll('[data-dsel]').forEach(d=>{d.onclick=()=>{dirSelTouched=true;dirSel=d.dataset.dsel||null;dirEcranDraw(rowsFallback)}})
