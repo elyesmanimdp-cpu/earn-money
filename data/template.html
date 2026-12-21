@@ -1337,7 +1337,7 @@ function tunisNow(){const f=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Tu
 function seancePhase(T){const t=T.h*60+T.m,we=T.wd==='Sat'||T.wd==='Sun';
   if(we)return{live:false,label:'Séance fermée',note:'Week-end : la Bourse de Tunis rouvre lundi à 9 h.'};
   if(t<SEANCE_H.pre)return{live:false,label:'Séance fermée',note:'La séance ouvre à 9 h (préouverture à 8 h 30).'};
-  if(t<SEANCE_H.open)return{live:true,label:'Séance ouverte',note:'Préouverture en cours, la négociation commence à 9 h.'};
+  if(t<SEANCE_H.open)return{live:false,label:'Séance fermée',note:'Préouverture en cours, la négociation commence à 9 h.'};
   if(t<SEANCE_H.cont)return{live:true,label:'Séance ouverte',note:'La négociation continue dure jusqu’à 14 h.'};
   if(t<SEANCE_H.end)return{live:true,label:'Séance ouverte',note:'Fixing de clôture à 14 h 05, dernières négociations jusqu’à 14 h 15.'};
   return{live:false,label:'Séance fermée',note:'La séance est terminée pour aujourd’hui.'}}
