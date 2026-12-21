@@ -1246,7 +1246,7 @@ function dirHover(el){const tip=el.querySelector('#dirTip2');if(!tip)return;
     const fm=v=>(v>=1000?F2:F3).format(v);
     sv.onmousemove=e=>{const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.W;let b=null,bd=1e9;c.pts.forEach(p=>{const d=Math.abs(c.X(p.t)-x);if(d<bd){bd=d;b=p}});if(!b)return;
       const px=c.X(b.t);ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.style.display='';dot.setAttribute('cx',px);dot.setAttribute('cy',c.Y(b.v));dot.style.display='';
-      const lab=c.live?String(Math.floor(b.t/60)).padStart(2,'0')+' h '+String(b.t%60).padStart(2,'0'):dfr(D[b.t]);
+      const lab=b.clo?'Clôture':c.live?String(Math.floor(b.t/60)).padStart(2,'0')+' h '+String(b.t%60).padStart(2,'0'):dfr(D[b.t]);
       const idx=c.pts.indexOf(b),pv=c.live?c.prev:(idx>0?c.pts[idx-1].v:null),dv=pv?b.v/pv-1:null;
       tip.innerHTML=`<b>${lab}</b><br>Valeur : <b>${fm(b.v)}</b>${pv?`<br>Veille : ${fm(pv)}${dv!=null?` &nbsp;<span style="color:${dv>=0?'#2bff88':'#ff4d57'}">${dv>=0?'+':''}${F2.format(dv*100)} %</span>`:''}`:''}`;
       tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'};
@@ -1255,13 +1255,17 @@ function dirEcranDraw(rowsFallback){
   const el=$('dirEcran');if(!el)return;const SN='TUNINDEX',SEL=dirSel;const oldMov=el.querySelector('#dirMov'),movTop=oldMov?oldMov.scrollTop:0;
   const last=DIR_SNAPS.length?DIR_SNAPS[DIR_SNAPS.length-1]:null;
   let list,idxNow,idxPrev,caption='',pts=null,tiNow=null,tiPrev=null,spts=null,sPrev=null,sNow=null;
-  if(last){const jour=last.jour,ref=jour>D[LAST]?LAST:LAST-1;const v=dirSnapVals(last),vo=dirSnapVol(last);
+  /* clo : la clôture officielle de cette séance est arrivée (vers 16 h) : elle remplace le dernier relevé de la journée dans tout l'écran */
+  const clo=!!last&&last.jour===D[LASTC];
+  if(last){const jour=last.jour,ref=jour>D[LAST]?LAST:LAST-1;let v=dirSnapVals(last),vo=dirSnapVol(last);
+    if(clo){v={};vo={};for(const n in DATA.stocks){const s=DATA.stocks[n];if(s.c[LASTC]>0)v[n]=s.c[LASTC];if(s.v[LASTC]>0)vo[n]=s.v[LASTC]}}
+    const ptClo=(a,n)=>{if(clo&&v[n]&&a.length)a.push({t:Math.max(14*60+30,a[a.length-1].t+1),v:v[n],clo:true});return a};
     const prevOf=n=>{try{const s=S(n);return s.c[lastIdx(s.c,ref)]}catch(e){return null}};
     list=TRADABLE.filter(n=>v[n]).map(n=>{const p=prevOf(n);return{name:n,c:v[n],day:p?v[n]/p-1:null,v:vo[n]||0}}).filter(x=>x.day!=null);
     idxNow=v[SN];idxPrev=prevOf(SN);tiNow=v['TUNINDEX'];tiPrev=prevOf('TUNINDEX');
-    if(SEL){sNow=v[SEL];sPrev=prevOf(SEL);spts=DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SEL],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean)}
-    pts=DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SN],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean);
-    const u=dirHM(last.at);caption=`Dernier relevé : ${String(u.h).padStart(2,'0')} h ${String(u.m).padStart(2,'0')} · séance du ${dfr(jour)}`}
+    if(SEL){sNow=v[SEL];sPrev=prevOf(SEL);spts=ptClo(DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SEL],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean),SEL)}
+    pts=ptClo(DIR_SNAPS.map(s=>{const m=dirSnapVals(s)[SN],t=dirHM(s.at);return m?{t:t.h*60+t.m,v:m}:null}).filter(Boolean),SN);
+    const u=dirHM(last.at);caption=clo?`Cours de clôture · séance du ${dfr(jour)}`:`Dernier relevé : ${String(u.h).padStart(2,'0')} h ${String(u.m).padStart(2,'0')} · séance du ${dfr(jour)}`}
   else{list=(rowsFallback||TRADABLE.map(n=>snap(n)).filter(x=>x&&x.day!=null&&x.c!=null)).map(x=>({name:x.name,c:x.c,day:x.day,v:x.v||0}));
     const s=S(SN),li=lastIdx(s.c);idxNow=s.c[li];idxPrev=s.c[lastIdx(s.c,li-1)];if(SEL){const q=S(SEL);sNow=q.c[lastIdx(q.c)];sPrev=null;spts=[];for(let i=Math.max(0,LAST-39);i<=LAST;i++)if(q.c[i]!=null)spts.push({t:i,v:q.c[i]})}
     {const s0=S('TUNINDEX'),l0=lastIdx(s0.c);tiNow=s0.c[l0];tiPrev=s0.c[lastIdx(s0.c,l0-1)]}
@@ -1285,7 +1289,7 @@ function dirEcranDraw(rowsFallback){
   const ph0=seancePhase(tunisNow());
   const tkS=mov.slice(0,30).map(x=>`<span style="margin-right:28px"><b style="color:#fff;font-weight:500">${esc(x.name)}</b> ${px(x.c)} <b style="color:${col(x.day)};font-weight:500">${pc(x.day)}</b></span>`).join('')||'<span style="margin-right:28px">En attente des premiers relevés de la séance</span>';
   const tkD=-(((Date.now()-dirTkT0)/1000)%70);
-  el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirBand" style="margin-top:14px"><div class="dirFix" title="Heure du dernier relevé de cours"><i class="dirDot" style="background:${ph0.live?'#2bff88':'#7a8794'}"></i><span class="dirRel">${last?`${String(dirHM(last.at).h).padStart(2,'0')} H ${String(dirHM(last.at).m).padStart(2,'0')}`:`${dfr(D[LAST]).slice(0,5)}`}</span><span style="margin:0 7px;color:#4d6477">·</span>${ph0.live?'SÉANCE EN COURS':'MARCHÉ FERMÉ'}</div><div class="dirTk"><div style="animation-delay:${tkD}s">${tkS}${tkS}</div></div></div><div class="dirEcran" style="margin-top:0;background:#060d16 url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M28 0H0V28' fill='none' stroke='%2310202f' stroke-width='1'/%3E%3C/svg%3E&quot;);border:1px solid #14283a;border-top:0;color:#fff;border-radius:0 0 12px 12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
+  el.innerHTML=`<div id="dirTip2" style="position:fixed;display:none;z-index:20;pointer-events:none;background:rgba(10,30,48,.92);border:1px solid #3f7fb0;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap"></div><div class="dirBand" style="margin-top:14px"><div class="dirFix" title="Heure du dernier relevé de cours"><i class="dirDot" style="background:${ph0.live?'#2bff88':'#7a8794'}"></i><span class="dirRel">${clo?'CLÔTURE':last?`${String(dirHM(last.at).h).padStart(2,'0')} H ${String(dirHM(last.at).m).padStart(2,'0')}`:`${dfr(D[LAST]).slice(0,5)}`}</span><span style="margin:0 7px;color:#4d6477">·</span>${ph0.live?'SÉANCE EN COURS':'MARCHÉ FERMÉ'}</div><div class="dirTk"><div style="animation-delay:${tkD}s">${tkS}${tkS}</div></div></div><div class="dirEcran" style="margin-top:0;background:#060d16 url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M28 0H0V28' fill='none' stroke='%2310202f' stroke-width='1'/%3E%3C/svg%3E&quot;);border:1px solid #14283a;border-top:0;color:#fff;border-radius:0 0 12px 12px;padding:16px;display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(210px,280px);gap:18px">
     <div><div class="dOrd1" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px">INDICES BOURSIERS</div>
       <div class="dOrd1" data-dsel="" style="cursor:pointer;background:${dirSel?'#0b1522':'#12304a'};padding:8px 10px;border-radius:6px;font-size:13px"><b>TUNINDEX</b><div style="display:flex;justify-content:space-between;gap:6px;margin-top:3px"><span>${iv(tiNow)}</span><b style="color:${col(dTi)}">${pc(dTi)}</b></div></div>
       <div class="dOrd3" style="font-size:12px;font-weight:700;letter-spacing:.04em;margin:14px 0 6px">VALEURS ACTIVES (${mov.length}) <span style="margin-left:6px;color:#2bff88;letter-spacing:0" title="Valeurs en hausse">▲ ${up.length}</span> <span style="margin-left:4px;color:#ff4d57;letter-spacing:0" title="Valeurs en baisse">▼ ${dn.length}</span></div>
