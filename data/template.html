@@ -1182,7 +1182,7 @@ function dirSonLabels(){const bt=$('dirSon');if(bt)bt.textContent=dirAudio&&!dir
 function dirSonAuto(){if(dirSonOff)return;
   if(!dirAudio){dirAudio=new Audio('audio/fond-actualites.mp3');dirAudio.loop=true;dirAudio.volume=.02}
   if(!dirAudio.paused){dirSonLabels();return}
-  dirAudio.play().then(dirSonLabels).catch(()=>{const go=()=>{document.removeEventListener('pointerdown',go,true);document.removeEventListener('keydown',go,true);
+  dirAudio.play().then(dirSonLabels).catch(()=>{const go=ev=>{if(ev&&ev.target&&ev.target.closest&&ev.target.closest('#dirSon'))return;/* le clic sur le bouton musique est géré par le bouton lui-même */document.removeEventListener('pointerdown',go,true);document.removeEventListener('keydown',go,true);
     if(!dirSonOff&&$('dirEcran')&&dirAudio.paused)dirAudio.play().then(dirSonLabels).catch(()=>{})};
     document.addEventListener('pointerdown',go,true);document.addEventListener('keydown',go,true)})}
 function dirSonStop(){if(dirAudio&&!dirAudio.paused)dirAudio.pause()}
