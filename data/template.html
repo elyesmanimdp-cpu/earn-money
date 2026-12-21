@@ -711,8 +711,9 @@ function flashRun(key,cur,root){const old=FLASH_PX[key];FLASH_PX[key]=cur;if(!ol
 window.addEventListener('scroll',()=>{if(FLASH_OFF.length)flashPills()},true);
 window.addEventListener('hashchange',()=>{FLASH_OFF=[];['emPillT','emPillB'].forEach(i=>{const b=document.getElementById(i);if(b)b.style.display='none'})});
 function flashCur(){const o={};for(const n in DATA.stocks){const c=DATA.stocks[n].c[LAST];if(c!=null)o[n]=c}return o}
+function dirMajUpd(){const e=$('dirMaj');if(e)e.innerHTML=`Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>${majTxt()}</b>`}/* l'en-tête de « Bourse en direct » suit le dernier relevé, même quand la page était déjà affichée */
 function liveRefresh(){
-  try{alertBadge();newsBar()}catch(e){}
+  try{alertBadge();newsBar();dirMajUpd()}catch(e){}
   const pg=location.hash.slice(1).split('/')[0]||'accueil';
   if(!['accueil','marche','portefeuille'].includes(pg))return;
   if(document.querySelector('.modal.on'))return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
@@ -1130,7 +1131,7 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   const li=(x)=>`<tr class="click" data-go="${esc(x.name||x.n)}"><td>${esc(x.name||x.n)}</td><td class="num">${px(x.c)}</td><td class="num ${cls(x.day)}">${pct(x.day)}</td></tr>`;
   V().innerHTML=`<div style="margin-top:0;padding:2px 2px 6px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     ${dirPillHtml()}
-    <span class="muted" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>${majTxt()}</b></span></div>
+    <span class="muted" id="dirMaj" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>${majTxt()}</b></span></div>
     <div class="muted" style="font-size:12px;margin-top:8px">${ph.note} ${ph.live?'<b>Ces cours ne sont pas en temps réel</b> : ils ne bougeront qu’après la clôture.':''}</div></div>
   ${dirTerminal(rows)}
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Baromètre du marché <span class="muted" style="font-size:12px;font-weight:400">Bourse de Tunis, ${TRADABLE.length} valeurs</span></h3>${dirBaro(rows,true)}</div>
