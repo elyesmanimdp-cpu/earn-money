@@ -1,6 +1,10 @@
 """Earn Money (EM) - cours pendant la seance, depuis le serveur « 9 h - 14 h ».
 
+<<<<<<< Updated upstream
 Lit sur ilboursa la page « Cotations de A a Z » toutes les 5 minutes, de 9 h a 15 h (heure de Tunis),
+=======
+Lit sur ilboursa la page « Cotations de A a Z » toutes les 3 minutes (180 s), de 9 h a 15 h (heure de Tunis),
+>>>>>>> Stashed changes
 et envoie chaque releve a la fonction Supabase « seance », qui le range dans la table cours_seance.
 
 Ce script est autonome. A placer dans C:\\EarnMoney, avec :
@@ -21,7 +25,11 @@ IB = 'https://www.ilboursa.com'
 JOURNAL = os.path.join(ICI, 'journal_seance.txt')
 URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co/functions/v1/seance'
 CLE = os.path.join(ICI, 'cle_seance.txt')
+<<<<<<< Updated upstream
 PAS = 300  # secondes entre deux releves
+=======
+PAS = 180  # secondes entre deux releves (3 minutes)
+>>>>>>> Stashed changes
 DEBUT, FIN = (8, 58), (15, 0)
 
 
@@ -152,7 +160,7 @@ def main():
                 un_releve(); erreurs = 0
             except Exception as e:
                 erreurs += 1; log('Releve rate (%d) :' % erreurs, type(e).__name__, e)
-        time.sleep(PAS - (time.time() % PAS))  # prochain multiple de 5 minutes
+        time.sleep(PAS - (time.time() % PAS))  # prochain multiple de 3 minutes (9:00, 9:03, 9:06, ...)
 
 
 if __name__ == '__main__':
