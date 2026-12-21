@@ -628,7 +628,7 @@ function volAmpHTML(n){const s=seance(n,LAST),r=seanceRef(n,LAST);if(!s)return'<
   ${row('Plus haut vs clôture de la veille',col(s.hi))}${row('Plus bas vs clôture de la veille',col(s.lo))}${row('Clôture vs clôture de la veille',col(s.cl))}
   ${row('Amplitude de la séance (plus haut − plus bas)',`${pct(s.hi-s.lo,false)}${r?` · habituellement ${pct(r.amp,false)}`:''}`)}</div>
   <div class="muted" style="font-size:12px;margin-top:6px">%VOL = titres échangés sur la valeur ÷ titres échangés sur tout le marché ce jour-là (méthode du fichier STAT BOURSE).</div>`}
-function alertesHTML(n){const L=[];for(let i=LAST;i>=Math.max(1,LAST-19);i--){alertes(n,i).forEach(a=>L.push([i,a]))}
+function alertesHTML(n){const L=[],SI=SIGI();for(let i=SI;i>=Math.max(1,SI-19);i--){alertes(n,i).forEach(a=>L.push([i,a]))}
   return`<h3>Alertes et anomalies (20 dernières séances)</h3>${L.length?`<div style="font-size:13px;line-height:1.55">${L.map(([i,a])=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><span class="muted">${dfr(D[i])}</span> · <span class="${a.dir>0?'up':a.dir<0?'down':''}">${a.dir>0?'▲':a.dir<0?'▼':'●'}</span> ${a.txt}</div>`).join('')}</div>`:'<div class="muted" style="font-size:13px">Aucun pic ni mouvement anormal sur les 20 dernières séances.</div>'}`}
 function fundOf(n,c){const f=fundAll()[n];if(!f)return null;const bpa=+f.bpa,dpa=+f.dpa;return{...f,per:bpa>0?c/bpa:null,rdt:dpa>0?dpa/c:null}}
 function levels(name,i){
@@ -2910,7 +2910,7 @@ function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[],reb:[],el
   mvt.sort((x,y)=>y.p-x.p);
   buy.sort((x,y)=>y.r.score-x.r.score);sell.sort((x,y)=>x.r.score-y.r.score);
   const lim=D[Math.max(0,SI-21)],div=(a.divs||[]).filter(v=>v.d>=lim).slice().reverse();return _ALR={key,buy,sell,div,reb,elan,bas2,mvt}}
-const alertKey=(x,type)=>type==='D'?'DIV|'+x.n+'|'+x.d:D[LAST]+'|'+type+'|'+x.n;
+const alertKey=(x,type)=>type==='D'?'DIV|'+x.n+'|'+x.d:D[SIGI()]+'|'+type+'|'+x.n;/* date de la dernière clôture tant que la séance est en cours : les alertes déjà vues ne reviennent pas */
 function alertSeen(){const a=acct();return new Set((a&&a.alertSeen)||[])}
 function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length+L.div.filter(x=>!seen.has(alertKey(x,'D'))).length+L.reb.filter(x=>!seen.has(alertKey(x,'R'))).length+L.elan.filter(x=>!seen.has(alertKey(x,'E'))).length+L.bas2.filter(x=>!seen.has(alertKey(x,'B'))).length+L.mvt.filter(x=>!seen.has(alertKey(x,'M'))).length;
   b.textContent=n>99?'99+':n;b.style.display=n?'':'none';b.style.background='#d63031'}catch(e){console.warn(e)}}
