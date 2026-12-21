@@ -348,6 +348,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 .proGold{display:inline-block;padding:1px 10px;border-radius:7px;font-weight:800;letter-spacing:.06em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55)}
 .dDock{position:fixed;left:50%;transform:translateX(-50%);width:min(660px,calc(100vw - 16px));z-index:6;background:rgba(6,13,22,.97);border:1px solid #3f7fb0;border-top:0;border-radius:0 0 12px 12px;padding:8px 12px 6px;box-shadow:0 10px 26px rgba(0,0,0,.6)}
 .dDock .dChH{margin-bottom:2px;font-size:14px}.dDock .dBtn{padding:3px 12px;min-height:28px;font-size:12px}
+@media(min-width:821px){.dBand2{position:sticky;top:calc(var(--dirTop,0px) + 34px);z-index:5;background:#060d16;margin:0 -8px;padding:6px 8px 10px;border-bottom:1px solid #14283a}}
 .dBand2{display:grid;grid-template-columns:minmax(0,2fr) minmax(210px,1fr);gap:16px;align-items:start}
 .dChart{min-width:0}
 .dChH{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px;font-size:15px}
@@ -1289,7 +1290,7 @@ function dirVolSvg(gid,pts){const c=DIR_CH[gid];if(!c||!pts||pts.length<2)return
   for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k];if(b.clo||!b.vol)continue;const dv=b.vol-(a.vol||0);if(dv>0){bars.push([b,dv,b.v>=a.v]);mx=Math.max(mx,dv)}}
   if(!bars.length)return'';const sp=(c.X(pts[pts.length-1].t)-c.X(pts[0].t))/pts.length,bw=Math.max(1.5,sp*.7);
   return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><text x="56" y="11" style="font-size:10.5px;fill:#9fb6c9">Volume par relevé</text>${bars.map(([b,dv,u])=>{const h=Math.max(1,dv/mx*(H-20));return`<rect x="${(c.X(b.t)-bw/2).toFixed(1)}" y="${(base-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${u?'#2bff88':'#ff4d57'}" fill-opacity=".6"/>`}).join('')}</svg>`}
-function dirDockUpd(){const d=document.getElementById('dirDock'),c=document.querySelector('#dirEcran .dChart');if(!d||!c)return;
+function dirDockUpd(){const d=document.getElementById('dirDock'),c=document.querySelector('#dirEcran .dChart');if(!d||!c)return;if(innerWidth>820){d.style.display='none';return}
   const hd=document.querySelector('header.top'),top=(hd?hd.offsetHeight:0)+34,show=c.getBoundingClientRect().bottom<top+10;
   d.style.top=top+'px';d.style.display=show?'block':'none'}
 window.addEventListener('scroll',dirDockUpd,{passive:true});window.addEventListener('resize',dirDockUpd);
@@ -1324,9 +1325,9 @@ function dirEcranDraw(rowsFallback){
   const pc=v=>v==null?'–':(v>0?'+':'')+F2.format(v*100)+' %',iv=v=>v?F2.format(v):'–';
   const row=x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px"><span style="color:${col(x.day)};min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap"><span style="margin-right:10px">${px(x.c)}</span><b style="color:${col(x.day)}">${pc(x.day)}</b></span></div>`;
   const tName=SEL||'TUNINDEX',tPts=SEL?spts:pts,tPrev=SEL?sPrev:idxPrev,tNow=SEL?sNow:idxNow,tD=SEL?dSel:dIdx;
-  const svgM=dirChartSvg(tPts,tPrev,!!last,SEL?'#ffb347':'#6bb8ee','dirGrM',250,SEL?'Pas encore de relevé pour cette valeur':'Pas encore de relevé pour cette séance');
+  const svgM=dirChartSvg(tPts,tPrev,!!last,SEL?'#ffb347':'#6bb8ee','dirGrM',innerWidth>820?175:250,SEL?'Pas encore de relevé pour cette valeur':'Pas encore de relevé pour cette séance');
   const svgV=SEL?dirVolSvg('dirGrM',tPts):'';
-  const svgD=dirChartSvg(tPts,tPrev,!!last,SEL?'#ffb347':'#6bb8ee','dirGrD',130,SEL?'Pas encore de relevé pour cette valeur':'Pas encore de relevé pour cette séance');
+  const svgD=dirChartSvg(tPts,tPrev,!!last,SEL?'#ffb347':'#6bb8ee','dirGrD',innerWidth>820?130:190,SEL?'Pas encore de relevé pour cette valeur':'Pas encore de relevé pour cette séance');
   const tPx=SEL?((list.find(x=>x.name===SEL)||{}).c||sNow):null,tHeld=SEL&&held.has(SEL);
   {const hd=document.querySelector('header.top');el.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')}
   const ph0=seancePhase(tunisNow());
