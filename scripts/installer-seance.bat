@@ -14,5 +14,5 @@ if not exist C:\EarnMoney\cle_seance.txt (
 )
 schtasks /create /f /tn "EarnMoney seance" /tr "\"%PY%\" C:\EarnMoney\serveur_seance.py" /sc weekly /d MON,TUE,WED,THU,FRI /st 08:55 /ru SYSTEM
 echo.
-echo Tache "EarnMoney seance" creee : du lundi au vendredi a 8:55, elle s'arrete seule a 14:20.
+echo Tache "EarnMoney seance" creee : du lundi au vendredi a 8:55, elle s'arrete seule a 15:00.
 pause

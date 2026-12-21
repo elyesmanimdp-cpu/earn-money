@@ -1,13 +1,13 @@
 """Earn Money (EM) - cours pendant la seance, depuis le serveur « 9 h - 14 h ».
 
-Lit sur ilboursa la page « Cotations de A a Z » toutes les 5 minutes, de 9 h a 14 h 20 (heure de Tunis),
+Lit sur ilboursa la page « Cotations de A a Z » toutes les 5 minutes, de 9 h a 15 h (heure de Tunis),
 et envoie chaque releve a la fonction Supabase « seance », qui le range dans la table cours_seance.
 
 Ce script est autonome. A placer dans C:\\EarnMoney, avec :
   - cle_seance.txt : une seule ligne = le mot de passe partage SEANCE_KEY (jamais dans le depot)
 Python 3.8 ou plus recent, bibliotheque standard uniquement.
 
-Usage : python serveur_seance.py          boucle de la seance (a lancer a 8 h 55, s'arrete a 14 h 20)
+Usage : python serveur_seance.py          boucle de la seance (a lancer a 8 h 55, s'arrete a 15 h)
         python serveur_seance.py --test   lit ilboursa et affiche le resultat, sans rien envoyer
         python serveur_seance.py --une    un seul envoi, puis fin
 """
@@ -22,7 +22,7 @@ JOURNAL = os.path.join(ICI, 'journal_seance.txt')
 URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co/functions/v1/seance'
 CLE = os.path.join(ICI, 'cle_seance.txt')
 PAS = 300  # secondes entre deux releves
-DEBUT, FIN = (8, 58), (14, 20)
+DEBUT, FIN = (8, 58), (15, 0)
 
 
 # --- lecture d'ilboursa (meme code que serveur.py) ---
