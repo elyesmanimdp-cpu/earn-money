@@ -657,7 +657,7 @@ function lastCross(a,b,i,look){for(let k=i;k>i-look&&k>0;k--){if(a[k]==null||b[k
 
 /* =========================================================
    Cours de séance pour les abonnés Pro : pendant la séance (et jusqu'à l'arrivée des cours du soir),
-   un jour « de séance » est ajouté aux séries à partir du dernier relevé envoyé par le serveur (toutes les 5 minutes).
+   un jour « de séance » est ajouté aux séries à partir du dernier relevé envoyé par le serveur (toutes les 2 minutes).
    Les alertes et les signaux restent calculés sur la dernière clôture tant que la séance est ouverte (SIGI).
    ========================================================= */
 let LIVE_DAY=null,LIVE_AT=null,liveT=null,liveLast='';
@@ -1149,7 +1149,7 @@ function pageDirect(){if(!isPro()){V().innerHTML=`<h2>Bourse en direct</h2><div 
   V().innerHTML=`<div style="margin-top:0;padding:2px 2px 6px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     ${dirPillHtml()}
     <span class="muted" id="dirMaj" style="font-size:13px">Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>${majTxt()}</b></span></div>
-    <div class="muted" style="font-size:12px;margin-top:8px">${ph.note} ${ph.live?'<b>Cotations actualisées toutes les 5 minutes</b> pendant la séance (relevé périodique, pas de flux en temps réel).':''}</div></div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${ph.note} ${ph.live?'<b>Cotations actualisées toutes les 2 minutes</b> pendant la séance (relevé périodique, pas de flux en temps réel).':''}</div></div>
   ${dirTerminal(rows)}
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Baromètre du marché <span class="muted" style="font-size:12px;font-weight:400">Bourse de Tunis, ${TRADABLE.length} valeurs</span></h3>${dirBaro(rows,true)}</div>
   <div class="grid g2" style="margin-top:14px">
@@ -1206,7 +1206,7 @@ function dirSonStop(){if(dirAudio&&!dirAudio.paused)dirAudio.pause()}
 window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('/')[0]!=='direct')dirSonStop()});
 window.addEventListener('resize',()=>{const e=document.getElementById('dirEcran'),hd=document.querySelector('header.top');if(e)e.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')});
 let DIR_SNAPS=[],dirLoadT=null;
-/* charge les relevés du jour : tout au premier passage, ensuite seulement les nouveaux (un relevé toutes les 3 minutes : jusqu'à ~106 par séance) */
+/* charge les relevés du jour : tout au premier passage, ensuite seulement les nouveaux (un relevé toutes les 2 minutes : jusqu'à ~181 par séance) */
 async function dirFetchSnaps(cl){
   const a=await cl.from('cours_seance').select('jour').order('at',{ascending:false}).limit(1);if(a.error||!a.data||!a.data.length)return false;
   const j=a.data[0].jour;if(DIR_SNAPS.length&&DIR_SNAPS[0].jour!==j)DIR_SNAPS=[];

@@ -21,7 +21,7 @@ IB = 'https://www.ilboursa.com'
 JOURNAL = os.path.join(ICI, 'journal_seance.txt')
 URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co/functions/v1/seance'
 CLE = os.path.join(ICI, 'cle_seance.txt')
-PAS = 180  # secondes entre deux releves (3 minutes)
+PAS = 120
 DEBUT, FIN = (8, 58), (15, 0)
 
 
@@ -152,7 +152,7 @@ def main():
                 un_releve(); erreurs = 0
             except Exception as e:
                 erreurs += 1; log('Releve rate (%d) :' % erreurs, type(e).__name__, e)
-        time.sleep(PAS - (time.time() % PAS))  # prochain multiple de 3 minutes (9:00, 9:03, 9:06, ...)
+        time.sleep(PAS - (time.time() % PAS))  # prochain multiple de 2 minutes (9:00, 9:02, 9:04, ...)
 
 
 if __name__ == '__main__':
