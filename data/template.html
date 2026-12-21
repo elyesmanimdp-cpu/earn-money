@@ -363,7 +363,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 .dTtl{margin:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.04em}
 .dTab{display:grid;gap:10px}
 .dCol{border:1px solid #14283a;border-radius:8px;overflow:hidden;background:#060d16;min-width:0}
-.dHd,.dR{display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr 1fr 12px 20px 20px;align-items:center;gap:6px;padding:0 8px}
+.dHd,.dR{display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr 1fr 12px;align-items:center;gap:6px;padding:0 10px}
 .dHd{height:28px;font-size:10.5px;letter-spacing:.05em;color:#9fb6c9;text-transform:uppercase;background:#0b1522;border-bottom:1px solid #14283a}
 .dHd span:not(:first-child),.dR span.dPx,.dR span.dVo,.dR span.dVr{text-align:right}
 .dR{height:36px;cursor:pointer;background:#070b11;font-size:13px;font-variant-numeric:tabular-nums}.dR.alt{background:#0f2036}
@@ -1314,7 +1314,6 @@ function dirEcranDraw(rowsFallback){
   const dTi=tiNow&&tiPrev?tiNow/tiPrev-1:null;
   let held=new Set();try{held=new Set(positions(acct()).map(p=>p.n))}catch(e){}
   const mov=list.filter(x=>Math.abs(x.day)>=.00005).sort((p,q)=>q.day-p.day);
-  if(!dirSelTouched&&!dirSel&&mov.length){dirSel=mov[0].name;return dirEcranDraw(rowsFallback)}/* par défaut : la première valeur de la liste est sélectionnée et sa courbe s'affiche ; un choix de l'utilisateur (même « aucune ») est respecté ensuite */
   const dIdx=idxNow&&idxPrev?idxNow/idxPrev-1:null,col=v=>v==null||Math.abs(v)<.00005?'#9fb6c9':v>0?'#2bff88':'#ff4d57';
   const pc=v=>v==null?'–':(v>0?'+':'')+F2.format(v*100)+' %',iv=v=>v?F2.format(v):'–';
   const row=x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px"><span style="color:${col(x.day)};min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="white-space:nowrap"><span style="margin-right:10px">${px(x.c)}</span><b style="color:${col(x.day)}">${pc(x.day)}</b></span></div>`;
@@ -1329,10 +1328,9 @@ function dirEcranDraw(rowsFallback){
   const sorted=[...list].sort((p,q)=>q.day-p.day),flat=Object.assign([],{});
   const nCol=dirN();dirLastN=nCol;
   const rowT=(x,k,isIdx)=>{const d=isIdx?dTi:x.day,cl=d==null||Math.abs(d)<.00005?'eq':d>0?'up':'dn';
-    const bs=isIdx?'<span class="dSp"></span><span class="dSp"></span>':`<span data-px="${x.c}" data-buy="${esc(x.name)}" title="Acheter ${esc(x.name)}" style="${dirCirc()}">${dirRing('#1a9a5f',0)}</span>${held.has(x.name)?`<span data-px="${x.c}" data-sell="${esc(x.name)}" title="Vendre ${esc(x.name)}" style="${dirCirc()}">${dirRing('#d93a3a',1)}</span>`:`<span aria-disabled="true" title="Vendre ${esc(x.name)} : pas en portefeuille" style="${dirCirc()};cursor:not-allowed;opacity:.28">${dirRing('#9fb6c9',1)}</span>`}`;
-    return `<div class="dR${k%2?' alt':''}${(isIdx?!dirSel:dirSel===x.name)?' sel':''}" data-dsel="${isIdx?'':esc(x.name)}"><span class="dNm">${isIdx?'TUNINDEX':esc(x.name)}</span><span class="dPx">${isIdx?iv(tiNow):px(x.c)}</span><span class="dVo">${isIdx?'':F0.format(x.v||0)}</span><span class="dVr" style="color:${col(d)}">${pc(d)}</span><span class="dTri ${cl}"></span>${bs}</div>`};
+    return `<div class="dR${k%2?' alt':''}${(isIdx?!dirSel:dirSel===x.name)?' sel':''}" data-dsel="${isIdx?'':esc(x.name)}"><span class="dNm">${isIdx?'TUNINDEX':esc(x.name)}</span><span class="dPx">${isIdx?iv(tiNow):px(x.c)}</span><span class="dVo">${isIdx?'':F0.format(x.v||0)}</span><span class="dVr" style="color:${col(d)}">${pc(d)}</span><span class="dTri ${cl}"></span></div>`};
   const allR=[{idx:1}].concat(sorted),per=Math.ceil(allR.length/nCol);
-  const cols=[];for(let c=0;c<nCol;c++){const part=allR.slice(c*per,(c+1)*per);cols.push(`<div class="dCol"><div class="dHd"><span>Valeur</span><span>Cours</span><span>Volume</span><span>Var.</span><span></span><span></span><span></span></div>${part.map((x,j)=>rowT(x,c*per+j,!!x.idx)).join('')}</div>`)}
+  const cols=[];for(let c=0;c<nCol;c++){const part=allR.slice(c*per,(c+1)*per);cols.push(`<div class="dCol"><div class="dHd"><span>Valeur</span><span>Cours</span><span>Volume</span><span>Var.</span><span></span></div>${part.map((x,j)=>rowT(x,c*per+j,!!x.idx)).join('')}</div>`)}
   const cardMv=(ttl,arr,vol)=>`<div class="dCard"><h4>${ttl}</h4>${arr.length?arr.map(x=>`<div class="dMv" data-dsel="${esc(x.name)}"><span class="dMn">${esc(x.name)}</span><span class="dMr">${vol?F0.format(x.v)+' titres':pc(x.day)}</span></div>`).join(''):'<div style="font-size:12px;color:#9fb6c9">–</div>'}</div>`;
   const cardUp=cardMv('PLUS FORTES HAUSSES',up.slice(0,4)).replace(/class="dMr"/g,'class="dMr" style="color:#2bff88"');
   const cardDn=cardMv('PLUS FORTES BAISSES',dn.slice(0,4)).replace(/class="dMr"/g,'class="dMr" style="color:#ff4d57"');
