@@ -1637,7 +1637,7 @@ function pageAccueil(){
   <h2>Bonjour ${esc(firstName(a))}</h2>
   <div class="sub">Séance du ${dlong(D[LAST])} · ${LIVE_DAY&&LAST>LASTC?`cours de séance, relevé de ${majTxt()}`:'cours de clôture'}</div>
   ${isAdmin()?`<a href="#admin" class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;text-decoration:none;color:var(--ink);border-color:var(--accent)"><div><b>Espace administrateur</b><div class="muted" style="font-size:13px">${clients().length} client(s) inscrit(s) : fiches, connexions et portefeuilles</div></div><span class="btn primary small">Voir les utilisateurs →</span></a>`:''}
-  ${LIVE_DAY&&LAST>LASTC?(()=>{const c=dirCC(idx.day);return c.al+`<div class="card" style="background:#0b1522;border-color:#14283a;color:#fff;margin-bottom:14px;padding:12px 16px">${c.bar}</div>`})():''}
+  ${LIVE_DAY&&LAST>LASTC?dirCC(idx.day).al:''}
   <div class="grid g4">
     <div class="card kpi"><div class="l">Valeur du portefeuille</div><div class="v num">${dt(t.tot)}</div><div class="d num ${cls(t.gain)}">${t.gain>=0?'+':''}${dt(t.gain)} (${pct(t.perf)})</div></div>
     <div class="card kpi"><div class="l">Liquidités</div><div class="v num">${dt(a.cash)}</div><div class="d muted">${pct(a.cash/t.tot,false)} du total</div></div>
@@ -1655,7 +1655,7 @@ function pageAccueil(){
   <div class="grid g32" style="margin-top:14px">
     <div class="card"><div class="toolbar" style="justify-content:space-between;margin-bottom:4px"><h3 style="margin:0">TUNINDEX <span class="num" style="font-weight:700">${F2.format(idx.c)}</span> <span class="num ${cls(idx.day)}" style="font-size:15px">${pct(idx.day)}</span> <span class="muted" style="font-size:12px;font-weight:400">au ${dfr(D[idx.i])}</span></h3>
       <div class="seg" id="iPer">${[[63,'3 M'],[125,'6 M'],[250,'1 an'],[500,'2 ans'],[N,'Tout']].map(([v,l])=>`<button data-v="${v}" class="${iPer===v?'on':''}">${l}</button>`).join('')}</div></div>
-      <div class="legend"><span><i style="background:var(--c1)"></i>TUNINDEX</span><span><i style="background:var(--c2)"></i>MM 50</span><span><i style="background:var(--muted)"></i>MM 200</span><span><i style="background:var(--c3);height:8px"></i>Capitaux échangés (estimés)</span></div>
+      ${LIVE_DAY&&LAST>LASTC?`<div style="background:#0b1522;border:1px solid #14283a;border-radius:9px;padding:8px 12px;margin:6px 0 8px">${dirCC(idx.day).bar}</div>`:''}<div class="legend"><span><i style="background:var(--c1)"></i>TUNINDEX</span><span><i style="background:var(--c2)"></i>MM 50</span><span><i style="background:var(--muted)"></i>MM 200</span><span><i style="background:var(--c3);height:8px"></i>Capitaux échangés (estimés)</span></div>
       <div id="cIdx" class="chart"></div></div>
     <div class="card"><h3>Mes positions</h3>${t.ps.length?`<div class="tw"><table><thead><tr><th>Valeur</th><th>Montant</th><th>+/- value</th></tr></thead><tbody>${t.ps.map(x=>`<tr class="click" data-go="${esc(x.n)}"><td>${esc(x.n)}</td><td class="num">${dt(x.val)}</td><td class="num ${cls(x.pv)}">${pct(x.pvp)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Aucune position pour l'instant.<br><br><a href="#marche" class="btn primary small" style="text-decoration:none">Choisir une valeur</a></div>`}</div>
   </div>
