@@ -1637,6 +1637,7 @@ function pageAccueil(){
   <h2>Bonjour ${esc(firstName(a))}</h2>
   <div class="sub">Séance du ${dlong(D[LAST])} · ${LIVE_DAY&&LAST>LASTC?`cours de séance, relevé de ${majTxt()}`:'cours de clôture'}</div>
   ${isAdmin()?`<a href="#admin" class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;text-decoration:none;color:var(--ink);border-color:var(--accent)"><div><b>Espace administrateur</b><div class="muted" style="font-size:13px">${clients().length} client(s) inscrit(s) : fiches, connexions et portefeuilles</div></div><span class="btn primary small">Voir les utilisateurs →</span></a>`:''}
+  ${LIVE_DAY&&LAST>LASTC?(()=>{const c=dirCC(idx.day);return c.al+`<div class="card" style="background:#0b1522;border-color:#14283a;color:#fff;margin-bottom:14px;padding:12px 16px">${c.bar}</div>`})():''}
   <div class="grid g4">
     <div class="card kpi"><div class="l">Valeur du portefeuille</div><div class="v num">${dt(t.tot)}</div><div class="d num ${cls(t.gain)}">${t.gain>=0?'+':''}${dt(t.gain)} (${pct(t.perf)})</div></div>
     <div class="card kpi"><div class="l">Liquidités</div><div class="v num">${dt(a.cash)}</div><div class="d muted">${pct(a.cash/t.tot,false)} du total</div></div>
