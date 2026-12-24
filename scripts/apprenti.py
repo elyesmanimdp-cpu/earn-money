@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scénario « apprenant » (page admin « Apprenti ») : il suit LE MÊME SCORE QUE L'APPLICATION.
 
-Les 18 mesures du score, leurs poids, les seuils d'achat / de vente, le filtre de marché (pas d'achat quand le TUNINDEX est sous sa MM 50)
+Les 20 mesures du score, leurs poids, les seuils d'achat / de vente, le filtre de marché (pas d'achat quand le TUNINDEX est sous sa MM 50)
 et la règle des titres peu liquides sont relevés avec le code même de l'application (scripts/mesures.js, qui ouvre index.html).
 
 Chaque soir, après l'ajout de la séance du jour à data/raw.json, ce script :
@@ -25,11 +25,12 @@ import json, math, os, subprocess, sys, datetime as dt
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, 'data', 'raw.json')
 OUT = os.path.join(ROOT, 'data', 'apprenti.json')
-CLES = ['mm200', 'x50200', 'adx', 'mm50', 'x2050', 'macd', 'obv', 'div', 'per', 'rdt', 'rr', 'rsi', 'stoch', 'vol', 'alerte', 'cycle', 'actu', 'reb']
+CLES = ['mm200', 'x50200', 'adx', 'mm50', 'x2050', 'macd', 'obv', 'div', 'per', 'rdt', 'rr', 'rsi', 'stoch', 'vol', 'alerte', 'cycle', 'actu', 'reb', 'clo', 'uni']
 NOMS = {'actu': 'Actualités de la société', 'mm200': 'MM 200', 'x50200': 'Croisement MM 50 / MM 200', 'adx': 'ADX', 'mm50': 'MM 50',
         'x2050': 'Croisement MM 20 / MM 50', 'macd': 'MACD', 'obv': 'OBV', 'div': 'Divergence RSI', 'per': 'PER', 'rdt': 'Rendement du dividende',
         'rr': 'Ratio gain / risque', 'rsi': 'RSI', 'stoch': 'Stochastique', 'vol': 'Volume du jour', 'alerte': 'Alertes de séance',
-        'cycle': 'Cycles de hausse / baisse', 'reb': 'Rebond après forte baisse'}
+        'cycle': 'Cycles de hausse / baisse', 'reb': 'Rebond après forte baisse',
+        'clo': 'Clôture dans la fourchette du jour', 'uni': 'Séance à un seul prix (peu de titres)'}
 NF = len(CLES)
 A_SC = 0.15            # sensibilité : chaque point de score vaut 0,15 en « log-cote » pour juger l'erreur de l'apprenant
 LR = float(os.environ.get('APP_LR', 0.0005))              # pas d'apprentissage (en points de poids) par valeur ayant bougé
@@ -286,6 +287,57 @@ def causes_echecs(journal, w, derniers=40):
     return n, cnt, nt, tot
 
 
+EXCLUS = {'TUNINDEX', 'TUNINDEX 20', 'SICAV PRO', 'SICAV OPP'}
+
+
+def evaluer_nouvelles(raw, jours=250):
+    """Test direct des mesures « clôture dans la fourchette du jour » et « séance à un seul prix » (poids 0 : elles ne poussent aucune alerte,
+    donc le bilan ci-dessus ne peut pas les juger). On regarde, sur les dernières séances, ce que fait le cours le lendemain (seulement les cas où il bouge)."""
+    d = raw['dates']; n = len(d); deb = max(21, n - 1 - jours)
+    cas = {('clo', 1): [0, 0], ('clo', -1): [0, 0], ('uni', 1): [0, 0], ('uni', -1): [0, 0]}
+    haus = [0, 0]
+    for nom, S in raw['stocks'].items():
+        if nom in EXCLUS:
+            continue
+        c, v, h, l = S['c'], S['v'], list(S['h']), list(S['l'])
+        for i in range(n):          # même nettoyage que l'application : fourchette incohérente = cours du jour
+            ci = c[i]
+            if ci is None:
+                continue
+            hi, lo = h[i], l[i]
+            if hi is None or lo is None or ci > hi * 1.0000001 or ci < lo * 0.9999999 or hi > ci * 1.5 or lo < ci * 0.5:
+                h[i] = l[i] = ci
+        for i in range(deb, n - 1):
+            ci, cn, cp = c[i], c[i + 1], c[i - 1]
+            if ci is None or cn is None or not ci > 0 or cn == ci:
+                continue
+            monte = cn > ci
+            haus[0] += 1; haus[1] += monte
+            vols = [x or 0 for x in v[max(0, i - 20):i]]
+            av = sum(vols) / len(vols) if vols else 0
+            vi, hi, lo = v[i] or 0, h[i], l[i]
+            if hi is None or lo is None or not vi > 0 or not av > 0:
+                continue
+            if hi > lo and vi >= 0.5 * av:
+                pos = (ci - lo) / (hi - lo)
+                s = 1 if pos >= 0.75 else -1 if pos <= 0.25 else 0
+                if s:
+                    cas[('clo', s)][0] += 1; cas[('clo', s)][1] += (monte if s > 0 else not monte)
+            if cp is not None and vi < 0.5 * av and abs(hi - lo) <= 1e-9 * max(1, ci) and ci != cp:
+                s = 1 if ci > cp else -1
+                cas[('uni', s)][0] += 1; cas[('uni', s)][1] += (monte if s > 0 else not monte)
+    b_up = haus[1] / haus[0] if haus[0] else None
+    lib = {('clo', 1): ('Clôture dans le quart haut du jour (volume correct)', 'monte le lendemain', b_up),
+           ('clo', -1): ('Clôture dans le quart bas du jour (volume correct)', 'baisse le lendemain', None if b_up is None else 1 - b_up),
+           ('uni', 1): ('Séance à un seul prix, au-dessus de la veille (peu de titres)', 'monte encore le lendemain', b_up),
+           ('uni', -1): ('Séance à un seul prix, au-dessous de la veille (peu de titres)', 'baisse encore le lendemain', None if b_up is None else 1 - b_up)}
+    lignes = []
+    for k, (nn, ok) in cas.items():
+        nom, quoi, base = lib[k]
+        lignes.append({'nom': nom, 'quoi': quoi, 'n': nn, 'taux': round(ok / nn, 4) if nn else None, 'base': round(base, 4) if base is not None else None})
+    return {'jours': n - 1 - deb, 'lignes': lignes}
+
+
 def propositions(app, off, cum, journal, bil):
     out = []
     # 1. causes des échecs
@@ -330,9 +382,9 @@ def propositions(app, off, cum, journal, bil):
 
 
 def methode(reg):
-    return ('Chaque soir, après la clôture, l’Apprenti calcule le score de chaque valeur exactement comme l’application, avec le même code : 18 mesures '
+    return ('Chaque soir, après la clôture, l’Apprenti calcule le score de chaque valeur exactement comme l’application, avec le même code : 20 mesures '
             '(moyennes mobiles 50 et 200, croisements, ADX, MACD, OBV, divergence RSI, PER, rendement, ratio gain/risque, RSI, stochastique, volume, alertes de séance, cycles, '
-            'actualités, rebond), chacune comptée +1, −1 ou 0 puis multipliée par son poids. '
+            'actualités, rebond, clôture dans la fourchette du jour, séance à prix unique), chacune comptée +1, −1 ou 0 puis multipliée par son poids. '
             f'Alerte d’achat : score ≥ {reg["achat"]:g}'.replace('.', ',') + (' et TUNINDEX au-dessus de sa MM 50 (filtre de marché)' if reg['filtre'] else '') +
             f' ; alerte de vente : score ≤ {reg["vente"]:g}'.replace('.', ',') + '. Les valeurs très peu liquides sont écartées. '
             'Une alerte d’achat est « réussie » si la valeur monte à la séance suivante, une alerte de vente si elle baisse ; « stable » si le cours ne change pas (non comptée). '
@@ -367,6 +419,22 @@ def rejeu(raw, M, reg, annee='2026'):
             'derive': [round(app['w'][k] - reg['w'][k], 3) for k in range(NF)]}
 
 
+def migrer(E):
+    """Ajout de mesures (poids 0 au départ) : on complète par des zéros les vecteurs déjà enregistrés, sans toucher à l'historique."""
+    def pad(v):
+        if isinstance(v, list) and len(v) < NF:
+            v.extend([0] * (NF - len(v)))
+    pad(E['app']['w'])
+    for e in E['journal']:
+        for cle in ('off', 'app'):
+            for al in e.get(cle) or []:
+                pad(al.get('u'))
+        for cle in ('off', 'app'):
+            for al in ((e.get('res') or {}).get(cle) or {}).get('picks') or []:
+                pad(al.get('u'))
+    return E
+
+
 def main():
     raw = json.load(open(RAW, encoding='utf-8'))
     fich = sys.argv[sys.argv.index('--mesures') + 1] if '--mesures' in sys.argv else None
@@ -376,6 +444,8 @@ def main():
     E = json.load(open(OUT, encoding='utf-8')) if os.path.exists(OUT) else None
     if E and E.get('version') != 2:    # le modèle a changé de forme (score de l'application) : nouveau journal
         E = None
+    if E:
+        E = migrer(E)
     attente = [e['d'] for e in (E['journal'] if E else []) if not e.get('res') and e['d'] in d and d.index(e['d']) + 1 <= L]
     deja = E and any(e['d'] == d[L] for e in E['journal'])
     dates = sorted(set(attente + ([] if deja else [d[L]]) + [d[L]]))
@@ -406,6 +476,7 @@ def main():
     E['marche'] = {'d': d[L], 'tunindex': round(jour['tun'], 2) if jour.get('tun') else None, 'mm50': round(jour['mm50'], 2) if jour.get('mm50') else None, 'au_dessus': bool(jour['mkt'])}
     E['poids'] = {'off': [round(x, 3) for x in reg['w']], 'app': [round(x, 3) for x in app['w']]}
     E['bilan'] = bilan_mesures(E['journal'], reg, app)
+    E['nouvelles'] = evaluer_nouvelles(raw)
     E['propositions'] = propositions(app, reg, E['cum'], E['journal'], E['bilan'])
     E['maj'] = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')
     if '--sans-rejeu' not in sys.argv and not E.get('rejeu'):
