@@ -3,7 +3,7 @@
 // À déployer sans contrôle de jeton : supabase functions deploy carnet --no-verify-jwt
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const GARDER_JOURS = 30; // durée de conservation : à confirmer après la capture « Database size »
+const GARDER_JOURS = 90; // durée de conservation : 90 jours (choix d'Elyes, 24/12/2026)
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("POST seulement", { status: 405 });
