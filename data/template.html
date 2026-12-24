@@ -1121,7 +1121,7 @@ function daysLeft(a){return a.expires?Math.ceil((Date.parse(a.expires)-Date.now(
 function accessState(a){if(!a||a.role==='admin')return{ok:true,admin:true};if(a.blocked)return{ok:false,blocked:true,days:daysLeft(a)};const d=daysLeft(a);return{ok:d>0,expired:d<=0,days:d}}
 const CONTACT_TEL='23 868 993';
 /* ---------- Abonnements ---------- */
-const CONTACT_EMAIL='elyes.mani.mdp@gmail.com'; // à remplacer par contact@earnmoney.tn quand le domaine sera actif
+const CONTACT_EMAIL='contact@earnmoney.tn';
 const DUREES=[{m:1,nom:'1 mois',remise:0},{m:3,nom:'3 mois',remise:5},{m:6,nom:'6 mois',remise:10},{m:12,nom:'1 an',remise:15}];
 const prixDuree=(prix,d)=>Math.round(prix*d.m*(100-d.remise))/100;
 const fmtDT=x=>x.toLocaleString('fr-FR',{minimumFractionDigits:x%1?1:0,maximumFractionDigits:3})+' DT';
