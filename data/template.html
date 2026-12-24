@@ -80,6 +80,8 @@ th.sort{cursor:pointer} th.sort:hover{color:var(--ink)}
 th:first-child,td:first-child{text-align:left}
 tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--soft)}
 .tw{overflow-x:auto}
+/* page Apprenti sur téléphone : chaque ligne d'un tableau devient une petite carte (nom en gras, puis une ligne par colonne) */
+@media (max-width:640px){.apT thead{display:none}.apT,.apT tbody,.apT tr,.apT td{display:block;width:auto}.apT tr{padding:10px 2px;border-bottom:1px solid var(--line)}.apT td{display:flex;justify-content:space-between;gap:14px;align-items:baseline;border:0;padding:3px 0;text-align:right!important;white-space:normal}.apT td:first-child{display:block;text-align:left!important;font-weight:700;padding-bottom:5px}.apT td:not(:first-child)::before{content:attr(data-l);color:var(--muted);text-align:left;font-size:13px;font-weight:400}}
 .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft)}
 .pill.up{background:rgba(22,121,74,.12)} .pill.down{background:rgba(192,57,43,.12)}
 @keyframes emFu{0%{box-shadow:inset 0 0 0 999px rgba(22,160,100,.5)}100%{box-shadow:inset 0 0 0 999px rgba(22,160,100,0)}}
@@ -2493,7 +2495,7 @@ function pageApprenti(){if(!isAdmin()){location.hash='#accueil';return}
   if(!A||!A.journal||!A.journal.length){V().innerHTML=head+`<div class="card"><p class="muted">Aucune donnée pour le moment : les premières alertes apparaîtront après la prochaine mise à jour du soir.</p></div>`;return}
   const J=A.journal,done=J.filter(e=>e.res),att=J.filter(e=>!e.res).slice(-1)[0],C=A.cum||{},O=A.off||{};
   const row=(l,v)=>`<tr><td>${l}</td>${v.map(x=>`<td class="num" style="text-align:right">${x}</td>`).join('')}</tr>`;
-  const tab=(h,rows)=>`<div class="tw"><table><thead><tr>${h.map((x,i)=>`<th${i?' style="text-align:right"':''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const tab=(h,rows)=>`<div class="tw"><table class="apT"><thead><tr>${h.map((x,i)=>`<th${i?' style="text-align:right"':''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{let i=0;return r.replace(/<td/g,()=>`<td data-l="${esc(String(h[i++]||'').replace(/<[^>]*>/g,''))}"`)}).join('')}</tbody></table></div>`;
   const sec=(titre,ouvert,corps,style='')=>`<details class="card apSec"${ouvert?' open':''} style="margin-top:14px;${style}"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">${titre}</h3><span class="muted apChev" style="font-size:13px">▾ afficher / masquer</span></summary><div style="margin-top:10px">${corps}</div></details>`;
   const M=A.marche,cm=M?`<div class="card" style="margin-bottom:14px"><b>État du marché à la clôture du ${dfr(M.d)}</b><div style="font-size:14px;line-height:1.5;margin-top:4px">Filtre de marché (comme l’application) : TUNINDEX ${M.tunindex!=null?px(M.tunindex):'–'}${M.mm50!=null?` · MM 50 ${px(M.mm50)}`:''} → <b class="${M.au_dessus?'up':'down'}">${M.au_dessus?'au-dessus de sa MM 50, achats autorisés':'sous sa MM 50, alertes d’achat mises en attente'}</b>.<br>Réglage du score suivi : ${esc(O.cfg||'par défaut')} · achat à partir de ${scF(O.achat)}, vente à partir de ${scF(O.vente)}.</div></div>`:'';
   // 1. méthode de calcul, avant toute modification
