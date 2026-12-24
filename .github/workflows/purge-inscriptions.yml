@@ -1,0 +1,36 @@
+name: Nettoyage des inscriptions non validees
+
+# Chaque nuit a 2 h 17 (heure de Tunis = 1 h 17 UTC) : efface les adresses e-mail jamais validees depuis plus de 24 h.
+# A la main : l'option "essai" compte seulement, sans rien effacer.
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: 'Essai : compter seulement, ne rien effacer'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Effacer les adresses non validees
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          ESSAI: ${{ github.event_name == 'workflow_dispatch' && inputs.essai && '--essai' || '' }}
+        run: python scripts/purge_inscriptions.py $ESSAI
+      - name: Enregistrer le resultat
+        run: |
+          git config user.name "EM nettoyage"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/purge.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Nettoyage des inscriptions non validees [skip ci]" && git pull -q --rebase && git push)
