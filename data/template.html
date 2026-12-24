@@ -1424,8 +1424,8 @@ function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a
 
 let signup=false;
 const $=id=>document.getElementById(id);
-/* inscription avec e-mail de validation : à activer quand l'envoi d'e-mails (SMTP) est réglé dans Supabase */
-const EMAIL_VERIF=false;
+/* inscription avec e-mail de validation (lien, puis choix du mot de passe) : activée, l’envoi d’e-mails passe par Brevo */
+const EMAIL_VERIF=true;
 function setMode(s){signup=s;{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
