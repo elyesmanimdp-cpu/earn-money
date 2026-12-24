@@ -1,10 +1,10 @@
-"""Earn Money (EM) - envoi de la lettre de clôture par e-mail (Mailjet).
+"""Earn Money (EM) - envoi de la lettre de clôture par e-mail (Brevo d'abord, puis Mailjet si Brevo échoue).
 
 Chaque jour de bourse, juste après l'ajout des cours de clôture, envoie à chaque abonné (lettre de clôture demandée, accès actif)
 le résumé de la dernière séance et l'état de son portefeuille fictif.
 
 Secrets GitHub lus dans l'environnement :
-  MJ_APIKEY_PUBLIC, MJ_APIKEY_PRIVATE, SUPABASE_SECRET_KEY,
+  BREVO_API_KEY (ou, à défaut, MJ_APIKEY_PUBLIC et MJ_APIKEY_PRIVATE), SUPABASE_SECRET_KEY,
   MAIL_FROM et ADMIN_EMAIL sont facultatifs : par défaut, l'adresse du compte administrateur.
 Usage : python scripts/lettre.py [--test]   (--test : envoi uniquement à l'administrateur)
 """
@@ -210,19 +210,70 @@ Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['pe
 </div></div>'''
 
 
-def send(messages):
-    auth = base64.b64encode(f"{env('MJ_APIKEY_PUBLIC')}:{env('MJ_APIKEY_PRIVATE')}".encode()).decode()
+def _brevo(messages):
+    """Brevo (clé BREVO_API_KEY). Renvoie (nombre envoyé, messages non envoyés, erreur)."""
+    key = os.environ['BREVO_API_KEY'].strip()
+    ok, rest, err = 0, [], ''
+    for msg in messages:
+        to = [{'email': t['Email'], **({'name': t['Name']} if t.get('Name') else {})} for t in msg['To']]
+        body = json.dumps({'sender': {'email': msg['From']['Email'], 'name': msg['From'].get('Name', SENDER_NAME)},
+                           'to': to, 'subject': msg['Subject'], 'htmlContent': msg['HTMLPart']}).encode()
+        req = urllib.request.Request('https://api.brevo.com/v3/smtp/email', data=body,
+                                     headers={'api-key': key, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': UA})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                r.read()
+            ok += 1
+        except urllib.error.HTTPError as e:
+            rest.append(msg); err = e.read().decode()[:300]
+        except Exception as e:  # réseau, délai dépassé...
+            rest.append(msg); err = str(e)[:300]
+    return ok, rest, err
+
+
+def _mailjet(messages):
+    """Mailjet (clés MJ_APIKEY_PUBLIC / MJ_APIKEY_PRIVATE). Renvoie (nombre envoyé, messages non envoyés, erreur)."""
+    auth = base64.b64encode(f"{os.environ['MJ_APIKEY_PUBLIC'].strip()}:{os.environ['MJ_APIKEY_PRIVATE'].strip()}".encode()).decode()
+    ok, rest, err = 0, [], ''
     for k in range(0, len(messages), 50):
-        body = json.dumps({'Messages': messages[k:k + 50]}).encode()
+        lot = messages[k:k + 50]
+        body = json.dumps({'Messages': lot}).encode()
         req = urllib.request.Request('https://api.mailjet.com/v3.1/send', data=body,
                                      headers={'Authorization': 'Basic ' + auth, 'Content-Type': 'application/json', 'User-Agent': UA})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 res = json.loads(r.read().decode())
         except urllib.error.HTTPError as e:
-            raise SystemExit("Mailjet a refusé l'envoi : " + e.read().decode()[:500])
-        ok = sum(1 for msg in res.get('Messages', []) if msg.get('Status') == 'success')
-        print(f'  lot {k // 50 + 1} : {ok}/{len(res.get("Messages", []))} envoyés')
+            rest += lot; err = e.read().decode()[:300]; continue
+        except Exception as e:
+            rest += lot; err = str(e)[:300]; continue
+        sts = res.get('Messages', [])
+        for i, msg in enumerate(lot):
+            if i < len(sts) and sts[i].get('Status') == 'success':
+                ok += 1
+            else:
+                rest.append(msg); err = err or 'statut non « success »'
+    return ok, rest, err
+
+
+def send(messages):
+    """Envoie par Brevo d'abord ; ce que Brevo n'a pas pu envoyer repart par Mailjet (chaque service n'est utilisé que si ses clés existent)."""
+    fournisseurs = []
+    if os.environ.get('BREVO_API_KEY', '').strip():
+        fournisseurs.append(('Brevo', _brevo))
+    if os.environ.get('MJ_APIKEY_PUBLIC', '').strip() and os.environ.get('MJ_APIKEY_PRIVATE', '').strip():
+        fournisseurs.append(('Mailjet', _mailjet))
+    if not fournisseurs:
+        raise SystemExit('Aucun service d\'e-mail configuré : secret BREVO_API_KEY (ou MJ_APIKEY_PUBLIC et MJ_APIKEY_PRIVATE) manquant dans GitHub (Settings > Secrets and variables > Actions).')
+    reste, erreurs = list(messages), []
+    for nom, fn in fournisseurs:
+        ok, reste, err = fn(reste)
+        print(f'  {nom} : {ok} envoyé(s)' + (f', {len(reste)} échec(s)' if reste else ''))
+        if err and reste:
+            erreurs.append(f'{nom} : {err}')
+        if not reste:
+            return
+    raise SystemExit(f"{len(reste)} message(s) non envoyé(s) : " + ' | '.join(erreurs))
 
 
 def main():

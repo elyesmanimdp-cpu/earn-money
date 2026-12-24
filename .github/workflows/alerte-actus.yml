@@ -22,6 +22,7 @@ jobs:
           python-version: '3.12'
       - name: Verifier le fil d'actualite
         env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           MJ_APIKEY_PUBLIC: ${{ secrets.MJ_APIKEY_PUBLIC }}
           MJ_APIKEY_PRIVATE: ${{ secrets.MJ_APIKEY_PRIVATE }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
