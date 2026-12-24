@@ -125,8 +125,10 @@ jobs:
           node scripts/signaux.js
 
       # Une nouvelle seance vient d'etre ajoutee : envoi automatique de la lettre de cloture
+      # Si l'envoi echoue (ex. compte Mailjet ferme), la mise a jour reste verte : pas de faux mail d'echec de GitHub
       - name: Envoyer la lettre de cloture
         if: ${{ !cancelled() && steps.save.outputs.nouvelle == '1' }}
+        continue-on-error: true
         env:
           MJ_APIKEY_PUBLIC: ${{ secrets.MJ_APIKEY_PUBLIC }}
           MJ_APIKEY_PRIVATE: ${{ secrets.MJ_APIKEY_PRIVATE }}
