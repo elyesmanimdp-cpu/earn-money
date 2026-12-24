@@ -1753,7 +1753,7 @@ function logo(n){const site=LOGOS_ACTIFS&&BANK_SITE[n];if(!site)return'';const w
 let mSec='Tous';
 function pageMarche(){
   V().innerHTML=`<h2>Marché</h2><div class="sub">${mktNames().length} valeurs · clôture du ${dfr(D[LAST])} · clique sur une ligne pour l'analyser</div>
-  <div class="toolbar"><input type="text" id="q" placeholder="Rechercher une valeur…" value="${esc(mQ)}"></div>
+  <div class="toolbar"><input type="text" id="q" placeholder="Rechercher une valeur…" value="${esc(mQ)}"></div>${marketAdm().some(x=>x.peuFiable)?`<div class="muted" style="font-size:12px;margin:2px 0 8px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:currentColor;opacity:.4;vertical-align:-1px;margin-right:6px"></span>Ligne grisée = <b>cours peu fiable</b> : le cours n'a pas changé depuis ${SEUIL_FIGE} séances ou plus. C'est le dernier prix échangé, il peut être ancien.</div>`:''}
   <div class="chips" id="secChips">${['Tous',...Object.keys(SECTEURS),...(mktNames().some(n=>secteur(n)==='Autres')?['Autres']:[])].map(k=>{const nb=k==='Tous'?mktNames().length:mktNames().filter(n=>secteur(n)===k).length;return nb?`<button type="button" class="chip${mSec===k?' on':''}" data-sec="${esc(k)}">${esc(k)} <span>${nb}</span></button>`:''}).join('')}</div>
   <div class="card" style="padding:6px 8px"><div class="tw"><table><thead><tr>
    ${[['name','Valeur'],['c','Cours'],['day','Var. jour'],['ytd','Perf. '+D[LAST].slice(0,4)],['v','Volume'],['rsi','RSI 14'],['score','Lecture']].map(([k,l])=>`<th class="sort" data-k="${k}">${l}${mSort.k===k?(mSort.d>0?' ▲':' ▼'):''}</th>`).join('')}<th>Actualités</th>
