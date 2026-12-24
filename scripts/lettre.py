@@ -12,7 +12,7 @@ import base64, datetime as dt, html, json, os, sys, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SB_URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co'
-SITE = 'https://elyesmanimdp-cpu.github.io/earn-money/'
+SITE = 'https://earnmoney.tn/'
 SENDER_NAME = 'Earn Money'
 CAPITAL = 40000.0
 INDICES = {'TUNINDEX', 'TUNINDEX 20'}

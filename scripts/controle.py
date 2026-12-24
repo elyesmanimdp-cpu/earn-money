@@ -40,7 +40,7 @@ def dernier_run(jour):
 
 def site_a_jour(jour):
     """Le site publié affiche-t-il la séance du jour ? (None si impossible à vérifier)"""
-    base = 'https://elyesmanimdp-cpu.github.io/earn-money/'
+    base = 'https://earnmoney.tn/'
     try:
         h = {'User-Agent': UA, 'Cache-Control': 'no-cache'}
         page = urllib.request.urlopen(urllib.request.Request(base + '?t=' + str(dt.datetime.now().timestamp()), headers=h), timeout=30).read().decode('utf-8', 'replace')
