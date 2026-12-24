@@ -56,3 +56,17 @@ end $function$;
 revoke all on function public.stats_visites(int) from public, anon;
 grant execute on function public.stats_visites(int) to authenticated;
 notify pgrst, 'reload schema';
+
+-- L'administrateur efface les visites d'un navigateur (les siennes, comptées avant sa connexion ou lors de ses essais).
+create or replace function public.effacer_visites(p_vid text) returns int
+language plpgsql security definer set search_path = public as $function$
+declare n int;
+begin
+  if not public.is_admin() then raise exception 'reserve a l''administrateur'; end if;
+  delete from public.visites where vid = p_vid;
+  get diagnostics n = row_count;
+  return n;
+end $function$;
+revoke all on function public.effacer_visites(text) from public, anon;
+grant execute on function public.effacer_visites(text) to authenticated;
+notify pgrst, 'reload schema';

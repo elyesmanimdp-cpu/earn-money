@@ -1106,8 +1106,9 @@ const track=(()=>{let last='',lt=0,vid=null,o0=null;
         src=/facebook|fb\.com|instagram|messenger/.test(h)?'facebook / instagram':/tiktok/.test(h)?'tiktok':/google/.test(h)?'google':/(^|\.)t\.co$|twitter|(^|\.)x\.com$/.test(h)?'x / twitter':/bing|yahoo|duckduckgo/.test(h)?'autre moteur de recherche':h.slice(0,50)}
       o={ref,src:src||'direct',camp:(q.get('utm_campaign')||'').slice(0,80)};try{sessionStorage.setItem('em_src',JSON.stringify(o))}catch(e){}}
     return o0=o};
-  return page=>{try{if(!ONLINE||!sb||(ME&&isAdmin()))return;const now=Date.now();if(page===last&&now-lt<20000)return;last=page;lt=now;const o=origin();
-    sb.from('visites').insert({vid:id(),page:String(page).slice(0,30),connecte:!!ME,ref:o.ref||null,src:o.src,camp:o.camp||null,ecran:matchMedia('(max-width:700px)').matches?'mobile':'ordinateur'}).then(()=>{},()=>{})}catch(e){}}})();
+  const f=page=>{try{if(!ONLINE||!sb||(ME&&isAdmin()))return;const now=Date.now();if(page===last&&now-lt<20000)return;last=page;lt=now;const o=origin();
+    sb.from('visites').insert({vid:id(),page:String(page).slice(0,30),connecte:!!ME,ref:o.ref||null,src:o.src,camp:o.camp||null,ecran:matchMedia('(max-width:700px)').matches?'mobile':'ordinateur'}).then(()=>{},()=>{})}catch(e){}};
+  f.vid=id;return f})();
 /* prénom pour saluer : le champ Prénom ; sinon, dans l'ancien champ « nom complet », le premier mot qui n'est pas le nom de famille
    (le nom de famille est le champ Nom, ou un mot écrit en MAJUSCULES comme « MANI Elyes ») */
 function firstName(a){if(!a)return'';const p=String(a.prenom||'').trim(),nm=String(a.nom||'').trim().toLowerCase();
@@ -2464,9 +2465,9 @@ function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><
 /* ---------- Admin : visiteurs (compteur maison, table visites) ---------- */
 let VIS_J=30;
 function pageVisites(){if(!isAdmin()){location.hash='#accueil';return}
-  const head=`<h2>Visiteurs</h2><div class="sub">Page réservée à l’administrateur. Chaque page ouverte est comptée, même par quelqu’un qui n’a pas de compte (dès la page de connexion). Sans cookie et sans adresse IP : un identifiant anonyme tiré au hasard dans le navigateur.</div><div class="toolbar" style="margin:-4px 0 12px">${[7,30,90].map(j=>`<button class="btn small ${j===VIS_J?'primary':''}" data-vj="${j}">${j} jours</button>`).join(' ')}</div>`;
+  const head=`<h2>Visiteurs</h2><div class="sub">Page réservée à l’administrateur. Chaque page ouverte est comptée, même par quelqu’un qui n’a pas de compte (dès la page de connexion). Sans cookie et sans adresse IP : un identifiant anonyme tiré au hasard dans le navigateur.</div><div class="toolbar" style="margin:-4px 0 12px">${[7,30,90].map(j=>`<button class="btn small ${j===VIS_J?'primary':''}" data-vj="${j}">${j} jours</button>`).join(' ')} <button class="btn small" id="visEff" title="Efface les visites comptées avec ce navigateur (tes essais)">Effacer mes visites de ce navigateur</button></div>`;
   V().innerHTML=head+'<div class="card"><p class="muted">Chargement…</p></div>';
-  const bind=()=>V().querySelectorAll('[data-vj]').forEach(b=>b.onclick=()=>{VIS_J=+b.dataset.vj;pageVisites()});bind();
+  const bind=()=>{V().querySelectorAll('[data-vj]').forEach(b=>b.onclick=()=>{VIS_J=+b.dataset.vj;pageVisites()});const be=$('visEff');if(be)be.onclick=async()=>{if(!confirm('Effacer toutes les visites comptées avec ce navigateur (tes essais) ? Les visites des autres personnes ne sont pas touchées.'))return;try{const{data,error}=await sb.rpc('effacer_visites',{p_vid:track.vid()});if(error)throw error;toast((data||0)+' visite(s) effacée(s).');pageVisites()}catch(x){toast('Effacement impossible : '+(x.message||x))}}};bind();
   const N=x=>Number(x||0).toLocaleString('fr-FR');
   const tab=(rows,c1,c2)=>rows&&rows.length?`<table><tbody>${rows.map(r=>`<tr><td>${esc(c1(r))}</td><td class="num" style="text-align:right">${N(c2(r))}</td></tr>`).join('')}</tbody></table>`:'<p class="muted" style="margin:0">Pas encore de données.</p>';
   sb.rpc('stats_visites',{jours:VIS_J}).then(({data:D,error})=>{
@@ -3249,6 +3250,7 @@ function route(){if(!ME)return;migrateStamp();migrateFee();migrateFeeMin();credi
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
   track(page);
+  if(ONLINE&&sb&&isAdmin()&&!window.__visNet){window.__visNet=1;try{sb.rpc('effacer_visites',{p_vid:track.vid()}).then(()=>{},()=>{})}catch(e){}}
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));{const on=document.querySelector('nav.tabs a.on'),nv=on&&on.parentNode;if(on&&nv.scrollWidth>nv.clientWidth){const l=on.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=l-12}}
   ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,apprenti:pageApprenti,visites:pageVisites,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'||page==='scenarios'||page==='apprenti'?'admin':page)));
