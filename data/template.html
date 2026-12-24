@@ -1079,6 +1079,20 @@ async function seedAdmin(){if(ONLINE)return;const u=users();
   const OLD='ilies.mani.mdp@gmail.com';if(u[OLD]&&u[OLD].role==='admin'){if(!u[ADMIN_EMAIL])u[ADMIN_EMAIL]=u[OLD];delete u[OLD];saveUsers(u);try{if(store.get('sb_remember',null)===OLD)store.set('sb_remember',ADMIN_EMAIL);if(store.get('sb_last','')===OLD)store.set('sb_last',ADMIN_EMAIL);if(sessionStorage.getItem('sb_me')===OLD)sessionStorage.setItem('sb_me',ADMIN_EMAIL)}catch(e){}}if(!u[ADMIN_EMAIL]){u[ADMIN_EMAIL]={prenom:'Administrateur',nom:'',name:'Administrateur',role:'admin',pass:await hash(ADMIN_PASS_INITIAL),mustChange:true,
   createdAt:new Date().toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],newsletter:false};saveUsers(u)}}
 const isAdmin=()=>{const a=acct();return!!a&&(a.role==='admin'||normEmail(ME)===ADMIN_EMAIL)};
+/* ---------- Statistiques de visiteurs : sans cookie, sans adresse IP (table visites, lue seulement par l'administrateur) ---------- */
+const track=(()=>{let last='',lt=0,vid=null,o0=null;
+  const id=()=>{if(vid)return vid;try{vid=localStorage.getItem('em_vid')}catch(e){}
+    if(!vid||vid.length<8){vid=((window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'').slice(0,32);try{localStorage.setItem('em_vid',vid)}catch(e){}}return vid};
+  const origin=()=>{if(o0)return o0;let o=null;try{o=JSON.parse(sessionStorage.getItem('em_src')||'null')}catch(e){}
+    if(!o){const q=new URLSearchParams(location.search);let ref='';
+      try{const u=new URL(document.referrer);if(u.host&&u.host!==location.host)ref=(u.host+u.pathname).replace(/\/$/,'').slice(0,150)}catch(e){}
+      let src=(q.get('utm_source')||'').toLowerCase().slice(0,50);
+      if(!src&&ref){const h=ref.split('/')[0].replace(/^(www|m|l|lm|out)\./,'');
+        src=/facebook|fb\.com|instagram|messenger/.test(h)?'facebook / instagram':/tiktok/.test(h)?'tiktok':/google/.test(h)?'google':/(^|\.)t\.co$|twitter|(^|\.)x\.com$/.test(h)?'x / twitter':/bing|yahoo|duckduckgo/.test(h)?'autre moteur de recherche':h.slice(0,50)}
+      o={ref,src:src||'direct',camp:(q.get('utm_campaign')||'').slice(0,80)};try{sessionStorage.setItem('em_src',JSON.stringify(o))}catch(e){}}
+    return o0=o};
+  return page=>{try{if(!ONLINE||!sb||(ME&&isAdmin()))return;const now=Date.now();if(page===last&&now-lt<20000)return;last=page;lt=now;const o=origin();
+    sb.from('visites').insert({vid:id(),page:String(page).slice(0,30),connecte:!!ME,ref:o.ref||null,src:o.src,camp:o.camp||null,ecran:matchMedia('(max-width:700px)').matches?'mobile':'ordinateur'}).then(()=>{},()=>{})}catch(e){}}})();
 /* prénom pour saluer : le champ Prénom ; sinon, dans l'ancien champ « nom complet », le premier mot qui n'est pas le nom de famille
    (le nom de famille est le champ Nom, ou un mot écrit en MAJUSCULES comme « MANI Elyes ») */
 function firstName(a){if(!a)return'';const p=String(a.prenom||'').trim(),nm=String(a.nom||'').trim().toLowerCase();
@@ -1429,7 +1443,7 @@ const EMAIL_VERIF=true;
 function setMode(s){signup=s;{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
-  ($('toLogin')||$('toSignup')).onclick=()=>setMode(!signup);$('authErr').textContent=''}
+  ($('toLogin')||$('toSignup')).onclick=()=>setMode(!signup);$('authErr').textContent='';if(!ME)track(s?'inscription':'connexion')}
 $('toSignup').onclick=()=>setMode(true);
 $('toForgot').onclick=()=>{$('forgot').style.display='block';$('authForm').style.display='none';$('toForgot').parentElement.style.display='none';$('rEmail').value=$('fEmail').value;$('rErr').textContent='';$('rDone').style.display='none';$('rOk').style.display='';$('rEmail').focus()};
 const closeForgot=()=>{$('forgot').style.display='none';$('authForm').style.display='';$('toForgot').parentElement.style.display=''};
@@ -2432,6 +2446,30 @@ function letterHTML(a){
 function pageLettre(){const a=acct();V().innerHTML=`<h2>Lettre de clôture</h2><div class="sub">Aperçu de la lettre envoyée par e-mail à ${esc(ME)} chaque jour de bourse vers 16 h, après la mise à jour des cours ${a.newsletter?'':'(tu n’es pas abonné : coche la case dans Mon compte)'}.</div>${letterHTML(a)}`}
 
 /* ---------- Admin : Apprenti, le scénario qui apprend chaque soir (données : data/apprenti.json, écrites par scripts/apprenti.py) ---------- */
+/* ---------- Admin : visiteurs (compteur maison, table visites) ---------- */
+let VIS_J=30;
+function pageVisites(){if(!isAdmin()){location.hash='#accueil';return}
+  const head=`<h2>Visiteurs</h2><div class="sub">Page réservée à l’administrateur. Chaque page ouverte est comptée, même par quelqu’un qui n’a pas de compte (dès la page de connexion). Sans cookie et sans adresse IP : un identifiant anonyme tiré au hasard dans le navigateur.</div><div class="toolbar" style="margin:-4px 0 12px">${[7,30,90].map(j=>`<button class="btn small ${j===VIS_J?'primary':''}" data-vj="${j}">${j} jours</button>`).join(' ')}</div>`;
+  V().innerHTML=head+'<div class="card"><p class="muted">Chargement…</p></div>';
+  const bind=()=>V().querySelectorAll('[data-vj]').forEach(b=>b.onclick=()=>{VIS_J=+b.dataset.vj;pageVisites()});bind();
+  const N=x=>Number(x||0).toLocaleString('fr-FR');
+  const tab=(rows,c1,c2)=>rows&&rows.length?`<table><tbody>${rows.map(r=>`<tr><td>${esc(c1(r))}</td><td class="num" style="text-align:right">${N(c2(r))}</td></tr>`).join('')}</tbody></table>`:'<p class="muted" style="margin:0">Pas encore de données.</p>';
+  sb.rpc('stats_visites',{jours:VIS_J}).then(({data:D,error})=>{
+    if(error||!D){V().innerHTML=head+`<div class="card"><p class="muted">Le compteur n’est pas encore prêt côté serveur${error?' ('+esc(error.message)+')':''}.</p></div>`;bind();return}
+    const T=D.total||{},J=D.jours||[],mx=Math.max(1,...J.map(x=>x.visiteurs));
+    const pctSans=T.visiteurs?Math.round(100*T.sans_compte/T.visiteurs):0;
+    V().innerHTML=head+`<div class="grid g4">
+      <div class="card kpi"><div class="l">Visiteurs (${VIS_J} j)</div><div class="v num">${N(T.visiteurs)}</div><div class="d muted">personnes différentes</div></div>
+      <div class="card kpi"><div class="l">Pages vues</div><div class="v num">${N(T.vues)}</div><div class="d muted">${T.visiteurs?(T.vues/T.visiteurs).toFixed(1).replace('.',','):'0'} par visiteur</div></div>
+      <div class="card kpi"><div class="l">Vus sans compte</div><div class="v num">${N(T.sans_compte)}</div><div class="d muted">${pctSans} % ont vu la page de connexion</div></div>
+      <div class="card kpi"><div class="l">Ont ouvert « Créer un compte »</div><div class="v num">${N(T.inscription)}</div><div class="d muted">visiteurs différents</div></div></div>
+    <div class="card" style="margin-top:14px"><h3>Par jour</h3>${J.length?`<table><thead><tr><th>Jour</th><th></th><th class="num" style="text-align:right">Visiteurs</th><th class="num" style="text-align:right">Pages vues</th><th class="num" style="text-align:right">Sans compte</th></tr></thead><tbody>${J.slice().reverse().map(x=>`<tr><td>${x.d.slice(8)}/${x.d.slice(5,7)}</td><td style="width:40%"><div style="height:8px;border-radius:4px;background:var(--accent);width:${Math.max(2,Math.round(100*x.visiteurs/mx))}%"></div></td><td class="num" style="text-align:right">${N(x.visiteurs)}</td><td class="num" style="text-align:right">${N(x.vues)}</td><td class="num" style="text-align:right">${N(x.sans_compte)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted" style="margin:0">Aucune visite comptée pour le moment : les premières apparaîtront dès les prochaines visites.</p>'}</div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>D’où ils viennent</h3>${tab(D.sources,r=>r.src,r=>r.visiteurs)}<div class="muted" style="font-size:12px;margin-top:6px">« direct » : adresse tapée, favori, ou application sans indication (c’est souvent le cas dans TikTok). Pour tes publicités, ajoute à la fin du lien <b>?utm_source=tiktok&amp;utm_campaign=nom</b> (ou meta) : la source et la campagne seront alors reconnues.</div></div>
+      <div class="card"><h3>De quelle page ils viennent</h3>${tab(D.origines,r=>r.ref,r=>r.visiteurs)}</div>
+      <div class="card"><h3>Campagnes publicitaires</h3>${tab(D.campagnes,r=>r.camp,r=>r.visiteurs)}</div>
+      <div class="card"><h3>Pages les plus vues (nombre de vues)</h3>${tab(D.pages,r=>({connexion:'Connexion',inscription:'Créer un compte'})[r.page]||r.page,r=>r.vues)}</div>
+      <div class="card"><h3>Téléphone ou ordinateur</h3>${tab(D.ecrans,r=>r.ecran,r=>r.visiteurs)}</div></div>`;bind()})}
 function pageApprenti(){if(!isAdmin()){location.hash='#accueil';return}
   const A=(typeof DATA!=='undefined'&&DATA.apprenti)||null;
   const ap=x=>x==null?'–':F1.format(x*100)+' %';
@@ -2565,7 +2603,7 @@ function pageAdmin(){
   const bars=days.map(d=>{const i=ins[key(d)]||0,c=con[key(d)]||0;return`<div title="${d.toLocaleDateString('fr-FR')} : ${i} inscription(s), ${c} connexion(s)" style="flex:1;display:flex;gap:1px;align-items:flex-end;height:100%"><div style="flex:1;background:var(--c2);height:${i/mx*100}%;min-height:${i?2:0}px;border-radius:2px 2px 0 0"></div><div style="flex:1;background:var(--c1);height:${c/mx*100}%;min-height:${c?2:0}px;border-radius:2px 2px 0 0"></div></div>`}).join('');
   const rows=[...cs].sort((x,y)=>{const v=c=>({name:fullName(c.a).toLowerCase(),created:c.a.createdAt||'',acc:c.a.blocked?-1e6:daysLeft(c.a),n:c.us.n,tot:c.us.tot,last:c.us.last||'',val:c.t.tot,perf:c.t.perf}[aSort.k]);const A=v(x),B=v(y);return(A<B?-1:A>B?1:0)*aSort.d});
   const th=(k,l)=>`<th class="sort" data-k="${k}">${l}${aSort.k===k?(aSort.d>0?' ▲':' ▼'):''}</th>`;
-  V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div><div class="toolbar" style="margin:-4px 0 12px"><a href="#scenarios" class="btn small primary" style="text-decoration:none">Scénarios de score : alertes d’achat et de vente →</a> <a href="#apprenti" class="btn small primary" style="text-decoration:none">Apprenti : le scénario qui apprend →</a></div>
+  V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div><div class="toolbar" style="margin:-4px 0 12px"><a href="#scenarios" class="btn small primary" style="text-decoration:none">Scénarios de score : alertes d’achat et de vente →</a> <a href="#apprenti" class="btn small primary" style="text-decoration:none">Apprenti : le scénario qui apprend →</a> <a href="#visites" class="btn small primary" style="text-decoration:none">Visiteurs : d’où ils viennent →</a></div>
   ${(()=>{const rq=cs.filter(c=>c.a.resetReq);return rq.length?`<div class="card" style="margin-bottom:14px;border-color:var(--accent)"><h3>Demandes de mot de passe oublié (${rq.length})</h3><table><tbody>${rq.map(c=>`<tr><td>${esc(fullName(c.a))}<br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td>${fmtPhone(c.a.phone)}</td><td>demandé le ${fdt(c.a.resetReq)}</td><td style="text-align:right"><button class="btn small primary" data-acc="pw" data-em="${esc(c.e)}">Créer un mot de passe provisoire</button></td></tr>`).join('')}</tbody></table><div class="muted" style="font-size:12px;margin-top:6px">Vérifie l'identité du client, par exemple en l'appelant à son numéro, avant de lui communiquer le mot de passe provisoire.</div></div>`:''})()}
   ${(()=>{const P=(typeof DATA!=='undefined'&&DATA.purge)||null;return`<div class="card muted" style="margin-bottom:14px;font-size:13px">Inscriptions non validées : chaque nuit, les adresses qui n’ont jamais ouvert leur lien de validation depuis 24 h sont effacées de Supabase. ${P&&P.maj?`Dernier nettoyage : ${esc(fdt(P.maj))}, ${P.dernier} adresse(s) effacée(s) · ${P.total} au total.`:'Premier nettoyage cette nuit.'}</div>`})()}
   <div class="card" id="adminNote" style="margin-bottom:14px;font-size:13px;${ONLINE?'display:none':''}" class="muted">Version d'essai : seuls les comptes créés dans ce navigateur apparaissent ici. Une fois l'application en ligne, cet espace affichera tous les clients inscrits.</div>
@@ -3189,9 +3227,10 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
 function route(){if(!ME)return;migrateStamp();migrateFee();migrateFeeMin();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
-  if((page==='admin'||page==='client'||page==='scenarios'||page==='apprenti')&&!isAdmin())page='accueil';
+  if((page==='admin'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
+  track(page);
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));{const on=document.querySelector('nav.tabs a.on'),nv=on&&on.parentNode;if(on&&nv.scrollWidth>nv.clientWidth){const l=on.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=l-12}}
-  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,apprenti:pageApprenti,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
+  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,apprenti:pageApprenti,visites:pageVisites,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'||page==='scenarios'||page==='apprenti'?'admin':page)));
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{closeAlerts();route()});
@@ -3216,7 +3255,7 @@ async function initOnline(){
   if(ses&&ses.user&&ses.user.user_metadata&&ses.user.user_metadata.needPass){showSetPass(ses.user);return}
   if(ses){try{const a=await openOnline(ses.user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;$('authErr').textContent=accessMsg(st);return}enter()}
     catch(x){console.warn(x);ME=null;$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}
-  else if(last)$('fPass').focus()}
+  else{track(signup?'inscription':'connexion');if(last)$('fPass').focus()}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSync()});
 (async function init(){if(ONLINE)return initOnline();await seedAdmin();migrateExpiry();let me=null;try{me=sessionStorage.getItem('sb_me')}catch(e){}me=me||store.get('sb_remember',null);
   const last=store.get('sb_last','');if(last){$('fEmail').value=last}
