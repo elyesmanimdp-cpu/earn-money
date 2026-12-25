@@ -2110,14 +2110,27 @@ function pageAction(name){
   const s=S(name),x=snap(name),r=reading(x),a=acct();const pos=positions(a).find(p=>p.n===name);
   const tradable=TRADABLE.includes(name);
   let concl=r.concl,conclTxt;
-  if(pos){if(r.concl==='Vente')conclTxt='Tu détiens ce titre : les signaux sont négatifs, pense à alléger ou à vendre, surtout si le stop indicatif est cassé.';
+  if(pos){if(r.concl==='Vente')conclTxt='Tu détiens ce titre : les signaux sont négatifs, pense à alléger ou à vendre, surtout si le prix passe sous le prix de sortie.';
     else if(r.concl.startsWith('Achat'))conclTxt='Tu détiens ce titre : les signaux restent positifs, tu peux conserver, voire renforcer.';
-    else{concl='Maintien';conclTxt='Tu détiens ce titre : pas de signal clair, conserve la position et surveille le stop indicatif.'}}
+    else{concl='Maintien';conclTxt='Tu détiens ce titre : pas de signal clair, conserve la position et surveille le prix de sortie.'}}
   if(r.concl==='Non fiable'){concl='Non fiable';conclTxt='Le titre s’échange trop peu : les indicateurs techniques ne sont pas fiables. Ne te fie pas aux signaux.'}
   else if(pos){}
-  if(r.concl==='Non fiable'){}else if(!pos){if(r.concl.startsWith('Achat'))conclTxt=r.concl==='Achat'?'La majorité des signaux sont positifs : une entrée peut se justifier, avec un stop sous le support.':'Signaux positifs, mais le titre est peu liquide : entre avec une petite quantité.';
+  if(r.concl==='Non fiable'){}else if(!pos){if(r.concl.startsWith('Achat'))conclTxt=r.concl==='Achat'?'La majorité des signaux sont positifs : une entrée peut se justifier. Fixe-toi un prix de sortie pour limiter la perte.':'Signaux positifs, mais le titre est peu liquide : entre avec une petite quantité.';
     else if(r.concl==='Vente')conclTxt='La majorité des signaux sont négatifs : mieux vaut attendre avant d\u2019acheter.';
-    else{concl='Attendre';conclTxt='Les signaux sont partagés : attends une confirmation (franchissement de résistance ou rebond sur support).'}}
+    else{concl='Attendre';conclTxt='Les signaux sont partagés : mieux vaut attendre une confirmation avant d\u2019acheter.'}}
+  /* « En clair » : la conclusion en mots simples, sans jargon */
+  const clair=[];
+  if(r.concl==='Non fiable')clair.push('Ce titre s’échange très peu : son prix peut être ancien. Ne prends pas de décision sur ces signaux.');
+  else{
+    if(x.cyc&&x.dir)clair.push(`Le cours est en ${x.dir>0?'hausse':'baisse'} depuis ${x.cyc} séance${x.cyc>1?'s':''}.`);
+    const lv=r.lv;
+    if(lv&&lv.stop!=null&&lv.obj!=null&&x.c>0){
+      const so=`${px(lv.stop)} (${pct(lv.stop/x.c-1)})`,ob=`${px(lv.obj)} (${pct(lv.obj/x.c-1)})`;
+      if(pos)clair.push(`Prix visé : ${ob}. Prix de sortie pour limiter la perte : ${so}.`);
+      else if(r.concl!=='Vente')clair.push(`Si tu achètes : prix visé ${ob} ; prévois de vendre si le prix passe sous ${so}.`);
+    }
+  }
+  const clairHtml=`<div style="margin-top:10px;padding:10px 12px;background:var(--soft);border-radius:10px;font-size:14px;line-height:1.45"><b>En clair</b><div style="margin-top:4px">${esc(conclTxt)}${clair.length?'<br>'+clair.map(esc).join('<br>'):''}</div></div>`;
   V().innerHTML=`
   <div class="toolbar"><select id="pick" style="max-width:320px">${[...mktNames(),...INDICES_VISIBLES].map(n=>`<option ${n===name?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
   <div class="stock-head">
@@ -2138,18 +2151,19 @@ function pageAction(name){
       <div class="card"><h3>Lecture technique</h3>
         <div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.05em">Conclusion</div>
         <div class="score ${r.c}">${concl}</div>
-        <div style="font-size:14px;margin-top:4px">${conclTxt}</div>
+        ${clairHtml}
+        <details class="detTech" style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--brand);padding:6px 0">Voir le détail technique</summary>
         <div class="muted" style="font-size:12px;margin-top:4px">score ${scF(r.score)} · Achat à partir de ${scF(SEUIL_ACHAT)}${MKT_F?' (marché au-dessus de sa MM 50)':''}, Vente à partir de ${scF(SEUIL_VENTE)}${x.tresIlliquide?' · titre trop peu échangé : conclusion bloquée':''}</div>
         <div class="ind num" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-          <div>Support</div><div>${px(r.lv.sup)}</div>
-          <div>Résistance</div><div>${r.lv.res==null?'aucune proche':px(r.lv.res)}</div>
-          <div>Stop indicatif</div><div class="down">${px(r.lv.stop)} (${pct(r.lv.stop/x.c-1)})</div>
-          <div>Objectif</div><div class="up">${px(r.lv.obj)} (${pct(r.lv.obj/x.c-1)})</div>
-          <div>Ratio gain / risque</div><div>${r.lv.rr==null?'–':F1.format(r.lv.rr)}</div>
+          <div>Support (plancher)</div><div>${px(r.lv.sup)}</div>
+          <div>Résistance (plafond)</div><div>${r.lv.res==null?'aucune proche':px(r.lv.res)}</div>
+          <div>Prix de sortie (limite la perte)</div><div class="down">${px(r.lv.stop)} (${pct(r.lv.stop/x.c-1)})</div>
+          <div>Prix visé</div><div class="up">${px(r.lv.obj)} (${pct(r.lv.obj/x.c-1)})</div>
+          <div>Gain visé / perte possible</div><div>${r.lv.rr==null?'–':F1.format(r.lv.rr)}</div>
         </div>
         <div style="text-align:right;margin-top:4px"><a href="#apprendre/niveaux" style="font-size:13px;font-weight:600">Comprendre ces niveaux →</a></div>
-        <ul class="reading" style="padding-left:18px;font-size:14px">${r.pts.map(([c,t,d])=>`<li class="${c==='muted'?'':c}"><span style="color:var(--ink)">${t}</span>${ptBadge(d)}</li>`).join('')}</ul></div>
-      <div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px">Indicateurs <a href="#apprendre" style="font-size:13px;font-weight:600">Comprendre ces indicateurs →</a></h3><div class="ind num">
+        <ul class="reading" style="padding-left:18px;font-size:14px">${r.pts.map(([c,t,d])=>`<li class="${c==='muted'?'':c}"><span style="color:var(--ink)">${t}</span>${ptBadge(d)}</li>`).join('')}</ul></details></div>
+      <div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px">Indicateurs <a href="#apprendre" style="font-size:13px;font-weight:600">Comprendre ces indicateurs →</a></h3><details><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--brand);padding:6px 0">Voir les indicateurs (pour utilisateurs avancés)</summary><div class="ind num" style="margin-top:8px">
         <div>MM 20 / MM 50</div><div>${px(x.m20)} / ${px(x.m50)}</div>
         <div>MM 200</div><div>${px(x.m200)}</div>
         <div>Bollinger sup. / inf.</div><div>${px(x.bu)} / ${px(x.bl)}</div>
@@ -2161,7 +2175,7 @@ function pageAction(name){
         <div>Stochastique %K / %D</div><div>${x.k==null?'–':F0.format(x.k)} / ${x.kd==null?'–':F0.format(x.kd)}</div>
         <div>OBV (variation 20 j)</div><div class="${cls(x.obv!=null&&x.obv20!=null?x.obv-x.obv20:0)}">${x.obv!=null&&x.obv20!=null?(x.obv-x.obv20>0?'+':'')+F0.format(x.obv-x.obv20):'–'}</div>
         <div>ATR 14</div><div>${x.atr?px(x.atr)+' ('+pct(x.atr/x.c,false)+')':'–'}</div>
-      </div></div>
+      </div></details></div>
       <div class="card" id="volCard">${volAmpHTML(name)}</div>
       <div class="card" id="alertCard">${alertesHTML(name)}</div>
       <div class="card" id="cycCard">${cycHTML(name)}</div>
