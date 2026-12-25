@@ -21,6 +21,14 @@
   "vente": 136.0,
   "seuil_gros_ordre": 5234.0
  },
+ "quantite_habituelle_en_attente": {
+  "achat": 91.0,
+  "vente": 100.0
+ },
+ "seuil_gros_ordre_propre": {
+  "achat": 182.0,
+  "vente": 200.0
+ },
  "fixe_acheteurs_journee": {
   "volume_total": 1773.0,
   "releves": 52,
