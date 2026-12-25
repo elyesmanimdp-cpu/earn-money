@@ -141,7 +141,7 @@ def alertes(pf, sig, raw, date):
     held = {l['n'] for l in pf['lines']}
     li = lambda icone, txt, sous='': (f'<tr><td style="padding:7px 8px;border-bottom:1px solid #eee;width:26px;vertical-align:top;font-size:16px">{icone}</td>'
                                        f'<td style="padding:7px 8px;border-bottom:1px solid #eee;font-size:14px">{txt}'
-                                       + (f'<br><span style="font-size:12px;color:#666">{html.escape(sous)}</span>' if sous else '') + '</td></tr>')
+                                       + (f'<br><span style="font-size:12px;color:#333333">{html.escape(sous)}</span>' if sous else '') + '</td></tr>')
     rows = []
     for n, evs in (raw.get('divh') or {}).items():
         for e in evs:
@@ -154,19 +154,19 @@ def alertes(pf, sig, raw, date):
                                    f'soit <b style="color:#0a7a3e">{fr(b * (1 - RAS))}&nbsp;DT net</b> (retenue à la source 10&nbsp;%), crédités sur vos liquidités à votre prochaine connexion.'))
     vente = sorted((n for n in held if (sig.get(n) or {}).get('concl') == 'Vente'), key=lambda n: sig[n]['score'])
     if vente:
-        rows.append('<tr><td colspan="2" style="padding:10px 8px 2px;font-size:12px;font-weight:bold;color:#777">À VENDRE DANS VOTRE PORTEFEUILLE</td></tr>')
+        rows.append('<tr><td colspan="2" style="padding:10px 8px 2px;font-size:12px;font-weight:bold;color:#3a3a3a">À VENDRE DANS VOTRE PORTEFEUILLE</td></tr>')
     for n in vente:
         rows.append(li('<span style="color:#c0392b">▼</span>', f'<b>{html.escape(n)}</b> · Vente · <span style="white-space:nowrap">score {scf(sig[n]["score"])}</span> · <span style="white-space:nowrap">{fr(sig[n]["c"])}&nbsp;DT</span>'))
     achat = sorted((n for n, x in sig.items() if n not in held and x.get('concl') in ('Achat', 'Achat prudent')), key=lambda n: -sig[n]['score'])[:5]
     if achat:
-        rows.append('<tr><td colspan="2" style="padding:10px 8px 2px;font-size:12px;font-weight:bold;color:#777">OPPORTUNITÉS D\'ACHAT</td></tr>')
+        rows.append('<tr><td colspan="2" style="padding:10px 8px 2px;font-size:12px;font-weight:bold;color:#3a3a3a">OPPORTUNITÉS D\'ACHAT</td></tr>')
     for n in achat:
         rows.append(li('<span style="color:#0a7a3e">▲</span>', f'<b>{html.escape(n)}</b> · {sig[n]["concl"]} · <span style="white-space:nowrap">score {scf(sig[n]["score"])}</span> · <span style="white-space:nowrap">{fr(sig[n]["c"])}&nbsp;DT</span>'))
     if not sig and not rows:
         return ''
     corps = (f'<table style="width:100%;border-collapse:collapse">{"".join(rows)}</table>' if rows
-             else '<p style="color:#555;margin:0">Aucune alerte aujourd\'hui : rien à vendre dans votre portefeuille et pas de nouvelle opportunité d\'achat.</p>')
-    return f'<h3 style="margin:18px 0 6px">🔔 Vos alertes du jour</h3>{corps}<p style="font-size:12px;color:#777;margin:4px 0 0">D\'après la lecture technique de la page Analyse. Simulateur pédagogique, pas un conseil en investissement.</p>'
+             else '<p style="color:#222222;margin:0">Aucune alerte aujourd\'hui : rien à vendre dans votre portefeuille et pas de nouvelle opportunité d\'achat.</p>')
+    return f'<h3 style="margin:18px 0 6px">🔔 Vos alertes du jour</h3>{corps}<p style="font-size:12px;color:#3a3a3a;margin:4px 0 0">D\'après la lecture technique de la page Analyse. Simulateur pédagogique, pas un conseil en investissement.</p>'
 
 
 def tr(cells):
@@ -184,21 +184,21 @@ def letter(name, m, pf, al='', pro=False):
         NW = 'text-align:right;white-space:nowrap;vertical-align:top'
         pfh = ('<table style="width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed">'
                '<colgroup><col style="width:48%"><col style="width:26%"><col style="width:26%"></colgroup>'
-               + tr([('<b>Valeur</b>', ''), ('<b>Montant</b><br><span style="font-size:11px;color:#777">(DT)</span>', NW), ('<b>+/\u2011' + NB + 'value</b><br><span style="font-size:11px;color:#777">(DT)</span>', NW)])
-               + ''.join(tr([(f'<b>{html.escape(l["n"])}</b><br><span style="font-size:12px;color:#666;white-space:nowrap">cours {fr(l["c"])} · <span style="color:{color(l["day"])}">{pct(l["day"])}</span></span>', ''),
+               + tr([('<b>Valeur</b>', ''), ('<b>Montant</b><br><span style="font-size:11px;color:#3a3a3a">(DT)</span>', NW), ('<b>+/\u2011' + NB + 'value</b><br><span style="font-size:11px;color:#3a3a3a">(DT)</span>', NW)])
+               + ''.join(tr([(f'<b>{html.escape(l["n"])}</b><br><span style="font-size:12px;color:#333333;white-space:nowrap">cours {fr(l["c"])} · <span style="color:{color(l["day"])}">{pct(l["day"])}</span></span>', ''),
                              (fr(l['val'], 0), NW),
                              (('+' if l['pv'] >= 0 else '') + fr(l['pv'], 0), f'{NW};color:{color(l["pv"])}')])
                          for l in pf['lines'])
-               + '</table><p style="font-size:12px;color:#777;margin:4px 0 0">Montant et +/- value arrondis au dinar.</p>')
+               + '</table><p style="font-size:12px;color:#3a3a3a;margin:4px 0 0">Montant et +/- value arrondis au dinar.</p>')
     else:
-        pfh = '<p style="color:#555">Aucune position pour le moment. Rendez-vous dans l\'onglet Marché pour passer votre premier ordre.</p>'
+        pfh = '<p style="color:#222222">Aucune position pour le moment. Rendez-vous dans l\'onglet Marché pour passer votre premier ordre.</p>'
     if pro:  # abonnés Pro : en-tête doré
         entete = ('<div style="background:#d4a017;background-image:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);color:#4a3300;padding:16px 20px;border-radius:10px 10px 0 0">'
                   '<b style="font-size:20px">EM</b><span style="display:inline-block;margin:0 8px 0 6px;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;background:#4a3300;color:#f9e27a;vertical-align:3px">PRO</span><b style="font-size:20px">· Earn Money</b>'
-                  f'<br><span style="opacity:.85">Lettre de clôture · séance du {ds}</span></div>')
+                  f'<br><span style="opacity:1;font-weight:bold">Lettre de clôture · séance du {ds}</span></div>')
     else:
-        entete = f'<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px">EM · Earn Money</b><br><span style="opacity:.85">Lettre de clôture · séance du {ds}</span></div>'
-    return f'''<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:auto;color:#1b1b1b">
+        entete = f'<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px">EM · Earn Money</b><br><span style="opacity:1;font-weight:bold">Lettre de clôture · séance du {ds}</span></div>'
+    return f'''<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:auto;color:#000000">
 {entete}
 <div style="border:1px solid #e5e5e5;border-top:0;padding:18px 20px;border-radius:0 0 10px 10px">
 <p>Bonjour {html.escape(name)},</p>
@@ -212,7 +212,7 @@ Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['pe
 <h3 style="margin:18px 0 6px">Plus fortes baisses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['flop'])}</table>
 {al}
 <p style="margin-top:20px"><a href="{SITE}" style="background:#0f4c3a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Ouvrir Earn Money</a></p>
-<p style="font-size:12px;color:#777;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez cette lettre parce que vous l'avez demandée dans « Mon compte » ; décochez la case pour ne plus la recevoir.</p>
+<p style="font-size:12px;color:#3a3a3a;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez cette lettre parce que vous l'avez demandée dans « Mon compte » ; décochez la case pour ne plus la recevoir.</p>
 </div></div>'''
 
 
