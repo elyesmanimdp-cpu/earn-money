@@ -1,6 +1,6 @@
 {
-"source": "Lettre mensuelle de la Bourse de Tunis, avril 2026 (tableau « Activité et Indicateurs du mois par valeur », colonne Titres admis)",
-"verifie": "capitalisation / titres = cours de fin avril, à 3 % près pour 71 valeurs sur 75",
+"source": "La Lettre de la Bourse 11/2026 (colonne Titres admis du tableau « Activité et Indicateurs du mois par valeur »)",
+"verifie": "capitalisation / titres = cours de fin de mois, à 15 % près, pour chaque valeur retenue",
 "titres": {
 "AETECH": 2223334,
 "AIR LIQUIDE TUNISIE": 1637504,
@@ -80,7 +80,7 @@
 },
 "lettre_date": [
 2026,
-4
+11
 ],
 "maj": "2026-12-25",
 "verif": "2026-12-25",
@@ -163,80 +163,80 @@
 },
 "part_cap": {
 "AETECH": 0.0,
-"AIR LIQUIDE TUNISIE": 0.7,
-"ALKIMIA": 0.12,
-"AMEN BANK": 5.23,
-"ARTES": 1.13,
-"ASSAD": 0.17,
-"ASSURANCES MAGHREBIA": 0.8,
-"ASTREE": 0.97,
-"ATB": 0.87,
-"ATL": 0.68,
-"ATTIJARI BANK": 8.38,
-"ATTIJARI LEASING": 0.24,
-"BEST LEASE": 0.18,
-"BH": 1.19,
-"BH ASSURANCE": 0.42,
-"BH LEASING": 0.07,
-"BIAT": 14.55,
-"BNA": 2.39,
-"BNA ASSURANCES": 0.71,
-"BT": 4.53,
+"AIR LIQUIDE TUNISIE": 0.77,
+"ALKIMIA": 0.1,
+"AMEN BANK": 6.73,
+"ARTES": 0.77,
+"ASSAD": 0.12,
+"ASSURANCES MAGHREBIA": 0.96,
+"ASTREE": 1.04,
+"ATB": 0.72,
+"ATL": 0.99,
+"ATTIJARI BANK": 8.9,
+"ATTIJARI LEASING": 0.23,
+"BEST LEASE": 0.15,
+"BH": 1.14,
+"BH ASSURANCE": 0.37,
+"BH LEASING": 0.06,
+"BIAT": 15.7,
+"BNA": 2.62,
+"BNA ASSURANCES": 0.72,
+"BT": 5.11,
 "BTE": 0.01,
-"CELLCOM": 0.02,
-"CIL": 0.54,
-"CIMENTS DE BIZERTE": 0.08,
-"CITY CARS": 0.98,
-"Carthage Cement": 1.6,
-"Delice Holding": 4.76,
-"ENNAKL AUTOMOBILES": 1.24,
+"CELLCOM": 0.01,
+"CIL": 0.59,
+"CIMENTS DE BIZERTE": 0.06,
+"CITY CARS": 0.73,
+"Carthage Cement": 1.23,
+"Delice Holding": 4.56,
+"ENNAKL AUTOMOBILES": 1.09,
 "ESSOUKNA": 0.05,
-"EURO-CYCLES": 0.27,
-"HANNIBAL LEASE": 0.2,
-"I.C.F.": 0.44,
-"LAND`OR": 0.53,
-"MAGASIN GENERAL": 0.49,
-"MONOPRIX": 0.55,
-"MPBS": 0.44,
-"Maghrebia Vie": 0.54,
-"NEW BODY LINE": 0.04,
+"EURO-CYCLES": 0.2,
+"HANNIBAL LEASE": 0.22,
+"I.C.F.": 0.62,
+"LAND`OR": 0.42,
+"MAGASIN GENERAL": 0.35,
+"MONOPRIX": 0.61,
+"MPBS": 0.45,
+"Maghrebia Vie": 0.65,
+"NEW BODY LINE": 0.02,
 "OFFICEPLAST": 0.06,
-"ONE TECH HOLDING": 2.1,
-"PLACEM. DE TUNISIE": 0.1,
-"POULINA G H": 11.62,
-"SAH LILAS": 2.75,
-"SAM": 0.07,
-"SANIMED": 0.03,
-"SFBT": 9.05,
-"SIAME": 0.14,
+"ONE TECH HOLDING": 1.84,
+"PLACEM. DE TUNISIE": 0.08,
+"POULINA G H": 10.07,
+"SAH LILAS": 2.31,
+"SAM": 0.08,
+"SANIMED": 0.01,
+"SFBT": 7.85,
+"SIAME": 0.11,
 "SIMPAR": 0.09,
-"SIPHAT": 0.02,
+"SIPHAT": 0.01,
 "SITS": 0.13,
-"SMART TUNISIE": 0.68,
-"SOMOCER": 0.07,
+"SMART TUNISIE": 0.72,
+"SOMOCER": 0.05,
 "SOTEMAIL": 0.24,
-"SOTETEL": 0.11,
-"SOTIPAPIER": 0.18,
-"SOTRAPIL": 0.25,
-"SOTUMAG": 0.33,
-"SOTUVER": 2.26,
-"SPDIT SICAF": 0.88,
-"STA": 0.3,
-"STAR": 1.63,
-"STB": 1.71,
-"STIP": 0.12,
-"TAWASOL GH": 0.22,
+"SOTETEL": 0.23,
+"SOTIPAPIER": 0.15,
+"SOTRAPIL": 0.23,
+"SOTUMAG": 0.57,
+"SOTUVER": 2.09,
+"SPDIT SICAF": 0.91,
+"STA": 0.48,
+"STAR": 1.78,
+"STB": 1.7,
+"STIP": 0.07,
+"TAWASOL GH": 0.17,
 "TELNET HOLDING": 0.31,
-"TPR": 1.51,
+"TPR": 1.55,
 "TUNINVEST-SICAR": 0.09,
-"TUNIS RE": 0.62,
-"TUNISAIR": 0.09,
-"TUNISIE LEASING ET FACTORING": 0.94,
-"UADH": 0.04,
-"UBCI": 1.76,
-"UIB": 2.11,
-"UNIMED": 0.69,
-"WIFACK INTERNATIONAL BANK": 0.6
+"TUNIS RE": 0.74,
+"TUNISAIR": 0.07,
+"TUNISIE LEASING ET FACTORING": 0.83,
+"UADH": 0.03,
+"UBCI": 1.88,
+"UIB": 2.42,
+"UNIMED": 0.59,
+"WIFACK INTERNATIONAL BANK": 0.41
 },
 "flottant": {
 "AETECH": 30.0,
@@ -315,10 +315,6 @@
 "UNIMED": 30.0,
 "WIFACK INTERNATIONAL BANK": 10.0
 },
-"dernier_illisible": [
-2026,
-11
-],
 "corrections_manuelles": {
 "date": "2026-12-26",
 "lettre": [
@@ -352,5 +348,384 @@
 27992410
 ]
 }
+},
+"cap_flottante": {
+"AETECH": 0.0,
+"AIR LIQUIDE TUNISIE": 0.0,
+"ALKIMIA": 0.0,
+"AMEN BANK": 984.74,
+"ARTES": 37.79,
+"ASSAD": 0.0,
+"ASSURANCES MAGHREBIA": 46.75,
+"ASTREE": 50.7,
+"ATB": 105.9,
+"ATL": 144.2,
+"ATTIJARI BANK": 1303.5,
+"ATTIJARI LEASING": 11.28,
+"BEST LEASE": 7.41,
+"BH": 111.38,
+"BH ASSURANCE": 18.09,
+"BH LEASING": 6.09,
+"BIAT": 2043.37,
+"BNA": 512.0,
+"BNA ASSURANCES": 104.87,
+"BT": 1247.4,
+"BTE": 5.72,
+"CELLCOM": 1.75,
+"CIL": 57.4,
+"CIMENTS DE BIZERTE": 5.73,
+"CITY CARS": 71.64,
+"Carthage Cement": 179.37,
+"Delice Holding": 444.75,
+"ENNAKL AUTOMOBILES": 52.95,
+"ESSOUKNA": 7.58,
+"EURO-CYCLES": 28.73,
+"HANNIBAL LEASE": 32.67,
+"I.C.F.": 60.48,
+"LAND`OR": 40.94,
+"MAGASIN GENERAL": 17.2,
+"MONOPRIX": 59.92,
+"MPBS": 65.11,
+"Maghrebia Vie": 63.5,
+"NEW BODY LINE": 3.79,
+"OFFICEPLAST": 2.66,
+"ONE TECH HOLDING": 269.9,
+"PLACEM. DE TUNISIE": 7.76,
+"POULINA G H": 491.41,
+"SAH LILAS": 337.74,
+"SAM": 18.38,
+"SANIMED": 0.0,
+"SFBT": 766.3,
+"SIAME": 15.48,
+"SIMPAR": 8.53,
+"SIPHAT": 0.0,
+"SITS": 6.37,
+"SMART TUNISIE": 70.16,
+"SOMOCER": 0.0,
+"SOTEMAIL": 0.0,
+"SOTETEL": 79.85,
+"SOTIPAPIER": 14.16,
+"SOTRAPIL": 33.87,
+"SOTUMAG": 27.72,
+"SOTUVER": 204.12,
+"SPDIT SICAF": 44.24,
+"STA": 46.7,
+"STAR": 173.78,
+"STB": 166.25,
+"STIP": 0.0,
+"TAWASOL GH": 0.0,
+"TELNET HOLDING": 75.27,
+"TPR": 151.2,
+"TUNINVEST-SICAR": 26.67,
+"TUNIS RE": 72.0,
+"TUNISAIR": 0.0,
+"TUNISIE LEASING ET FACTORING": 80.68,
+"UADH": 0.0,
+"UBCI": 183.21,
+"UIB": 236.39,
+"UNIMED": 85.63,
+"WIFACK INTERNATIONAL BANK": 19.8
+},
+"etrangers": {
+"AETECH": {
+"titres": 2763,
+"part": 0.12
+},
+"AIR LIQUIDE TUNISIE": {
+"titres": 969288,
+"part": 59.19
+},
+"ALKIMIA": {
+"titres": 1660,
+"part": 0.04
+},
+"AMEN BANK": {
+"titres": 227440,
+"part": 0.65
+},
+"ARTES": {
+"titres": 3560028,
+"part": 9.31
+},
+"ASSAD": {
+"titres": 62728,
+"part": 0.26
+},
+"ASSURANCES MAGHREBIA": {
+"titres": 2453,
+"part": 0.04
+},
+"ASTREE": {
+"titres": 1811556,
+"part": 30.19
+},
+"ATB": {
+"titres": 64323497,
+"part": 64.32
+},
+"ATL": {
+"titres": 1064,
+"part": 0.0
+},
+"ATTIJARI BANK": {
+"titres": 28680790,
+"part": 57.36
+},
+"ATTIJARI LEASING": {
+"titres": 2865,
+"part": 0.1
+},
+"BEST LEASE": {
+"titres": 12205189,
+"part": 40.68
+},
+"BH": {
+"titres": 121383,
+"part": 0.26
+},
+"BH ASSURANCE": {
+"titres": 0,
+"part": 0.0
+},
+"BH LEASING": {
+"titres": 65187,
+"part": 0.93
+},
+"BIAT": {
+"titres": 75482,
+"part": 0.19
+},
+"BNA": {
+"titres": 3621146,
+"part": 5.66
+},
+"BNA ASSURANCES": {
+"titres": 2,
+"part": 0.0
+},
+"BT": {
+"titres": 98953804,
+"part": 36.65
+},
+"BTE": {
+"titres": 2,
+"part": 0.0
+},
+"CELLCOM": {
+"titres": 108969,
+"part": 2.44
+},
+"CIL": {
+"titres": 850,
+"part": 0.01
+},
+"CIMENTS DE BIZERTE": {
+"titres": 12870,
+"part": 0.03
+},
+"CITY CARS": {
+"titres": 16032,
+"part": 0.09
+},
+"Carthage Cement": {
+"titres": 715730,
+"part": 0.21
+},
+"Delice Holding": {
+"titres": 34784,
+"part": 0.03
+},
+"ENNAKL AUTOMOBILES": {
+"titres": 3070666,
+"part": 10.24
+},
+"ESSOUKNA": {
+"titres": 3130,
+"part": 0.06
+},
+"EURO-CYCLES": {
+"titres": 2455188,
+"part": 25.05
+},
+"HANNIBAL LEASE": {
+"titres": 2209230,
+"part": 20.08
+},
+"I.C.F.": {
+"titres": 560605,
+"part": 26.7
+},
+"LAND`OR": {
+"titres": 5068126,
+"part": 36.77
+},
+"MAGASIN GENERAL": {
+"titres": 1148462,
+"part": 7.28
+},
+"MONOPRIX": {
+"titres": 1686,
+"part": 0.01
+},
+"MPBS": {
+"titres": 174,
+"part": 0.0
+},
+"Maghrebia Vie": {
+"titres": 5259,
+"part": 0.02
+},
+"NEW BODY LINE": {
+"titres": 27,
+"part": 0.0
+},
+"OFFICEPLAST": {
+"titres": 1310690,
+"part": 5.96
+},
+"ONE TECH HOLDING": {
+"titres": 88325,
+"part": 0.11
+},
+"PLACEM. DE TUNISIE": {
+"titres": 0,
+"part": 0.0
+},
+"POULINA G H": {
+"titres": 614548,
+"part": 0.33
+},
+"SAH LILAS": {
+"titres": 588275,
+"part": 0.7
+},
+"SAM": {
+"titres": 14056,
+"part": 0.23
+},
+"SANIMED": {
+"titres": 5999,
+"part": 0.03
+},
+"SFBT": {
+"titres": 177599023,
+"part": 66.24
+},
+"SIAME": {
+"titres": 11351,
+"part": 0.07
+},
+"SIMPAR": {
+"titres": 181,
+"part": 0.02
+},
+"SIPHAT": {
+"titres": 10652,
+"part": 0.59
+},
+"SITS": {
+"titres": 1336944,
+"part": 8.57
+},
+"SMART TUNISIE": {
+"titres": 0,
+"part": 0.0
+},
+"SOMOCER": {
+"titres": 235604,
+"part": 0.58
+},
+"SOTETEL": {
+"titres": 4720,
+"part": 0.1
+},
+"SOTIPAPIER": {
+"titres": 10697369,
+"part": 38.22
+},
+"SOTRAPIL": {
+"titres": 5011,
+"part": 0.12
+},
+"SOTUMAG": {
+"titres": 100,
+"part": 0.0
+},
+"SOTUVER": {
+"titres": 16249564,
+"part": 41.4
+},
+"SPDIT SICAF": {
+"titres": 1658,
+"part": 0.01
+},
+"STA": {
+"titres": 0,
+"part": 0.0
+},
+"STAR": {
+"titres": 4011290,
+"part": 40.11
+},
+"STB": {
+"titres": 687782,
+"part": 0.44
+},
+"STIP": {
+"titres": 22,
+"part": 0.0
+},
+"TAWASOL GH": {
+"titres": 104150,
+"part": 0.1
+},
+"TELNET HOLDING": {
+"titres": 39378,
+"part": 0.32
+},
+"TPR": {
+"titres": 46141,
+"part": 0.09
+},
+"TUNINVEST-SICAR": {
+"titres": 589,
+"part": 0.06
+},
+"TUNIS RE": {
+"titres": 13626,
+"part": 0.03
+},
+"TUNISAIR": {
+"titres": 7284281,
+"part": 6.86
+},
+"TUNISIE LEASING ET FACTORING": {
+"titres": 51252,
+"part": 0.47
+},
+"UADH": {
+"titres": 20352,
+"part": 0.06
+},
+"UBCI": {
+"titres": 2246257,
+"part": 11.23
+},
+"UIB": {
+"titres": 17043695,
+"part": 52.35
+},
+"UNIMED": {
+"titres": 89792,
+"part": 0.28
+},
+"WIFACK INTERNATIONAL BANK": {
+"titres": 9116555,
+"part": 30.39
 }
+},
+"etrangers_date": [
+2026,
+11
+]
 }
