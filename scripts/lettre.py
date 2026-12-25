@@ -8,7 +8,7 @@ Secrets GitHub lus dans l'environnement :
   MAIL_FROM et ADMIN_EMAIL sont facultatifs : par défaut, l'adresse du compte administrateur.
 Usage : python scripts/lettre.py [--test]   (--test : envoi uniquement à l'administrateur)
 """
-import base64, datetime as dt, html, json, os, sys, urllib.error, urllib.request
+import base64, datetime as dt, html, json, os, sys, time, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SB_URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co'
@@ -262,6 +262,36 @@ def _mailjet(messages):
     return ok, rest, err
 
 
+def _smtp(messages):
+    """Boîte e-mail du domaine (OVH par défaut), secrets SMTP_USER / SMTP_PASSWORD [/ SMTP_HOST]. Renvoie (envoyés, non envoyés, erreur)."""
+    import smtplib, ssl
+    from email.message import EmailMessage
+    user = os.environ['SMTP_USER'].strip()
+    pwd = os.environ['SMTP_PASSWORD'].strip()
+    host = (os.environ.get('SMTP_HOST') or 'ssl0.ovh.net').strip()
+    ok, rest, err = 0, [], ''
+    try:
+        srv = smtplib.SMTP_SSL(host, 465, timeout=60, context=ssl.create_default_context())
+        srv.login(user, pwd)
+    except Exception as e:
+        return 0, list(messages), str(e)[:300]
+    with srv:
+        for msg in messages:
+            try:
+                m = EmailMessage()
+                m['From'] = f"{msg['From'].get('Name', SENDER_NAME)} <{user}>"
+                m['To'] = ', '.join(t['Email'] for t in msg['To'])
+                m['Subject'] = msg['Subject']
+                m.set_content('Ce message est au format HTML.')
+                m.add_alternative(msg['HTMLPart'], subtype='html')
+                srv.send_message(m)
+                ok += 1
+                time.sleep(1.5)  # reste sous la limite d'envoi par heure
+            except Exception as e:
+                rest.append(msg); err = str(e)[:300]
+    return ok, rest, err
+
+
 def send(messages):
     """Envoie par Brevo d'abord ; ce que Brevo n'a pas pu envoyer repart par Mailjet (chaque service n'est utilisé que si ses clés existent)."""
     fournisseurs = []
@@ -269,6 +299,8 @@ def send(messages):
         fournisseurs.append(('Brevo', _brevo))
     if os.environ.get('MJ_APIKEY_PUBLIC', '').strip() and os.environ.get('MJ_APIKEY_PRIVATE', '').strip():
         fournisseurs.append(('Mailjet', _mailjet))
+    if os.environ.get('SMTP_USER', '').strip() and os.environ.get('SMTP_PASSWORD', '').strip():
+        fournisseurs.insert(0, ('Boîte du domaine', _smtp))
     if not fournisseurs:
         raise SystemExit('Aucun service d\'e-mail configuré : secret BREVO_API_KEY (ou MJ_APIKEY_PUBLIC et MJ_APIKEY_PRIVATE) manquant dans GitHub (Settings > Secrets and variables > Actions).')
     reste, erreurs = list(messages), []
