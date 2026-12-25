@@ -65,14 +65,17 @@ soit <b style="color:{L.color(pf['perf'])}">{L.pct(pf['perf'])}</b> depuis le d�
 def ecrire(email, a, **champs):
     """Écrit des champs dans le compte du client (jeton de désabonnement, date du dernier envoi)."""
     a = dict(a); a.update(champs)
+    email = email.strip()  # adresse telle qu'elle est enregistrée (majuscules comprises)
     key = L.env('SUPABASE_SECRET_KEY')
     req = urllib.request.Request(L.SB_URL + '/rest/v1/accounts?email=eq.' + urllib.request.quote(email), method='PATCH',
                                  data=json.dumps({'data': a}).encode(),
-                                 headers={'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Prefer': 'return=minimal', 'User-Agent': L.UA})
+                                 headers={'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Prefer': 'return=representation', 'User-Agent': L.UA})
     try:
-        urllib.request.urlopen(req, timeout=60).read()
+        corps = urllib.request.urlopen(req, timeout=60).read()
     except urllib.error.HTTPError as e:
         raise RuntimeError('HTTP %s %s' % (e.code, e.read().decode(errors='replace')[:200]))
+    if not json.loads(corps.decode() or '[]'):
+        raise RuntimeError('aucun compte modifié pour ' + email)
     return a
 
 
@@ -111,14 +114,14 @@ def main():
         if not jeton:  # jeton propre au client, écrit AVANT l'envoi : sans lui, le lien de désabonnement ne marcherait pas
             jeton = secrets.token_urlsafe(24)
             try:
-                a = ecrire(em, a, relanceToken=jeton)
+                a = ecrire(r['email'], a, relanceToken=jeton)
             except Exception as e:
                 print('  Jeton non enregistré, client ignoré :', str(e)[:120]); continue
         msgs.append({'From': sender, 'To': [{'Email': em, 'Name': name}],
                      'Subject': 'Earn Money · Votre portefeuille vous attend' + (' (essai)' if test else ''),
                      'Headers': {'List-Unsubscribe': '<' + lien_desabo(jeton) + '>'},
                      'HTMLPart': message(name, jours, m, pf, a.get('role') == 'admin' or a.get('plan') == 'pro', jeton)})
-        notes.append((em, a))
+        notes.append((r['email'], a))
     print(len(msgs), 'e-mail(s) de relance' + (' (essai)' if test else ''))
     if not msgs:
         return
