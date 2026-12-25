@@ -193,11 +193,11 @@ def letter(name, m, pf, al='', pro=False):
     else:
         pfh = '<p style="color:#222222">Aucune position pour le moment. Rendez-vous dans l\'onglet Marché pour passer votre premier ordre.</p>'
     if pro:  # abonnés Pro : en-tête doré
-        entete = ('<div style="background:#d4a017;background-image:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);color:#4a3300;padding:16px 20px;border-radius:10px 10px 0 0">'
-                  '<b style="font-size:20px">EM</b><span style="display:inline-block;margin:0 8px 0 6px;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;background:#4a3300;color:#f9e27a;vertical-align:3px">PRO</span><b style="font-size:20px">· Earn Money</b>'
-                  f'<br><span style="opacity:1;font-weight:bold">Lettre de clôture · séance du {ds}</span></div>')
+        entete = ('<div style="background:#a87a0c;background-image:linear-gradient(135deg,#c9961a,#a87a0c 55%,#7d5a06);color:#ffffff;padding:16px 20px;border-radius:10px 10px 0 0">'
+                  '<b style="font-size:20px;color:#ffffff">EM</b><span style="display:inline-block;margin:0 8px 0 6px;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;background:#3d2c00;color:#ffffff;vertical-align:3px">PRO</span><b style="font-size:20px;color:#ffffff">· Earn Money</b>'
+                  f'<br><span style="opacity:1;font-weight:bold;color:#ffffff">Lettre de clôture · séance du {ds}</span></div>')
     else:
-        entete = f'<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px">EM · Earn Money</b><br><span style="opacity:1;font-weight:bold">Lettre de clôture · séance du {ds}</span></div>'
+        entete = f'<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px;color:#ffffff">EM · Earn Money</b><br><span style="opacity:1;font-weight:bold;color:#ffffff">Lettre de clôture · séance du {ds}</span></div>'
     return f'''<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:auto;color:#000000">
 {entete}
 <div style="border:1px solid #e5e5e5;border-top:0;padding:18px 20px;border-radius:0 0 10px 10px">
