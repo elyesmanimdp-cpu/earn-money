@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Earn Money (EM) - nombre de titres admis de chaque société (data/titres.json), mis à jour chaque mois depuis « La Lettre de la Bourse ».
+
+Chaque mois (workflow « titres »), ce script :
+  1. lit la page des éditions de la Bourse de Tunis et en relève les lettres mensuelles ;
+  2. prend la plus récente DONT LE TABLEAU EST LISIBLE (certaines lettres ne sont que des images : elles sont sautées) ;
+  3. si cette lettre est plus récente que celle déjà utilisée, lit le tableau « Activité et Indicateurs du mois par valeur » ;
+  4. contrôle chaque nombre : capitalisation / titres doit redonner le cours de la fin du mois (à 15 % près), sinon l'ancienne valeur est gardée ;
+  5. écrit data/titres.json et décrit ce qui a changé dans data/titres_rapport.txt (le workflow prévient alors l'administrateur sur son téléphone).
+Aucune valeur n'est jamais remplacée par un chiffre non contrôlé.
+
+Usage : python scripts/titres.py              (cherche la lettre la plus récente et lisible)
+        python scripts/titres.py --pdf f.pdf  (lit un fichier donné : essai)
+Dépendance : pypdf (installé par le workflow).
+"""
+import datetime as dt, io, json, os, re, sys, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+from update import M  # code (mnémonique) -> nom de la valeur dans raw.json
+
+OUT = os.path.join(ROOT, 'data', 'titres.json')
+RAPPORT = os.path.join(ROOT, 'data', 'titres_rapport.txt')
+RAW = os.path.join(ROOT, 'data', 'raw.json')
+BASE = 'https://tunis-stockexchange.com'
+PAGE = BASE + '/editions-statistique'
+UA = 'Mozilla/5.0 (EarnMoney titres)'
+MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre']
+TOLERANCE = 0.15   # écart toléré entre capitalisation / titres et cours de fin de mois
+LIGNE = re.compile(r'^(?P<nom>.+?)\s+(?P<isin>TN\d{10})\s+[ABS]\s+\d+\s+(?P<mn>\S+)\s+(?:Continu|Fixing)\s+(?P<reste>.+)$')
+
+
+def telecharger(url, delai=120):
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=delai) as r:
+        return r.read()
+
+
+def sans_accents(s):
+    return s.lower().replace('é', 'e').replace('è', 'e').replace('û', 'u').replace('ê', 'e').replace('ô', 'o')
+
+
+def date_lettre(chemin):
+    """(année, mois) d'une lettre d'après son adresse, ou None."""
+    s = sans_accents(chemin.replace('%C3%A9', 'e').replace('%C3%BB', 'u').replace('%20', ' ').replace('_', ' ').replace('-', ' '))
+    a = re.search(r'(20\d\d)', s.split('/')[-1]) or re.search(r'(20\d\d)', s)
+    m = next((i + 1 for i, n in enumerate(MOIS) if n in s.split('/')[-1]), None)
+    return (int(a.group(1)), m) if a and m else None
+
+
+def lettres(html):
+    liens = set(re.findall(r'/sites/default/files/[^"\' <>]*\.pdf', html))
+    out = []
+    for l in liens:
+        nom = l.split('/')[-1].lower()
+        if 'lettre' in nom or re.search(r'(janvier|fevrier|février|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|decembre|décembre)', nom) and 'semaine' not in nom and not nom.startswith('bull'):
+            d = date_lettre(l)
+            if d:
+                out.append((d, l))
+    return sorted(out, reverse=True)
+
+
+def nombre(x):
+    return int(re.sub(r'[^\d]', '', x))
+
+
+def lire_tableau(pdf_octets):
+    """{nom de la valeur dans raw.json: (titres admis, capitalisation en MD)} ; None si le PDF n'a pas de texte lisible."""
+    from pypdf import PdfReader
+    r = PdfReader(io.BytesIO(pdf_octets))
+    lignes = []
+    for p in r.pages:
+        t = (p.extract_text() or '').replace('\xa0', '\u00a0')
+        lignes += [l for l in t.split('\n') if 'TN0' in l]
+    if len(lignes) < 40:
+        return None
+    par_isin = {}
+    for l in lignes:
+        m = LIGNE.match(l.strip())
+        if not m or m['nom'].strip().lower() == 'total':
+            continue
+        jet = m['reste'].replace('\u00a0', '').split()   # séparateur des milliers retiré : chaque nombre devient un seul mot
+        try:
+            emis, admis, cap = nombre(jet[0]), nombre(jet[1]), float(jet[3].replace(',', '.'))
+        except (IndexError, ValueError):
+            continue
+        # une ligne de secteur (BANQUES, ASSURANCE...) reprend le code de sa première valeur avec les totaux du secteur :
+        # pour un même code, la vraie valeur est la ligne qui a le plus petit nombre de titres
+        if m['mn'] not in par_isin or admis < par_isin[m['mn']][1]:
+            par_isin[m['mn']] = (m['mn'], admis, cap)
+    res = {}
+    for mn, admis, cap in par_isin.values():
+        nom = M.get(mn)
+        if nom:
+            res[nom] = (admis, cap)
+    return res
+
+
+def cours_fin(raw, annee, mois):
+    fin = f'{annee:04d}-{mois:02d}-31'
+    k = max((i for i, d in enumerate(raw['dates']) if d <= fin), default=None)
+    return k
+
+
+def main():
+    cur = json.load(open(OUT, encoding='utf-8')) if os.path.exists(OUT) else {'titres': {}}
+    raw = json.load(open(RAW, encoding='utf-8'))
+    deja = tuple(cur.get('lettre_date') or (0, 0))
+    rapport = []
+    if '--pdf' in sys.argv:
+        choix = [((0, 0), None)]
+        pdf = open(sys.argv[sys.argv.index('--pdf') + 1], 'rb').read()
+        dl = tuple(map(int, sys.argv[sys.argv.index('--date') + 1].split('-'))) if '--date' in sys.argv else (2026, 4)
+        tab = lire_tableau(pdf)
+        trouve = (dl, 'fichier local', tab)
+    else:
+        html = telecharger(PAGE).decode('utf-8', 'replace')
+        trouve = None
+        for d, l in lettres(html):
+            if d <= deja:
+                break
+            try:
+                tab = lire_tableau(telecharger(BASE + l))
+            except Exception as e:
+                rapport.append(f'Lettre {d[1]:02d}/{d[0]} : téléchargement ou lecture impossible ({str(e)[:80]}).')
+                continue
+            if tab is None:
+                rapport.append(f'Lettre {d[1]:02d}/{d[0]} : le fichier est une image, sans texte lisible : elle est sautée.')
+                continue
+            trouve = (d, BASE + l, tab)
+            break
+    if not trouve:
+        rapport.append('Aucune lettre plus récente et lisible : les nombres de titres restent ceux de la lettre du %02d/%d.' % (deja[1], deja[0]) if deja != (0, 0) else 'Aucune lettre lisible.')
+        open(RAPPORT, 'w', encoding='utf-8').write('\n'.join(rapport) + '\n')
+        print('\n'.join(rapport))
+        return
+    d, url, tab = trouve
+    k = cours_fin(raw, *d)
+    titres = dict(cur.get('titres', {}))
+    changes, refuses = [], []
+    for nom, (admis, cap) in sorted(tab.items()):
+        if nom not in raw['stocks'] or k is None:
+            continue
+        px = raw['stocks'][nom]['c'][k]
+        if not px or abs((cap * 1e6 / admis) / px - 1) > TOLERANCE:
+            # capitalisation / titres ne redonne pas le cours : on n'accepte pas ce chiffre
+            if titres.get(nom) != admis:
+                refuses.append(f'{nom} : {admis:,} titres lus, mais capitalisation / titres = {cap * 1e6 / admis:.2f} DT contre un cours de {px} : non retenu.'.replace(',', ' '))
+            continue
+        if nom not in titres:
+            changes.append(f'{nom} : nouvelle valeur, {admis:,} titres.'.replace(',', ' '))
+        elif titres[nom] != admis:
+            changes.append(f'{nom} : {titres[nom]:,} → {admis:,} titres.'.replace(',', ' '))
+        titres[nom] = admis
+    cur.update({'source': f'La Lettre de la Bourse {d[1]:02d}/{d[0]} (colonne Titres admis du tableau « Activité et Indicateurs du mois par valeur »)',
+                'lettre_date': list(d), 'titres': dict(sorted(titres.items())),
+                'verifie': 'capitalisation / titres = cours de fin de mois, à 15 % près, pour chaque valeur retenue',
+                'maj': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d')})
+    rapport.append(f'Lettre {d[1]:02d}/{d[0]} lue : {len(tab)} valeurs, {len(changes)} changement(s), {len(refuses)} chiffre(s) non retenu(s).')
+    rapport += changes + refuses
+    if '--pdf' in sys.argv:
+        print('\n'.join(rapport))
+        print('valeurs retenues :', len(titres))
+        return
+    json.dump(cur, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    open(RAPPORT, 'w', encoding='utf-8').write('\n'.join(rapport) + '\n')
+    print('\n'.join(rapport))
+
+
+if __name__ == '__main__':
+    main()
