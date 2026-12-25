@@ -14,19 +14,20 @@ jobs:
       - name: Voir le texte du tableau
         run: |
           pip install -q pypdf 2>&1 | tail -1
-          curl -sS -m 90 -L -o lettre.pdf -A "Mozilla/5.0" 'https://tunis-stockexchange.com/sites/default/files/pdf_export/2026/10/monthly/fr/fr-lettre_mensuelle-octobre-2026.pdf'
-          curl -sS -m 90 -L -o b.pdf -A "Mozilla/5.0" "https://tunis-stockexchange.com/sites/default/files/2026-12/Bull20261224.pdf"
-          ls -l b.pdf
+          curl -sS -m 90 -L -o l.pdf -A "Mozilla/5.0" 'https://tunis-stockexchange.com/sites/default/files/2026-04/Avril%202026_0.pdf'
           python - <<'P'
           from pypdf import PdfReader
-          import re
-          r=PdfReader('b.pdf'); print('pages',len(r.pages))
-          T=[(i+1,p.extract_text() or '') for i,p in enumerate(r.pages)]
-          print('texte',sum(len(t) for _,t in T))
-          for i,t in T:
-              for l in t.split('\n'):
-                  if re.search(r'capital|nombre de titres|titres admis|titres en circulation|nb titres',l,re.I): print('P',i,'>>',l[:200])
-          for i,t in T:
-              ls=[l for l in t.split('\n') if 'BIAT' in l]
-              for l in ls[:3]: print('P',i,'BIAT >>',l[:230])
+          r=PdfReader('l.pdf')
+          n=0
+          for i,p in enumerate(r.pages):
+              t=p.extract_text() or ''
+              L=t.split('\n')
+              ks=[j for j,l in enumerate(L) if 'TN0' in l]
+              if len(ks)>5 and 'Titres' in t:
+                  print('PAGE',i+1,'ISIN lignes',len(ks))
+                  for j in ks[:7]+ks[-3:]:
+                      for l in L[max(0,j-1):j+1]: print(repr(l[:200]))
+                      print('--')
+                  n+=1
+                  if n>=2: break
           P
