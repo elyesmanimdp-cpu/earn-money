@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Earn Money - carnet d'ordres Tunisie Valeurs
 // @namespace    earnmoney.tn
-// @version      1.2
+// @version      1.3
 // @description  Lit (sans rien cliquer d'autre que les onglets du marché) le tableau « Continu » et « Fixing » de Tval Trade toutes les 2 minutes pendant la séance et l'envoie à Supabase. Recharge la page chaque minute et lit un rechargement sur deux (donc toutes les 2 minutes).
 // @match        https://www.tvaltrade.com/*
 // @grant        GM_xmlhttpRequest
@@ -55,6 +55,17 @@
   const lireGrille = marche => [...document.querySelectorAll('table.pq-grid-table')[0].rows]
     .map(r => ligne([...r.cells].map(c => c.innerText.trim()), marche)).filter(Boolean);
 
+  // indice affiché en haut de la page (« Tunindex : 19044.20  Var. % : -0.47% ») -> ligne [« TUNINDEX », « Indice », …, niveau (col. 7), …, var % (col. 10), …]
+  function ligneIndice(texte) {
+    const m = /Tunindex\s*:?\s*([\d\s.,]+?)\s*(?:Var|$|\n)/i.exec(texte || '');
+    const niveau = m ? num(m[1]) : null;
+    if (!(niveau > 1000)) return null;
+    const v = /Var\.?\s*%\s*:?\s*(-?[\d.,]+)/i.exec(texte);
+    const l = ['TUNINDEX', 'Indice'].concat(COLS.map(() => null));
+    l[6] = niveau; l[8] = v ? num(v[1]) : null;
+    return l;
+  }
+
   async function releve() {
     const depart = ONGLETS.find(o => { const r = document.getElementById(o[0]); return r && r.checked; });
     let rows = [];
@@ -67,6 +78,8 @@
     // on remet l'onglet que tu regardais
     const reste = document.getElementById(depart ? depart[0] : 'radioRes5');
     if (reste && !reste.checked) reste.click();
+    const idx = ligneIndice(document.body.innerText);
+    if (idx) rows.push(idx);
     return rows;
   }
 
@@ -141,6 +154,6 @@
       if (v) { GM_setValue('cle_envoi', v.trim()); console.log('[EM carnet] clé enregistrée'); }
     });
   }
-  if (typeof module !== 'undefined') module.exports = { ligne, jourEtMaj, num, COLS, decision, CYCLE_MS, LECTURE_MS };
+  if (typeof module !== 'undefined') module.exports = { ligneIndice, ligne, jourEtMaj, num, COLS, decision, CYCLE_MS, LECTURE_MS };
   else setInterval(guet, GUET_MS);
 })();
