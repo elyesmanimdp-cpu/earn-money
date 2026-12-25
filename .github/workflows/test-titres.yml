@@ -15,14 +15,11 @@ jobs:
         run: |
           pip install -q pypdf 2>&1 | tail -1
           curl -sS -m 90 -L -o lettre.pdf -A "Mozilla/5.0" 'https://tunis-stockexchange.com/sites/default/files/pdf_export/2026/10/monthly/fr/fr-lettre_mensuelle-octobre-2026.pdf'
+          ls -l lettre.pdf; head -c 8 lettre.pdf; echo
           python - <<'P'
           from pypdf import PdfReader
           r=PdfReader('lettre.pdf'); print('pages',len(r.pages))
           for i,p in enumerate(r.pages):
-              t=p.extract_text() or ''
-              if 'BIAT' in t and ('mission' in t.lower() or 'admis' in t.lower() or 'Cap' in t):
-                  print('PAGE',i+1,len(t)); 
-                  L=t.split('\n')
-                  k=next((j for j,l in enumerate(L) if 'BIAT' in l),0)
-                  for l in L[max(0,k-8):k+6]: print('>>',l[:230])
+              t=(p.extract_text() or '').replace('\n',' | ')
+              print('PAGE',i+1,len(t),t[:110])
           P
