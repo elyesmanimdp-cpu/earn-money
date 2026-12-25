@@ -52,8 +52,9 @@ def lettres(html):
     liens = set(re.findall(r'/sites/default/files/[^"\' <>]*\.pdf', html))
     out = []
     for l in liens:
-        nom = l.split('/')[-1].lower()
-        if 'lettre' in nom or re.search(r'(janvier|fevrier|février|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|decembre|décembre)', nom) and 'semaine' not in nom and not nom.startswith('bull'):
+        nom = sans_accents(l.split('/')[-1].replace('%20', ' ').replace('%C3%A9', 'e').replace('%C3%BB', 'u'))
+        # une lettre mensuelle : « …lettre_mensuelle… » ou un nom du type « Avril 2026_0.pdf » (rien d'autre : ni bulletin, ni semaine boursière, ni étude)
+        if ('lettre' in nom or re.match(r'^(%s)[ _-]*20\d\d(_\d)?\.pdf$' % '|'.join(MOIS), nom)) and 'semaine' not in nom and 'bull' not in nom:
             d = date_lettre(l)
             if d:
                 out.append((d, l))
@@ -74,6 +75,9 @@ def lire_tableau(pdf_octets):
         lignes += [l for l in t.split('\n') if 'TN0' in l]
     if len(lignes) < 40:
         return None
+    if '--debug' in sys.argv:
+        for l in lignes:
+            if 'MAGHREBIA' in l.upper() or ' AMV ' in l: print('DEBUG', repr(l[:170]))
     par_isin = {}
     for l in lignes:
         m = LIGNE.match(l.strip())
@@ -90,6 +94,7 @@ def lire_tableau(pdf_octets):
             par_isin[m['mn']] = (m['mn'], admis, cap)
     res = {}
     for mn, admis, cap in par_isin.values():
+        if mn not in M and '--debug' in sys.argv: print('DEBUG code inconnu', mn, admis)
         nom = M.get(mn)
         if nom:
             res[nom] = (admis, cap)
@@ -124,7 +129,7 @@ def main():
             except Exception as e:
                 rapport.append(f'Lettre {d[1]:02d}/{d[0]} : téléchargement ou lecture impossible ({str(e)[:80]}).')
                 continue
-            if tab is None:
+            if tab is None or len(tab) < 40:
                 rapport.append(f'Lettre {d[1]:02d}/{d[0]} : le fichier est une image, sans texte lisible : elle est sautée.')
                 continue
             trouve = (d, BASE + l, tab)

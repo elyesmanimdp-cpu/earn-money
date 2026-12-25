@@ -15,7 +15,7 @@ jobs:
         run: |
           pip install -q pypdf 2>&1 | tail -1
           curl -sS -m 90 -L -o l.pdf -A "Mozilla/5.0" 'https://tunis-stockexchange.com/sites/default/files/2026-04/Avril%202026_0.pdf'
-          python scripts/titres.py --pdf l.pdf --date 2026-04
+          python scripts/titres.py --pdf l.pdf --date 2026-04 --debug
       - name: Parcours complet (page des lettres, sans rien ecrire)
         run: |
           cp data/titres.json /tmp/titres_avant.json
