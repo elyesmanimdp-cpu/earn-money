@@ -48,6 +48,17 @@ res.update({'premier_releve': pts[0][0], 'dernier_releve': pts[-1][0], 'volume_c
             'heure_stable': pts[dernier_chg][0], 'releves_dans_phase_stable': len(pts) - dernier_chg})
 
 
+# seuil propre à la valeur : 2 fois l'écart habituel (médian) entre le cours et le meilleur prix de la valeur ce jour-là, au moins 1 pas de cotation
+dA = [(p[5] - p[2]) / p[5] for p in pts if p[5] and p[2]]
+dV = [(p[3] - p[5]) / p[5] for p in pts if p[5] and p[3]]
+pas = 0.05 / (statistics.median([p[5] for p in pts if p[5]]) or 1)
+seuil_propre = {'A': max(pas, 2 * statistics.median(dA)) if dA else ECART_PRUDENT, 'V': max(pas, 2 * statistics.median(dV)) if dV else ECART_PRUDENT}
+res['seuil_propre_%'] = {k: round(100 * v, 4) for k, v in seuil_propre.items()}
+res['distance_mediane_%'] = {'achat': round(100 * statistics.median(dA), 4), 'vente': round(100 * statistics.median(dV), 4)}
+res['quantite_max_en_attente'] = {'achat': max(p[1] for p in pts), 'vente': max(p[4] for p in pts), 'seuil_gros_ordre': RATIO_GROS * med}
+SEUIL = {'A': ECART_PRUDENT, 'V': ECART_PRUDENT}
+
+
 def profil(cote, i):
     at, qa, bid, ask, qv, last, cum, sb, sh = pts[i]
     if not last:
@@ -57,15 +68,17 @@ def profil(cote, i):
             return None
         if qa >= RATIO_GROS * med or (sh and bid >= sh * (1 - PROCHE_SEUIL)):
             return 'risque'
-        return 'prudent' if bid <= last * (1 - ECART_PRUDENT) else 'decide'
+        return 'prudent' if bid <= last * (1 - SEUIL['A']) else 'decide'
     if not ask:
         return None
     if qv >= RATIO_GROS * med or (sb and ask <= sb * (1 + PROCHE_SEUIL)):
         return 'risque'
-    return 'prudent' if ask >= last * (1 + ECART_PRUDENT) else 'decide'
+    return 'prudent' if ask >= last * (1 + SEUIL['V']) else 'decide'
 
 
-for cote, nom in (('A', 'acheteurs'), ('V', 'vendeurs')):
+for variante in ('fixe', 'propre'):
+  SEUIL.update({'A': ECART_PRUDENT, 'V': ECART_PRUDENT} if variante == 'fixe' else seuil_propre)
+  for cote, nom in (('A', 'acheteurs'), ('V', 'vendeurs')):
     for portee, debut in (('journee', 0), ('phase_stable', dernier_chg)):
         w, n, tot_w, tot_n = {}, {}, 0.0, 0
         for i in range(max(1, debut), len(pts)):
@@ -73,7 +86,7 @@ for cote, nom in (('A', 'acheteurs'), ('V', 'vendeurs')):
             if not p:
                 continue
             w[p] = w.get(p, 0) + vol[i]; n[p] = n.get(p, 0) + 1; tot_w += vol[i]; tot_n += 1
-        res[f'{nom}_{portee}'] = {'volume_total': tot_w, 'releves': tot_n,
+        res[f'{variante}_{nom}_{portee}'] = {'volume_total': tot_w, 'releves': tot_n,
                                   'part_du_volume_%': {p: round(100 * w[p] / tot_w, 1) if tot_w else None for p in w},
                                   'part_des_releves_%': {p: round(100 * n[p] / tot_n, 1) for p in n}}
 json.dump(res, open('calc_biat.json', 'w'), indent=1, ensure_ascii=False)
