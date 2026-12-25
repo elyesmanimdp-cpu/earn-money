@@ -448,7 +448,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <div class="err" id="rErr"></div>
       <div id="rDone" style="display:none;font-size:14px;margin:10px 0;padding:10px 12px;background:var(--soft);border-left:3px solid var(--brand);border-radius:6px"></div>
       <div style="display:flex;gap:10px"><button type="button" class="btn" id="rCancel" style="flex:1">Retour</button><button type="button" class="btn primary" id="rOk" style="flex:1">Envoyer le lien</button></div>
-      <div class="note" id="forgotNote">Version d'essai : l'envoi d'e-mails sera actif avec la mise en ligne. En attendant, ta demande est transmise à l'administrateur, qui te communiquera un mot de passe provisoire. Contact : 23 868 993.</div>
+      <div class="note" id="forgotNote">Version d'essai : l'envoi d'e-mails sera actif avec la mise en ligne. En attendant, ta demande est transmise à l'administrateur, qui te communiquera un mot de passe provisoire. Contact : +216 23 868 993.</div>
     </div>
     <div class="switch" id="authSwitch">Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button></div>
     <div class="note" id="authNote">Version d'essai : les comptes sont enregistrés uniquement dans ce navigateur, sur cet ordinateur. Chaque nouveau compte reçoit un capital fictif de 40 000 DT.</div>
@@ -1162,7 +1162,7 @@ const PERIODE_JOURS=30,DAY=864e5;
 function ensureExpiry(a){if(!a||a.role==='admin')return false;if(!a.expires){const base=a.createdAt?Date.parse(a.createdAt):Date.now();a.expires=new Date(base+PERIODE_JOURS*DAY).toISOString();return true}return false}
 function daysLeft(a){return a.expires?Math.ceil((Date.parse(a.expires)-Date.now())/DAY):PERIODE_JOURS}
 function accessState(a){if(!a||a.role==='admin')return{ok:true,admin:true};if(a.blocked)return{ok:false,blocked:true,days:daysLeft(a)};const d=daysLeft(a);return{ok:d>0,expired:d<=0,days:d}}
-const CONTACT_TEL='23 868 993';
+const CONTACT_TEL='+216 23 868 993';
 /* ---------- Abonnements ---------- */
 const CONTACT_EMAIL='contact@earnmoney.tn';
 const DUREES=[{m:1,nom:'1 mois',remise:0},{m:3,nom:'3 mois',remise:5},{m:6,nom:'6 mois',remise:10},{m:12,nom:'1 an',remise:15}];
