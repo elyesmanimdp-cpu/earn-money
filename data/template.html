@@ -1280,7 +1280,7 @@ async function dirFetchSnaps(cl){
   const a=await cl.from('cours_seance').select('jour').order('at',{ascending:false}).limit(1);if(a.error||!a.data||!a.data.length)return false;
   const j=a.data[0].jour;if(DIR_SNAPS.length&&DIR_SNAPS[0].jour!==j)DIR_SNAPS=[];
   const from=DIR_SNAPS.length?DIR_SNAPS[DIR_SNAPS.length-1].at:null;
-  let q=cl.from('cours_seance').select('at,rows').eq('jour',j).order('at',{ascending:true}).limit(400);if(from)q=q.gt('at',from);
+  let q=cl.from('cours_seance').select('at,rows').eq('jour',j).order('at',{ascending:true}).limit(900);if(from)q=q.gt('at',from);
   const b=await q;if(b.error||!b.data)return false;
   if(from&&!b.data.length)return false;
   const add=b.data.map(x=>({at:x.at,jour:j,rows:x.rows}));DIR_SNAPS=from?DIR_SNAPS.concat(add):add;return true}
