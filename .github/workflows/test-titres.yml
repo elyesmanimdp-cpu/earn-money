@@ -5,19 +5,27 @@ on:
 jobs:
   essai:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Atteindre le site de la Bourse et lire la lettre
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lire la page des lettres et le tableau du PDF
         run: |
           set +e
-          U='https://tunis-stockexchange.com/sites/default/files/2026-04/Avril%202026_0.pdf'
-          curl -sS -L -o lettre.pdf -w "PDF : HTTP %{http_code}, %{size_download} octets\n" -A "Mozilla/5.0" "$U"
-          file lettre.pdf
-          which pdftotext || echo "pdftotext absent"
-          pdftotext -layout lettre.pdf lettre.txt 2>&1 | head -3
-          wc -l lettre.txt
-          grep -n -m3 -E "BIAT|AMEN BANK|SFBT" lettre.txt
-          for P in "https://www.bvmt.com.tn/fr/lettre-mensuelle" "https://www.tunis-stockexchange.com/fr/publications/lettre-mensuelle" "https://tunis-stockexchange.com/fr/lettres-mensuelles"; do
-            curl -sS -L -o page.html -w "$P : HTTP %{http_code}, %{size_download} octets\n" -A "Mozilla/5.0" "$P"
-            grep -o -E 'href="[^"]*[Ll]ettre[^"]*\.pdf"|/sites/default/files/20[0-9-]*/[^"]*\.pdf' page.html | head -5
-          done
+          pip install -q pypdf 2>&1 | tail -1
+          curl -sS -m 40 -L -o page.html -w "PAGE editions-statistique : HTTP %{http_code}, %{size_download} octets\n" -A "Mozilla/5.0" "https://tunis-stockexchange.com/editions-statistique"
+          grep -o -E '/sites/default/files/[^"'"'"' ]*\.pdf' page.html | sort -u | head -60
+          echo "--- liens avec fichier-lettre ou 2026 ---"
+          grep -o -E '[^"'"'"' ]*(lettre|Lettre)[^"'"'"' ]*\.pdf' page.html | sort -u | head
+          curl -sS -m 60 -L -o lettre.pdf -A "Mozilla/5.0" 'https://tunis-stockexchange.com/sites/default/files/2026-04/Avril%202026_0.pdf'
+          python - <<'P'
+          import re
+          from pypdf import PdfReader
+          r=PdfReader('lettre.pdf'); print('pages',len(r.pages))
+          for i,p in enumerate(r.pages):
+              t=p.extract_text() or ''
+              if 'Titres Admis' in t or 'Titres admis' in t:
+                  print('--- page',i+1,'---'); print(t[:1800]); break
+          P
