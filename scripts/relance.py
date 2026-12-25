@@ -3,7 +3,8 @@
 Un client dont l'abonnement est valable mais qui ne s'est pas connecte depuis 14 jours (ou jamais, depuis 14 jours
 apres son inscription) recoit un court e-mail : le marche a bouge, voici votre portefeuille, revenez.
   - jamais plus d'un e-mail de relance par client et par mois ;
-  - seulement aux clients qui ont gardé la case « lettre de clôture » cochée dans « Mon compte » (décocher = ne plus rien recevoir) ;
+  - envoyé aussi aux clients qui ont décoché la lettre de clôture (décision de l'administrateur) ; seul un client qui a répondu « STOP »
+    (champ relanceStop = true dans son compte, à poser à la main) n'est plus relancé ;
   - envoi par la boîte du domaine (OVH), puis Brevo si ses clés existent (comme la lettre de clôture).
 Usage : python scripts/relance.py --test    envoi d'ESSAI à l'administrateur seul (rien n'est écrit dans la base)
         python scripts/relance.py           envoi réel aux clients inactifs
@@ -52,7 +53,7 @@ le <b>TUNINDEX</b> est à <b>{L.fr(m['idx'], 2)}</b> points (<span style="color:
 soit <b style="color:{L.color(pf['perf'])}">{L.pct(pf['perf'])}</b> depuis le départ.</p>
 <p>Quelques minutes suffisent pour regarder les cours, relire une fiche et vous entraîner un peu.</p>
 <p style="margin-top:20px"><a href="{L.SITE}?utm_source=email&amp;utm_campaign=relance" style="background:{bouton};color:#ffffff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Reprendre là où j'en étais</a></p>
-<p style="font-size:12px;color:#3a3a3a;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez ce message parce que vous avez gardé la case « lettre de clôture » cochée dans « Mon compte » ; décochez-la pour ne plus recevoir nos e-mails. Nous ne vous écrivons pas plus d'une fois par mois.</p>
+<p style="font-size:12px;color:#3a3a3a;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez ce message parce que votre abonnement Earn Money est actif. Nous ne vous écrivons pas plus d'une fois par mois ; si vous ne souhaitez plus le recevoir, répondez simplement « STOP » à ce message.</p>
 </div></div>'''
 
 
@@ -83,7 +84,7 @@ def main():
             if em != admin: continue
             jours = INACTIF_JOURS  # essai : on simule un client absent depuis 14 jours
         else:
-            if a.get('role') == 'admin' or a.get('blocked') or not a.get('newsletter'): continue
+            if a.get('role') == 'admin' or a.get('blocked') or a.get('relanceStop'): continue
             if (a.get('expires') or '') < now.isoformat(): continue
             d = dernier_passage(a)
             if not d: continue
