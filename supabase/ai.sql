@@ -139,3 +139,6 @@ end $function$;
 revoke all on function public.admin_delete_account(text) from public, anon;
 grant execute on function public.admin_delete_account(text) to authenticated;
 notify pgrst, 'reload schema';
+
+-- La clé secrète du serveur (service_role) doit pouvoir modifier les comptes : jeton de désabonnement et date de relance.
+grant select, update on public.accounts to service_role;
