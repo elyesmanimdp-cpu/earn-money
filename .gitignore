@@ -2,3 +2,5 @@ __pycache__/
 signaux.json
 node_modules/
 package-lock.json
+data/titres_alerte.flag
+data/titres_rapport.txt

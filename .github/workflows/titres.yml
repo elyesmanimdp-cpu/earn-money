@@ -1,0 +1,40 @@
+name: Nombre de titres (lettre mensuelle de la Bourse)
+
+# Le 5 et le 20 de chaque mois : cherche une lettre mensuelle plus recente que celle deja utilisee ET lisible (texte, pas image).
+# Si elle existe, met a jour data/titres.json (chaque chiffre est controle) et previent l'administrateur sur son telephone.
+# Sinon, ne change rien (une seule alerte par lettre illisible).
+
+on:
+  schedule:
+    - cron: '23 6 5,20 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  titres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lire la lettre la plus recente
+        run: |
+          pip install -q pypdf
+          python scripts/titres.py
+      - name: Enregistrer les nouveaux nombres de titres
+        run: |
+          git config user.name "EM titres"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/titres.json
+          git diff --cached --quiet || (git commit -m "Nombre de titres : mise a jour depuis la lettre de la Bourse" && git push)
+      - name: Prevenir sur le telephone
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ -f data/titres_alerte.flag ] && [ -n "$NTFY_TOPIC" ]; then
+            curl -s -H "Title: Earn Money : nombre de titres" -H "Tags: bar_chart" --data-binary @data/titres_rapport.txt "https://ntfy.sh/$NTFY_TOPIC" > /dev/null || true
+          fi
