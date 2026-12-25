@@ -257,6 +257,8 @@ def _smtp(messages):
                 m['From'] = f"{msg['From'].get('Name', SENDER_NAME)} <{user}>"
                 m['To'] = ', '.join(t['Email'] for t in msg['To'])
                 m['Subject'] = msg['Subject']
+                for k, v in (msg.get('Headers') or {}).items():
+                    m[k] = v
                 m.set_content('Ce message est au format HTML.')
                 m.add_alternative(msg['HTMLPart'], subtype='html')
                 srv.send_message(m)

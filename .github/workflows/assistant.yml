@@ -60,3 +60,5 @@ jobs:
         run: supabase functions deploy seance --project-ref $REF --no-verify-jwt --use-api --yes
       - name: Deployer la fonction carnet
         run: supabase functions deploy carnet --project-ref $REF --no-verify-jwt --use-api --yes
+      - name: Deployer la fonction desabo (desabonnement des relances)
+        run: supabase functions deploy desabo --project-ref $REF --no-verify-jwt --use-api --yes

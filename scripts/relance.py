@@ -3,13 +3,13 @@
 Un client dont l'abonnement est valable mais qui ne s'est pas connecte depuis 14 jours (ou jamais, depuis 14 jours
 apres son inscription) recoit un court e-mail : le marche a bouge, voici votre portefeuille, revenez.
   - jamais plus d'un e-mail de relance par client et par mois ;
-  - envoyé aussi aux clients qui ont décoché la lettre de clôture (décision de l'administrateur) ; seul un client qui a répondu « STOP »
-    (champ relanceStop = true dans son compte, à poser à la main) n'est plus relancé ;
+  - envoyé aussi aux clients qui ont décoché la lettre de clôture (décision de l'administrateur) ; chaque mail contient un lien « Ne plus recevoir ces messages » (fonction Supabase desabo) :
+    le clic pose relanceStop = true dans le compte du client, qui n'est plus jamais relancé ;
   - envoi par la boîte du domaine (OVH), puis Brevo si ses clés existent (comme la lettre de clôture).
 Usage : python scripts/relance.py --test    envoi d'ESSAI à l'administrateur seul (rien n'est écrit dans la base)
         python scripts/relance.py           envoi réel aux clients inactifs
 """
-import datetime as dt, html, json, os, sys, urllib.request
+import datetime as dt, html, json, os, secrets, sys, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lettre as L
@@ -32,7 +32,11 @@ def dernier_passage(a):
     return None
 
 
-def message(name, jours, m, pf, pro=False):
+def lien_desabo(jeton):
+    return L.SB_URL + '/functions/v1/desabo?t=' + jeton
+
+
+def message(name, jours, m, pf, pro=False, jeton=''):
     NB = L.NB
     # abonnés Pro : en-tête et bouton dorés (comme la lettre de clôture)
     if pro:
@@ -53,18 +57,20 @@ le <b>TUNINDEX</b> est à <b>{L.fr(m['idx'], 2)}</b> points (<span style="color:
 soit <b style="color:{L.color(pf['perf'])}">{L.pct(pf['perf'])}</b> depuis le départ.</p>
 <p>Quelques minutes suffisent pour regarder les cours, relire une fiche et vous entraîner un peu.</p>
 <p style="margin-top:20px"><a href="{L.SITE}?utm_source=email&amp;utm_campaign=relance" style="background:{bouton};color:#ffffff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Reprendre là où j'en étais</a></p>
-<p style="font-size:12px;color:#3a3a3a;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez ce message parce que votre abonnement Earn Money est actif. Nous ne vous écrivons pas plus d'une fois par mois ; si vous ne souhaitez plus le recevoir, répondez simplement « STOP » à ce message.</p>
+<p style="font-size:12px;color:#3a3a3a;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez ce message parce que votre abonnement Earn Money est actif. Nous ne vous écrivons pas plus d'une fois par mois .</p>
+<p style="text-align:center;margin:14px 0 0"><a href="{lien_desabo(jeton)}" style="display:inline-block;border:1px solid #888888;color:#222222;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px">Ne plus recevoir ces messages</a></p>
 </div></div>'''
 
 
-def marquer(email, a, now):
-    """Note la date d'envoi dans le compte du client (pour ne pas le relancer avant un mois)."""
-    a = dict(a); a['relanceAt'] = now.isoformat()
+def ecrire(email, a, **champs):
+    """Écrit des champs dans le compte du client (jeton de désabonnement, date du dernier envoi)."""
+    a = dict(a); a.update(champs)
     key = L.env('SUPABASE_SECRET_KEY')
     req = urllib.request.Request(L.SB_URL + '/rest/v1/accounts?email=eq.' + urllib.request.quote(email), method='PATCH',
                                  data=json.dumps({'data': a}).encode(),
                                  headers={'apikey': key, 'Content-Type': 'application/json', 'Prefer': 'return=minimal', 'User-Agent': L.UA})
     urllib.request.urlopen(req, timeout=60).read()
+    return a
 
 
 def main():
@@ -98,9 +104,17 @@ def main():
                     pass
         name = L.prenom(a) or 'cher client'
         pf = L.portfolio(a, raw, m['i'])
+        jeton = a.get('relanceToken') or ''
+        if not jeton:  # jeton propre au client, écrit AVANT l'envoi : sans lui, le lien de désabonnement ne marcherait pas
+            jeton = secrets.token_urlsafe(24)
+            try:
+                a = ecrire(em, a, relanceToken=jeton)
+            except Exception as e:
+                print('  Jeton non enregistré, client ignoré :', str(e)[:120]); continue
         msgs.append({'From': sender, 'To': [{'Email': em, 'Name': name}],
                      'Subject': 'Earn Money · Votre portefeuille vous attend' + (' (essai)' if test else ''),
-                     'HTMLPart': message(name, jours, m, pf, a.get('role') == 'admin' or a.get('plan') == 'pro')})
+                     'Headers': {'List-Unsubscribe': '<' + lien_desabo(jeton) + '>'},
+                     'HTMLPart': message(name, jours, m, pf, a.get('role') == 'admin' or a.get('plan') == 'pro', jeton)})
         notes.append((em, a))
     print(len(msgs), 'e-mail(s) de relance' + (' (essai)' if test else ''))
     if not msgs:
@@ -109,7 +123,7 @@ def main():
     if not test:
         for em, a in notes:
             try:
-                marquer(em, a, now)
+                ecrire(em, a, relanceAt=now.isoformat())
             except Exception as e:
                 print('  Date d\'envoi non enregistrée pour un client :', str(e)[:120])
 

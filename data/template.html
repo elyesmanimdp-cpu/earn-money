@@ -3329,6 +3329,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   const last=store.get('sb_last','');if(last){$('fEmail').value=last}
   if(me&&users()[me]&&!accessState(users()[me]).ok){$('authErr').textContent=accessMsg(accessState(users()[me]));store.set('sb_remember',null);try{sessionStorage.removeItem('sb_me')}catch(e){};me=null}
   if(me&&users()[me]){ME=me;enter()}else if(last)$('fPass').focus()})();
+/* retour du lien « Ne plus recevoir ces messages » (mail de relance) */
+try{const ds=new URLSearchParams(location.search).get('desabo');if(ds){setTimeout(()=>toast(ds==='ok'?'C’est noté : vous ne recevrez plus nos messages de relance.':'Ce lien de désabonnement n’est plus valide. Écrivez-nous et nous vous retirerons de la liste.'),900);history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
