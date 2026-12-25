@@ -63,7 +63,7 @@ nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs a{flex:none;font-size:14px;padding:7px 9px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;white-space:nowrap}
 nav.tabs a.on{background:var(--soft);color:var(--ink)}
 .user{display:flex;align-items:center;gap:10px;font-size:14px;white-space:nowrap}
-main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 100px}
 h2{font-size:20px;margin:4px 0 14px}
 h3{font-size:15px;margin:0 0 10px}
 .sub{color:var(--muted);font-size:13px;margin:-8px 0 16px}
@@ -152,7 +152,7 @@ tr.emFu>td{animation:emFu 1.2s ease-out} tr.emFd>td{animation:emFd 1.2s ease-out
   nav.tabs::-webkit-scrollbar{display:none}
   nav.tabs a{padding:6px 11px;font-size:14px;flex:none}
   .user{margin-left:auto;gap:6px} .user .btn.small{padding:5px 9px}
-  main{padding:14px 12px 50px}
+  main{padding:14px 12px 96px}
   td:first-child,th:first-child{white-space:normal;min-width:90px}
   th,td{padding:7px 6px}
   .stock-head>div:last-child{text-align:left!important}
@@ -207,7 +207,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   nav.tabs{grid-column:1/-1;flex-wrap:nowrap!important;overflow-x:auto!important;margin:0 -12px;padding:2px 12px 6px;
     -webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
   nav.tabs a{padding:6px 10px;font-size:14px}
-  main{padding:12px 12px 50px}
+  main{padding:12px 12px 96px}
   h2{font-size:17px;margin-bottom:6px}
   .sub{font-size:12.5px;margin:-2px 0 12px}
   .g4{gap:8px}
@@ -350,7 +350,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #proBadge{margin-left:6px;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55);vertical-align:2px}
 .planPts details{border-bottom:1px solid var(--line);padding:7px 0}.planPts summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}.planPts summary::-webkit-details-marker{display:none}.planPts summary::before{content:'✓';color:var(--brand);margin-right:8px}.planPts summary::after{content:'+';color:var(--muted,#888);font-weight:700;margin-left:auto}.planPts details[open] summary::after{content:'−'}.planPts details>div{font-size:13.5px;line-height:1.55;color:var(--muted,#666);padding:6px 0 2px 22px}
 .aiSway{display:grid;place-items:center;width:100%;height:100%;position:relative;will-change:transform}
-#aiFab{transition:none!important}
+#aiFab{transition:opacity .25s!important}#aiFab.fade{opacity:.3}
 .proGold{display:inline-block;padding:1px 10px;border-radius:7px;font-weight:800;letter-spacing:.06em;color:#4a3300;background:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);box-shadow:0 1px 3px rgba(184,134,11,.45),inset 0 1px 0 rgba(255,255,255,.55)}
 .dDock{position:fixed;left:50%;transform:translateX(-50%);width:min(660px,calc(100vw - 16px));z-index:6;background:rgba(6,13,22,.97);border:1px solid #3f7fb0;border-top:0;border-radius:0 0 12px 12px;padding:8px 12px 6px;box-shadow:0 10px 26px rgba(0,0,0,.6)}
 .dDock .dChH{margin-bottom:2px;font-size:14px}.dDock .dBtn{padding:3px 12px;min-height:28px;font-size:12px}
@@ -2008,6 +2008,8 @@ function ballDribble(m){const B=ballBounds();BALL.vy=-Math.min(1400,500+m*40);BA
 function ballAsk(){if(BALL.asked)return;BALL.asked=true;
   try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
   try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
+/* la bulle devient transparente pendant le défilement pour ne pas cacher les chiffres, puis revient */
+let _fabT=0;addEventListener('scroll',()=>{const f=document.getElementById('aiFab');if(!f)return;f.classList.add('fade');clearTimeout(_fabT);_fabT=setTimeout(()=>{const g=document.getElementById('aiFab');if(g)g.classList.remove('fade')},700)},{passive:true,capture:true});
 function aiFab(){if(!ME||$('aiFab')||!$('app'))return;const b=document.createElement('button');b.id='aiFab';b.title='Assistant IA';b.setAttribute('aria-label','Ouvrir l’assistant IA');b.innerHTML='<span class="aiSway">'+AI_BOT(38)+'</span><span class="zz">z<sup>z</sup></span>';b.className='pulse';
   /* au doigt : glisser ou lancer le ballon ; un simple toucher ouvre le chat */
   let sx,sy,ox,oy,mv=false,lx,ly,lt;b.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;const r=b.getBoundingClientRect();ox=r.left;oy=r.top;mv=false;lx=sx;ly=sy;lt=performance.now();b.setPointerCapture(e.pointerId)};
