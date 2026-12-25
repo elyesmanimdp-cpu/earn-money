@@ -1207,7 +1207,7 @@ function openSub(k,act){const p=PLANS[k],lab=k==='pro'?'Pro':'Standard',box=$('s
     $('sbSend').onclick=()=>{
       try{const ac=acct();if(ac){ac.subReq={plan:k,act,duree:d.nom,montant:mt,date:new Date().toISOString()};saveAcct(ac);flushSync()}}catch(e){console.warn(e)}
       $('sbSend').style.display='none';
-      $('sbDone').style.display='block';$('sbDone').innerHTML=`<div class="card" style="background:var(--bg);margin:0;max-width:none"><span style="font-weight:500">Ta demande a été ${ONLINE?'envoyée':'enregistrée'}.</span><div style="margin:8px 0;font-weight:300">Pour finaliser, fais le paiement de&nbsp;${fmtDT(mt)} par&nbsp;Zitouna&nbsp;Payment&nbsp;:</div><div style="font-weight:300">Nom&nbsp;: ${PAY_NOM}</div><div style="font-weight:300">Téléphone&nbsp;: ${PAY_TEL}</div><div class="muted" style="font-size:13px;margin-top:8px;font-weight:300">Pour tout renseignement, contacte le ${PAY_TEL}.</div></div>`}};
+      $('sbDone').style.display='block';$('sbDone').innerHTML=`<div class="card" style="background:var(--bg);margin:0;max-width:none"><span style="font-weight:500">Ta demande ${act==='Update'?'de renouvellement ':''}a bien été ${ONLINE?'envoyée':'enregistrée'}.</span><div style="margin:8px 0;font-weight:300">Pour la finaliser, un paiement de&nbsp;${fmtDT(mt)} est d’abord nécessaire. Merci de nous contacter au&nbsp;${fmtPhone(normPhone(PAY_TEL))}.</div></div>`}};
   draw();box.classList.add('on')}
 let dirForce=false,dirWasLive=null;
 function dirNote(ph){return`<div class="card" style="margin-top:14px"><p style="margin:0"><b>L’écran de la Bourse en direct s’affiche pendant la séance</b>, de 9 h à 14 h 30, heure de Tunis.</p><p class="muted" style="margin:6px 0 0;font-size:13px">${ph.note}</p></div>`}
