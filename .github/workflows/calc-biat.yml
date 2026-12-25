@@ -1,0 +1,26 @@
+name: Calcul ponctuel BIAT (essai)
+on:
+  push:
+    branches: [calc-biat]
+permissions:
+  contents: write
+jobs:
+  calc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Calcul
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python scripts/calc_biat.py BIAT 2026-12-25
+      - name: Enregistrer le resultat sur la branche d essai
+        run: |
+          git config user.name "EM essai"
+          git config user.email "noreply@github.com"
+          git add -f calc_biat.json
+          git commit -m "Resultat du calcul BIAT" || exit 0
+          git push
