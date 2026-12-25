@@ -103,14 +103,21 @@ def add_day(raw, day, q):
     same = sum(1 for n in traded if n in st and st[n]['c'][-1] == q[n]['c'] and st[n]['v'][-1] == q[n]['v'])
     if same >= 0.9 * len(traded):
         print('Les cours sont identiques à la séance du', dates[-1], ': pas de nouvelle séance.'); return False
-    # une valeur non échangée du jour reste affichée avec sa DERNIÈRE transaction (volume, haut, bas, cours) :
-    # si tout est identique à sa dernière séance avec échange, ce n'est pas une transaction du jour
+    # une valeur non échangée du jour reste affichée avec une ancienne transaction (volume, haut, bas, cours) :
+    # si tout est identique à l'une de ses 15 dernières séances avec échange, ce n'est pas une transaction du jour.
+    # (cas BEST LEASE 25/12/2026 : la page répétait la ligne du 23/12 alors que la séance du 24/12 avait eu des échanges)
+    # Une ligne identique à la plus récente séance avec échange est toujours écartée ; une plus ancienne ne l'est
+    # que si elle ferait bouger le cours, sinon on garde le volume (petites valeurs à prix fixe).
     def stale(name, x):
         s = st.get(name)
         if not s or name in INDICES or not x['v']: return False
+        vus = 0
         for k in range(len(s['v']) - 1, -1, -1):
-            if s['v'][k]:
-                return s['v'][k] == x['v'] and s['c'][k] == x['c'] and s['h'][k] == max(x['h'], x['c']) and s['l'][k] == min(x['l'], x['c'])
+            if not s['v'][k]: continue
+            vus += 1
+            if s['v'][k] == x['v'] and s['c'][k] == x['c'] and s['h'][k] == max(x['h'], x['c']) and s['l'][k] == min(x['l'], x['c']):
+                return vus == 1 or x['c'] != s['c'][-1]
+            if vus >= 15: break
         return False
     rep = [n for n in traded if stale(n, q[n])]
     for n in rep: q[n] = {**q[n], 'v': 0.0}
