@@ -68,8 +68,11 @@ def ecrire(email, a, **champs):
     key = L.env('SUPABASE_SECRET_KEY')
     req = urllib.request.Request(L.SB_URL + '/rest/v1/accounts?email=eq.' + urllib.request.quote(email), method='PATCH',
                                  data=json.dumps({'data': a}).encode(),
-                                 headers={'apikey': key, 'Content-Type': 'application/json', 'Prefer': 'return=minimal', 'User-Agent': L.UA})
-    urllib.request.urlopen(req, timeout=60).read()
+                                 headers={'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Prefer': 'return=minimal', 'User-Agent': L.UA})
+    try:
+        urllib.request.urlopen(req, timeout=60).read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError('HTTP %s %s' % (e.code, e.read().decode(errors='replace')[:200]))
     return a
 
 
