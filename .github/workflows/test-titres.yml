@@ -1,0 +1,27 @@
+name: Essai lettre Bourse 2 (branche d'essai)
+on:
+  push:
+    branches: [test-titres2]
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Voir le texte du tableau
+        run: |
+          pip install -q pypdf 2>&1 | tail -1
+          curl -sS -m 90 -L -o lettre.pdf -A "Mozilla/5.0" 'https://tunis-stockexchange.com/sites/default/files/pdf_export/2026/10/monthly/fr/fr-lettre_mensuelle-octobre-2026.pdf'
+          python - <<'P'
+          from pypdf import PdfReader
+          r=PdfReader('lettre.pdf'); print('pages',len(r.pages))
+          for i,p in enumerate(r.pages):
+              t=p.extract_text() or ''
+              if 'Titres Admis' in t or 'Titres admis' in t:
+                  L=[l for l in t.split('\n') if 'TN0' in l]
+                  print('PAGE',i+1,'lignes ISIN',len(L))
+                  for l in L[:14]: print('>>',l[:230])
+          P
