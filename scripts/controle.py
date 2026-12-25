@@ -75,6 +75,10 @@ def main():
     D, st = raw['dates'], raw['stocks']
     ok = D[-1] == jour.isoformat()
     run = dernier_run(jour)
+    accs = accounts()
+    donnees = [r.get('data') or {} for r in accs]
+    relances = sum(1 for a in donnees if (a.get('relanceAt') or '').startswith(jour.isoformat()))
+    desabo = sum(1 for a in donnees if a.get('relanceStop'))
     p = '<p style="margin:0 0 10px">'
     if ok:
         i = len(D) - 1
@@ -95,7 +99,9 @@ def main():
                  + f"{p}Publication du site et lettre de clôture : "
                  + ('effectuées.' if run and run.get('conclusion') == 'success' else
                     f"à vérifier (exécution GitHub : {run.get('conclusion') or run.get('status')})." if run else 'à vérifier dans GitHub Actions.')
-                 + '</p>')
+                 + '</p>'
+                 + f"{p}Relance des clients inactifs (14 jours) : <b>{relances}</b> mail(s) envoyé(s) aujourd’hui"
+                 + (f" · {desabo} client(s) désabonné(s) des relances au total" if desabo else '') + '.</p>')
         pub = site_a_jour(jour)
         if pub is False:
             ok_r = republier()
@@ -125,7 +131,6 @@ def main():
     html_ = (f"<div style='font-family:Arial,sans-serif;font-size:15px;color:#222;max-width:560px'>"
              f"<h2 style='font-size:18px;margin:0 0 12px'>Contrôle de 17 h · Earn Money</h2>{corps}"
              f"<p style='margin:14px 0 0;color:#777;font-size:13px'>Message réservé à l'administrateur. <a href='{SITE}'>Ouvrir Earn Money</a></p></div>")
-    accs = accounts()
     admin = (os.environ.get('ADMIN_EMAIL') or next((r['email'] for r in accs if (r.get('data') or {}).get('role') == 'admin'), '')).strip()
     if not admin:
         raise SystemExit('Aucun compte administrateur trouvé.')
