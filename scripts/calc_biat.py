@@ -57,6 +57,10 @@ res['seuil_propre_%'] = {k: round(100 * v, 4) for k, v in seuil_propre.items()}
 res['distance_mediane_%'] = {'achat': round(100 * statistics.median(dA), 4), 'vente': round(100 * statistics.median(dV), 4)}
 res['quantite_max_en_attente'] = {'achat': max(p[1] for p in pts), 'vente': max(p[4] for p in pts), 'seuil_gros_ordre': RATIO_GROS * med}
 SEUIL = {'A': ECART_PRUDENT, 'V': ECART_PRUDENT}
+# gros ordre = au moins 2 fois la quantité habituelle en attente de CETTE valeur (médiane de ses relevés du jour)
+MEDQ = {'A': statistics.median([p[1] for p in pts if p[1]] or [0]), 'V': statistics.median([p[4] for p in pts if p[4]] or [0])}
+res['quantite_habituelle_en_attente'] = {'achat': MEDQ['A'], 'vente': MEDQ['V']}
+res['seuil_gros_ordre_propre'] = {'achat': RATIO_GROS * MEDQ['A'], 'vente': RATIO_GROS * MEDQ['V']}
 
 
 def profil(cote, i):
@@ -66,12 +70,12 @@ def profil(cote, i):
     if cote == 'A':
         if not bid:
             return None
-        if qa >= RATIO_GROS * med or (sh and bid >= sh * (1 - PROCHE_SEUIL)):
+        if qa >= RATIO_GROS * MEDQ['A'] or (sh and bid >= sh * (1 - PROCHE_SEUIL)):
             return 'risque'
         return 'prudent' if bid <= last * (1 - SEUIL['A']) else 'decide'
     if not ask:
         return None
-    if qv >= RATIO_GROS * med or (sb and ask <= sb * (1 + PROCHE_SEUIL)):
+    if qv >= RATIO_GROS * MEDQ['V'] or (sb and ask <= sb * (1 + PROCHE_SEUIL)):
         return 'risque'
     return 'prudent' if ask >= last * (1 + SEUIL['V']) else 'decide'
 
