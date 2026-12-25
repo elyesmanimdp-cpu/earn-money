@@ -68,7 +68,7 @@ def nombre(x):
 
 DERNIER = {}  # octets du dernier PDF lu avec succès
 EXTRA2 = {}  # nom -> capitalisation flottante (millions de dinars)
-EXTRA = {}   # nom -> (titres émis, part de la capitalisation en %, flottant en %)
+EXTRA = {}   # nom -> (inutilisé, part de la capitalisation en %, flottant en %)
 
 
 def lire_tableau(pdf_octets):
@@ -279,7 +279,7 @@ def main():
     d, url, tab = trouve
     k = cours_fin(raw, *d)
     titres = dict(cur.get('titres', {}))
-    emis_d, part_d, flot_d = dict(cur.get('emis', {})), dict(cur.get('part_cap', {})), dict(cur.get('flottant', {}))
+    part_d, flot_d = dict(cur.get('part_cap', {})), dict(cur.get('flottant', {}))
     changes, refuses = [], []
     for nom, (admis, cap) in sorted(tab.items()):
         if nom not in raw['stocks'] or k is None:
@@ -294,18 +294,8 @@ def main():
             changes.append(f'{nom} : nouvelle valeur, {admis:,} titres.'.replace(',', ' '))
         elif titres[nom] != admis:
             changes.append(f'{nom} : {titres[nom]:,} → {admis:,} titres.'.replace(',', ' '))
-        ancien = titres.get(nom)
         titres[nom] = admis
-        e, pt, fl = EXTRA.get(nom, (None, None, None))
-        if e:
-            emis_d[nom] = e
-        elif ancien is not None and ancien != admis:
-            # cette mise en page ne donne pas les titres émis : si on les croyait égaux aux admis, ils suivent ; sinon ils sont à vérifier
-            if emis_d.get(nom) == ancien:
-                emis_d[nom] = admis
-            else:
-                emis_d.pop(nom, None)
-                changes.append(f'{nom} : titres émis à vérifier (cette lettre ne les donne pas).')
+        _, pt, fl = EXTRA.get(nom, (None, None, None))
         if pt is not None: part_d[nom] = pt
         if fl is not None: flot_d[nom] = fl
     capfl_d, etr_d = dict(cur.get('cap_flottante', {})), dict(cur.get('etrangers', {}))
@@ -318,7 +308,8 @@ def main():
             etr_d[nom] = {'titres': det, 'part': pc}
     except Exception as e:
         rapport.append(f'Participation des étrangers non relevée ({str(e)[:80]}).')
-    cur.update({'cap_flottante': dict(sorted(capfl_d.items())), 'etrangers': dict(sorted(etr_d.items())), 'etrangers_date': list(d), 'emis': dict(sorted(emis_d.items())), 'part_cap': dict(sorted(part_d.items())), 'flottant': dict(sorted(flot_d.items())), 'source': f'La Lettre de la Bourse {d[1]:02d}/{d[0]} (colonne Titres admis du tableau « Activité et Indicateurs du mois par valeur »)',
+    cur.pop('emis', None)
+    cur.update({'cap_flottante': dict(sorted(capfl_d.items())), 'etrangers': dict(sorted(etr_d.items())), 'etrangers_date': list(d), 'part_cap': dict(sorted(part_d.items())), 'flottant': dict(sorted(flot_d.items())), 'source': f'La Lettre de la Bourse {d[1]:02d}/{d[0]} (colonne Titres admis du tableau « Activité et Indicateurs du mois par valeur »)',
                 'lettre_date': list(d), 'titres': dict(sorted(titres.items())),
                 'verifie': 'capitalisation / titres = cours de fin de mois, à 15 % près, pour chaque valeur retenue',
                 'maj': aujourdhui, 'verif': aujourdhui})
