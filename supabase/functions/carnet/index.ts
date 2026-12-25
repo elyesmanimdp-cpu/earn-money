@@ -41,7 +41,22 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { return new Response("JSON illisible", { status: 400 }); }
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   // signal d'état du serveur (sans relevé) : « ok » = page vivante, « deconnecte » = session Tunisie Valeurs perdue
+  // notification sur le téléphone (application gratuite ntfy) quand la session Tunisie Valeurs est perdue, puis quand elle revient
+  const prevenir = async (titre: string, texte: string, urgent: boolean) => {
+    const sujet = Deno.env.get("NTFY_TOPIC");
+    if (!sujet) return;
+    try {
+      await fetch("https://ntfy.sh/" + encodeURIComponent(sujet), {
+        method: "POST", body: texte,
+        headers: { "Title": titre, "Priority": urgent ? "high" : "default", "Tags": urgent ? "warning" : "white_check_mark" },
+      });
+    } catch (_) { /* la notification ne doit jamais bloquer le relevé */ }
+  };
   const signal = async (etat: string) => {
+    const avant = await sb.from("settings").select("value").eq("key", "tval_etat").maybeSingle();
+    const e0 = avant.data && avant.data.value && avant.data.value.etat;
+    if (etat === "deconnecte" && e0 !== "deconnecte") await prevenir("Earn Money : session Tunisie Valeurs perdue", "Reconnecte-toi sur le serveur : les relevés sont arrêtés.", true);
+    if (etat === "ok" && e0 === "deconnecte") await prevenir("Earn Money : session rétablie", "Les relevés Tunisie Valeurs ont repris.", false);
     await sb.from("settings").upsert({ key: "tval_etat", value: { etat, at: new Date().toISOString() }, updated_at: new Date().toISOString() });
   };
   if (b && (b.etat === "ok" || b.etat === "deconnecte") && !b.rows) {
