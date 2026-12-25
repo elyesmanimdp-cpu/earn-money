@@ -1,0 +1,51 @@
+{
+ "valeur": "BIAT",
+ "jour": "2026-12-25",
+ "releves": 53,
+ "volume_median_20j": 2617.0,
+ "premier_releve": "2026-12-25T11:35:40.258852+00:00",
+ "dernier_releve": "2026-12-25T14:05:03.633997+00:00",
+ "volume_cumule_fin": 11207.0,
+ "heure_stable": "2026-12-25T13:05:51.514049+00:00",
+ "releves_dans_phase_stable": 29,
+ "acheteurs_journee": {
+  "volume_total": 1773.0,
+  "releves": 52,
+  "part_du_volume_%": {
+   "decide": 100.0
+  },
+  "part_des_releves_%": {
+   "decide": 100.0
+  }
+ },
+ "acheteurs_phase_stable": {
+  "volume_total": 168.0,
+  "releves": 29,
+  "part_du_volume_%": {
+   "decide": 100.0
+  },
+  "part_des_releves_%": {
+   "decide": 100.0
+  }
+ },
+ "vendeurs_journee": {
+  "volume_total": 1773.0,
+  "releves": 51,
+  "part_du_volume_%": {
+   "decide": 100.0
+  },
+  "part_des_releves_%": {
+   "decide": 100.0
+  }
+ },
+ "vendeurs_phase_stable": {
+  "volume_total": 168.0,
+  "releves": 29,
+  "part_du_volume_%": {
+   "decide": 100.0
+  },
+  "part_des_releves_%": {
+   "decide": 100.0
+  }
+ }
+}
