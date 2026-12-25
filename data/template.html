@@ -707,8 +707,10 @@ function livePrev(name,s){return LIVE_DAY&&s.i>LASTC?(()=>{const q=S(name);retur
 function liveVieux(n,r,jour){
   const s=DATA.stocks[n],v=livePn(r[4]),c=livePn(r[5]);if(!s||INDICES.includes(n)||!(v>0)||!(c>0))return false;
   const h=livePn(r[2]),l=livePn(r[3]);
+  /* identique à N'IMPORTE QUELLE séance précédente avec échange (pas seulement la dernière) : ilBoursa peut répéter une transaction plus ancienne */
+  const hh=h>0?Math.max(h,c):c,ll=l>0?Math.min(l,c):c;
   for(let k=LASTC;k>=0;k--){if(D[k]>=jour||!s.v[k])continue;
-    return s.v[k]===v&&s.c[k]===c&&s.h[k]===(h>0?Math.max(h,c):c)&&s.l[k]===(l>0?Math.min(l,c):c)}
+    if(s.v[k]===v&&s.c[k]===c&&s.h[k]===hh&&s.l[k]===ll)return true}
   return false}
 function liveApply(snap){
   if(!snap||!snap.rows||!snap.jour||snap.jour<=D[LASTC])return false;
@@ -720,7 +722,8 @@ function liveApply(snap){
     const surDernier=pfIdx===LAST;N=D.length;LAST=N-1;LIVE_DAY=snap.jour;if(surDernier)pfIdx=LAST}
   for(const n in by){const s=DATA.stocks[n],r=by[n],h=livePn(r[2]),l=livePn(r[3]),v=livePn(r[4]),c=livePn(r[5]);
     if(c>0){s.c[LAST]=c;s.h[LAST]=h>0?Math.max(h,c):c;s.l[LAST]=l>0?Math.min(l,c):c;s.v[LAST]=v>0?v:0;
-      if(liveVieux(n,r,snap.jour)){s.h[LAST]=s.l[LAST]=c;s.v[LAST]=0}}}
+      /* pas d'échange aujourd'hui (ilBoursa répète une ancienne transaction) : cours = clôture de la veille, comme Tunisie Valeurs */
+      if(liveVieux(n,r,snap.jour)){const q=s.c[lastIdx(s.c,LASTC)];s.c[LAST]=s.h[LAST]=s.l[LAST]=q;s.v[LAST]=0}}}
   LIVE_AT=snap.at||null;liveReset();return true}
 async function liveFetch(){
   if(!ME||!isPro())return;
@@ -1291,7 +1294,7 @@ async function dirLoad(){
       if(await dirFetchSnaps(sb))dirEcranDraw()}catch(e){console.warn(e)}};
   await go();dirLoadT=setInterval(go,60000)}
 function dirSnapVals(snap){/* cours de séance d'un relevé : nom -> dernier cours */
-  const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];const c=parseFloat(String(r[5]).replace(/\s/g,'').replace(',','.'));if(n&&c>0)m[n]=c});return m}
+  const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];let c=parseFloat(String(r[5]).replace(/\s/g,'').replace(',','.'));if(n&&c>0){if(liveVieux(n,r,snap.jour)){const s=DATA.stocks[n];c=s.c[lastIdx(s.c,LASTC)]}m[n]=c}});return m}
 function dirSnapVol(snap){const m={},codes=DATA.codes||{};(snap.rows||[]).forEach(r=>{const n=codes[r[0]];const v=parseFloat(String(r[4]).replace(/\s/g,'').replace(',','.'));if(n&&v>0&&!liveVieux(n,r,snap.jour))m[n]=v});return m}
 function dirHM(iso){const u=new Date(iso);return{h:u.getUTCHours()+1,m:u.getUTCMinutes()}/* heure de Tunis = UTC+1 */}
 let dirSel=null,dirSelTouched=false;
