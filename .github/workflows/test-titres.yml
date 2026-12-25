@@ -20,8 +20,9 @@ jobs:
           r=PdfReader('lettre.pdf'); print('pages',len(r.pages))
           for i,p in enumerate(r.pages):
               t=p.extract_text() or ''
-              if 'Titres Admis' in t or 'Titres admis' in t:
-                  L=[l for l in t.split('\n') if 'TN0' in l]
-                  print('PAGE',i+1,'lignes ISIN',len(L))
-                  for l in L[:14]: print('>>',l[:230])
+              if 'BIAT' in t and ('mission' in t.lower() or 'admis' in t.lower() or 'Cap' in t):
+                  print('PAGE',i+1,len(t)); 
+                  L=t.split('\n')
+                  k=next((j for j,l in enumerate(L) if 'BIAT' in l),0)
+                  for l in L[max(0,k-8):k+6]: print('>>',l[:230])
           P
