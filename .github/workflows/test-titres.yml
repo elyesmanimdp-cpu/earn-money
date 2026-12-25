@@ -11,14 +11,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Lire la lettre d'avril avec le vrai script
+      - name: Deux passages de suite
         run: |
           pip install -q pypdf 2>&1 | tail -1
-          curl -sS -m 90 -L -o l.pdf -A "Mozilla/5.0" 'https://tunis-stockexchange.com/sites/default/files/2026-04/Avril%202026_0.pdf'
-          python scripts/titres.py --pdf l.pdf --date 2026-04 --debug
-      - name: Parcours complet (page des lettres, sans rien ecrire)
-        run: |
-          cp data/titres.json /tmp/titres_avant.json
-          python scripts/titres.py
-          echo "--- rapport ---"; cat data/titres_rapport.txt
-          diff <(python -c "import json;print(json.load(open('/tmp/titres_avant.json'))['titres'])") <(python -c "import json;print(json.load(open('data/titres.json'))['titres'])") && echo "titres identiques"
+          echo "=== PASSAGE 1 ==="; python scripts/titres.py | tail -3; ls data/titres_alerte.flag && echo "ALERTE: oui" || echo "ALERTE: non"
+          echo "=== PASSAGE 2 ==="; python scripts/titres.py | tail -2; ls data/titres_alerte.flag 2>/dev/null && echo "ALERTE: oui" || echo "ALERTE: non"
+          python -c "import json;d=json.load(open('data/titres.json'));print('illisible=',d.get('dernier_illisible'),'lettre_date=',d.get('lettre_date'),'valeurs=',len(d['titres']))"

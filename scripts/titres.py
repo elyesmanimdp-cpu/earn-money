@@ -21,6 +21,7 @@ from update import M  # code (mnémonique) -> nom de la valeur dans raw.json
 
 OUT = os.path.join(ROOT, 'data', 'titres.json')
 RAPPORT = os.path.join(ROOT, 'data', 'titres_rapport.txt')
+ALERTE = os.path.join(ROOT, 'data', 'titres_alerte.flag')   # présent seulement si l'administrateur doit être prévenu (non versionné)
 RAW = os.path.join(ROOT, 'data', 'raw.json')
 BASE = 'https://tunis-stockexchange.com'
 PAGE = BASE + '/editions-statistique'
@@ -112,6 +113,10 @@ def main():
     raw = json.load(open(RAW, encoding='utf-8'))
     deja = tuple(cur.get('lettre_date') or (0, 0))
     rapport = []
+    notifier = False
+    top = None
+    if os.path.exists(ALERTE):
+        os.remove(ALERTE)
     if '--pdf' in sys.argv:
         choix = [((0, 0), None)]
         pdf = open(sys.argv[sys.argv.index('--pdf') + 1], 'rb').read()
@@ -122,6 +127,7 @@ def main():
         html = telecharger(PAGE).decode('utf-8', 'replace')
         trouve = None
         for d, l in lettres(html):
+            top = top or d
             if d <= deja:
                 break
             try:
@@ -135,8 +141,16 @@ def main():
             trouve = (d, BASE + l, tab)
             break
     if not trouve:
+        if top and top > deja and cur.get('dernier_illisible') != list(top):
+            # une nouvelle lettre est parue mais ne se lit pas : on prévient une seule fois pour cette lettre
+            notifier = True
+            cur['dernier_illisible'] = list(top)
+            json.dump(cur, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+            rapport.append(f'La lettre {top[1]:02d}/{top[0]} est parue mais c’est une image : les nombres de titres ne sont pas mis à jour. Envoie-moi le PDF si tu veux que je les relève.')
         rapport.append('Aucune lettre plus récente et lisible : les nombres de titres restent ceux de la lettre du %02d/%d.' % (deja[1], deja[0]) if deja != (0, 0) else 'Aucune lettre lisible.')
         open(RAPPORT, 'w', encoding='utf-8').write('\n'.join(rapport) + '\n')
+        if notifier:
+            open(ALERTE, 'w').write('1')
         print('\n'.join(rapport))
         return
     d, url, tab = trouve
@@ -167,8 +181,11 @@ def main():
         print('\n'.join(rapport))
         print('valeurs retenues :', len(titres))
         return
+    cur.pop('dernier_illisible', None)
     json.dump(cur, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     open(RAPPORT, 'w', encoding='utf-8').write('\n'.join(rapport) + '\n')
+    if changes or refuses:
+        open(ALERTE, 'w').write('1')
     print('\n'.join(rapport))
 
 
