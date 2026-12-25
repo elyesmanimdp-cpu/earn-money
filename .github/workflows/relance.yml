@@ -1,0 +1,36 @@
+name: Relance des clients inactifs
+
+# Envoi manuel pour l'instant (aucun envoi automatique tant que l'administrateur ne l'a pas demande).
+# essai = un seul e-mail, a l'administrateur ; clients = tous les clients inactifs depuis 14 jours (1 e-mail par mois au plus).
+
+on:
+  workflow_dispatch:
+    inputs:
+      envoi:
+        description: 'Destinataires'
+        type: choice
+        options: [essai, clients]
+        default: essai
+
+jobs:
+  relance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Envoyer la relance
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          if [ "${{ inputs.envoi }}" = "clients" ]; then
+            python scripts/relance.py
+          else
+            python scripts/relance.py --test
+          fi
