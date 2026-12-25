@@ -1,6 +1,7 @@
 name: Relance des clients inactifs
 
-# Envoi manuel pour l'instant (aucun envoi automatique tant que l'administrateur ne l'a pas demande).
+# Envoi automatique : fait par "Mise a jour et publication" juste apres la lettre de cloture (une fois par seance).
+# Ce workflow sert a l'envoi manuel.
 # essai = un seul e-mail, a l'administrateur ; clients = tous les clients inactifs depuis 14 jours (1 e-mail par mois au plus).
 
 on:

@@ -139,8 +139,23 @@ jobs:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: python scripts/lettre.py
 
+      # Juste apres la lettre (meme heure, quand les clients sont actifs) : relance des clients absents depuis 14 jours
+      # (un seul mail par client et par mois, lien de desabonnement dans le mail). Un echec ne bloque rien.
+      - name: Relancer les clients inactifs
+        id: relance
+        if: ${{ !cancelled() && steps.save.outputs.nouvelle == '1' }}
+        continue-on-error: true
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: python scripts/relance.py
+
       - name: Prevenir sur le telephone si la lettre ou la mise a jour a echoue
-        if: ${{ always() && (failure() || steps.lettre.outcome == 'failure') }}
+        if: ${{ always() && (failure() || steps.lettre.outcome == 'failure' || steps.relance.outcome == 'failure') }}
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
