@@ -46,3 +46,11 @@ jobs:
           else
             python scripts/lettre.py
           fi
+      - name: Prevenir sur le telephone si l'envoi a echoue
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ -n "$NTFY_TOPIC" ]; then
+            curl -s -H "Title: Earn Money : echec" -H "Priority: high" -H "Tags: warning" -d "L'envoi de la lettre a echoue (voir l'onglet Actions de GitHub)." "https://ntfy.sh/$NTFY_TOPIC" > /dev/null || true
+          fi

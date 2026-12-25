@@ -127,6 +127,7 @@ jobs:
       # Une nouvelle seance vient d'etre ajoutee : envoi automatique de la lettre de cloture
       # Si l'envoi echoue (ex. compte Mailjet ferme), la mise a jour reste verte : pas de faux mail d'echec de GitHub
       - name: Envoyer la lettre de cloture
+        id: lettre
         if: ${{ !cancelled() && steps.save.outputs.nouvelle == '1' }}
         continue-on-error: true
         env:
@@ -139,3 +140,12 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: python scripts/lettre.py
+
+      - name: Prevenir sur le telephone si la lettre ou la mise a jour a echoue
+        if: ${{ always() && (failure() || steps.lettre.outcome == 'failure') }}
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ -n "$NTFY_TOPIC" ]; then
+            curl -s -H "Title: Earn Money : echec" -H "Priority: high" -H "Tags: warning" -d "La lettre de cloture ou la mise a jour du soir a echoue (voir l'onglet Actions de GitHub)." "https://ntfy.sh/$NTFY_TOPIC" > /dev/null || true
+          fi
