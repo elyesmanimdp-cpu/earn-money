@@ -211,7 +211,7 @@ Performance depuis le départ : <b style="color:{color(pf['perf'])}">{pct(pf['pe
 <h3 style="margin:18px 0 6px">Plus fortes hausses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['top'])}</table>
 <h3 style="margin:18px 0 6px">Plus fortes baisses</h3><table style="width:100%;border-collapse:collapse;font-size:14px">{mv(m['flop'])}</table>
 {al}
-<p style="margin-top:20px"><a href="{SITE}" style="background:#0f4c3a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Ouvrir Earn Money</a></p>
+<p style="margin-top:20px"><a href="{SITE}" style="background:{'#946a08' if pro else '#0f4c3a'};color:#ffffff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Ouvrir Earn Money</a></p>
 <p style="font-size:12px;color:#3a3a3a;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez cette lettre parce que vous l'avez demandée dans « Mon compte » ; décochez la case pour ne plus la recevoir.</p>
 </div></div>'''
 

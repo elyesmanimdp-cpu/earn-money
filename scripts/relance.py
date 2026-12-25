@@ -31,10 +31,19 @@ def dernier_passage(a):
     return None
 
 
-def message(name, jours, m, pf):
+def message(name, jours, m, pf, pro=False):
     NB = L.NB
+    # abonnés Pro : en-tête et bouton dorés (comme la lettre de clôture)
+    if pro:
+        entete = ('<div style="background:#a87a0c;background-image:linear-gradient(135deg,#c9961a,#a87a0c 55%,#7d5a06);color:#ffffff;padding:16px 20px;border-radius:10px 10px 0 0">'
+                  '<b style="font-size:20px;color:#ffffff">EM</b><span style="display:inline-block;margin:0 8px 0 6px;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.06em;background:#3d2c00;color:#ffffff">PRO</span>'
+                  '<b style="font-size:20px;color:#ffffff">Earn Money</b></div>')
+        bouton = '#946a08'
+    else:
+        entete = '<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px;color:#ffffff">EM · Earn Money</b></div>'
+        bouton = '#0f4c3a'
     return f'''<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:auto;color:#000000">
-<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px;color:#ffffff">EM · Earn Money</b></div>
+{entete}
 <div style="border:1px solid #e5e5e5;border-top:0;padding:18px 20px;border-radius:0 0 10px 10px">
 <p>Bonjour {html.escape(name)},</p>
 <p>Cela fait {jours}{NB}jours que vous ne vous êtes pas connecté(e) à Earn Money. Le marché, lui, n'a pas attendu :
@@ -42,7 +51,7 @@ le <b>TUNINDEX</b> est à <b>{L.fr(m['idx'], 2)}</b> points (<span style="color:
 <p style="margin:0 0 8px">Votre portefeuille fictif vaut <b style="white-space:nowrap">{L.fr(pf['tot'])}{NB}DT</b>,
 soit <b style="color:{L.color(pf['perf'])}">{L.pct(pf['perf'])}</b> depuis le départ.</p>
 <p>Quelques minutes suffisent pour regarder les cours, relire une fiche et vous entraîner un peu.</p>
-<p style="margin-top:20px"><a href="{L.SITE}?utm_source=email&amp;utm_campaign=relance" style="background:#0f4c3a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Reprendre là où j'en étais</a></p>
+<p style="margin-top:20px"><a href="{L.SITE}?utm_source=email&amp;utm_campaign=relance" style="background:{bouton};color:#ffffff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Reprendre là où j'en étais</a></p>
 <p style="font-size:12px;color:#3a3a3a;margin-top:20px">Simulateur de formation : portefeuille fictif, aucun conseil en investissement. Vous recevez ce message parce que vous avez gardé la case « lettre de clôture » cochée dans « Mon compte » ; décochez-la pour ne plus recevoir nos e-mails. Nous ne vous écrivons pas plus d'une fois par mois.</p>
 </div></div>'''
 
@@ -90,7 +99,7 @@ def main():
         pf = L.portfolio(a, raw, m['i'])
         msgs.append({'From': sender, 'To': [{'Email': em, 'Name': name}],
                      'Subject': 'Earn Money · Votre portefeuille vous attend' + (' (essai)' if test else ''),
-                     'HTMLPart': message(name, jours, m, pf)})
+                     'HTMLPart': message(name, jours, m, pf, a.get('role') == 'admin' or a.get('plan') == 'pro')})
         notes.append((em, a))
     print(len(msgs), 'e-mail(s) de relance' + (' (essai)' if test else ''))
     if not msgs:
