@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Earn Money - carnet d'ordres Tunisie Valeurs
 // @namespace    earnmoney.tn
-// @version      1.0
-// @description  Lit (sans rien cliquer d'autre que les onglets du marché) le tableau « Continu » et « Fixing » de Tval Trade toutes les 2 minutes pendant la séance et l'envoie à Supabase.
+// @version      1.1
+// @description  Lit (sans rien cliquer d'autre que les onglets du marché) le tableau « Continu » et « Fixing » de Tval Trade toutes les 2 minutes pendant la séance et l'envoie à Supabase. Recharge la page chaque minute et lit un rechargement sur deux (donc toutes les 2 minutes).
 // @match        https://www.tvaltrade.com/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
@@ -22,7 +22,9 @@
 (function () {
   'use strict';
   const URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co/functions/v1/carnet';
-  const PAS_MS = 120000;
+  const GUET_MS = 15000;      // le script regarde l'horloge toutes les 15 s
+  const LECTURE_MS = 20000;   // la page se remplit pendant 20 s après un rechargement, puis on lit
+  const CYCLE_MS = 60000;     // rechargement de la page chaque minute (une lecture tous les 2 rechargements)
   const ONGLETS = [['radioRes0', 'Continu'], ['radioRes1', 'Fixing']];
   // colonnes de la grille : 1 titre, 3 QtéA, 4 achat, 5 vente, 6 QtéV, 7 dernier, 8 QtéE, 10 var %, 12 CQtéE,
   // 13 seuil bas, 14 seuil haut, 15 cours veille, 16 CMP, 17 min, 18 max
@@ -81,17 +83,39 @@
     });
   }
 
-  let dernier = '';
-  async function tour() {
+  // la page se recharge : la mémoire du script est remise à zéro, donc ces deux valeurs sont gardées par Tampermonkey
+  let dernier = GM_getValue('dernier', '');
+  const chargeA = Date.now();   // le rechargement relance le script : ce moment = début du cycle
+  const n = GM_getValue('chargements', 0) + 1;   // numéro du chargement
+  GM_setValue('chargements', n);
+  const tourDeLecture = n % 2 === 0;             // un chargement sur deux => une lecture toutes les 2 minutes
+  let lu = false;
+
+  // quoi faire à cet instant : 'lire' (20 s après le chargement, un chargement sur deux), 'recharger' (60 s après), ou rien
+  function decision(age, dejaLu, enSeance, connecte, lecture) {
+    if (!enSeance || !connecte) return null;
+    if (age >= CYCLE_MS) return 'recharger';
+    if (lecture && age >= LECTURE_MS && !dejaLu) return 'lire';
+    return null;
+  }
+
+  async function lire() {
     try {
-      if (!dansLaSeance()) return;
       const { jour, maj } = jourEtMaj(document.body.innerText);
       if (!jour || !maj || jour + maj === dernier) return;   // rien de nouveau chez Tunisie Valeurs
       const rows = await releve();
       if (rows.length < 30) { console.log('[EM carnet] tableau incomplet :', rows.length); return; }
-      dernier = jour + maj;
+      dernier = jour + maj; GM_setValue('dernier', dernier);
       envoyer(jour, maj, rows);
     } catch (e) { console.log('[EM carnet] erreur', e && e.message); }
+  }
+
+  async function guet() {
+    const { jour, maj } = jourEtMaj(document.body.innerText);
+    // si la session est perdue (page de connexion), on ne recharge pas : c'est toi qui te reconnectes
+    const d = decision(Date.now() - chargeA, lu, dansLaSeance(), !!(jour && maj), tourDeLecture);
+    if (d === 'lire') { lu = true; await lire(); }
+    else if (d === 'recharger') { console.log('[EM carnet] rechargement de la page'); location.reload(); }
   }
 
   if (typeof GM_registerMenuCommand === 'function') {
@@ -100,6 +124,6 @@
       if (v) { GM_setValue('cle_envoi', v.trim()); console.log('[EM carnet] clé enregistrée'); }
     });
   }
-  if (typeof module !== 'undefined') module.exports = { ligne, jourEtMaj, num, COLS };
-  else setInterval(tour, PAS_MS);
+  if (typeof module !== 'undefined') module.exports = { ligne, jourEtMaj, num, COLS, decision, CYCLE_MS, LECTURE_MS };
+  else setInterval(guet, GUET_MS);
 })();
