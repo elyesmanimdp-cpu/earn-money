@@ -15,11 +15,16 @@ jobs:
         run: |
           pip install -q pypdf 2>&1 | tail -1
           curl -sS -m 90 -L -o lettre.pdf -A "Mozilla/5.0" 'https://tunis-stockexchange.com/sites/default/files/pdf_export/2026/10/monthly/fr/fr-lettre_mensuelle-octobre-2026.pdf'
-          ls -l lettre.pdf; head -c 8 lettre.pdf; echo
-          python - <<'P'
+          for U in 2026-09/fr-lettre_mensuelle-septembre-2026.pdf 2026-08/fr-lettre_mensuelle-juillet-2026_0.pdf 2026-07/fr-lettre_mensuelle-juin-2026.pdf 2026-07/fr-lettre_mensuelle-mai-2026.pdf pdf_export/2026/08/monthly/fr/fr-lettre_mensuelle-ao%C3%BBt-2026.pdf; do
+            curl -sS -m 90 -L -o l.pdf -A "Mozilla/5.0" "https://tunis-stockexchange.com/sites/default/files/$U"
+            echo "== $U $(stat -c %s l.pdf) octets"
+            python - <<'P'
           from pypdf import PdfReader
-          r=PdfReader('lettre.pdf'); print('pages',len(r.pages))
-          for i,p in enumerate(r.pages):
-              t=(p.extract_text() or '').replace('\n',' | ')
-              print('PAGE',i+1,len(t),t[:110])
+          try:
+              r=PdfReader('l.pdf'); n=len(r.pages)
+              tot=sum(len(p.extract_text() or '') for p in r.pages)
+              pg=[i+1 for i,p in enumerate(r.pages) if 'BIAT' in (p.extract_text() or '') and 'Admis' in (p.extract_text() or '')]
+              print('pages',n,'texte',tot,'pages avec tableau',pg)
+          except Exception as e: print('erreur',e)
           P
+          done
