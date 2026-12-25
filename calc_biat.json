@@ -8,7 +8,20 @@
  "volume_cumule_fin": 11207.0,
  "heure_stable": "2026-12-25T13:05:51.514049+00:00",
  "releves_dans_phase_stable": 29,
- "acheteurs_journee": {
+ "seuil_propre_%": {
+  "A": 0.6234,
+  "V": 0.0567
+ },
+ "distance_mediane_%": {
+  "achat": 0.3117,
+  "vente": 0.0283
+ },
+ "quantite_max_en_attente": {
+  "achat": 168.0,
+  "vente": 136.0,
+  "seuil_gros_ordre": 5234.0
+ },
+ "fixe_acheteurs_journee": {
   "volume_total": 1773.0,
   "releves": 52,
   "part_du_volume_%": {
@@ -18,7 +31,7 @@
    "decide": 100.0
   }
  },
- "acheteurs_phase_stable": {
+ "fixe_acheteurs_phase_stable": {
   "volume_total": 168.0,
   "releves": 29,
   "part_du_volume_%": {
@@ -28,7 +41,7 @@
    "decide": 100.0
   }
  },
- "vendeurs_journee": {
+ "fixe_vendeurs_journee": {
   "volume_total": 1773.0,
   "releves": 51,
   "part_du_volume_%": {
@@ -38,7 +51,49 @@
    "decide": 100.0
   }
  },
- "vendeurs_phase_stable": {
+ "fixe_vendeurs_phase_stable": {
+  "volume_total": 168.0,
+  "releves": 29,
+  "part_du_volume_%": {
+   "decide": 100.0
+  },
+  "part_des_releves_%": {
+   "decide": 100.0
+  }
+ },
+ "propre_acheteurs_journee": {
+  "volume_total": 1773.0,
+  "releves": 52,
+  "part_du_volume_%": {
+   "decide": 100.0
+  },
+  "part_des_releves_%": {
+   "decide": 100.0
+  }
+ },
+ "propre_acheteurs_phase_stable": {
+  "volume_total": 168.0,
+  "releves": 29,
+  "part_du_volume_%": {
+   "decide": 100.0
+  },
+  "part_des_releves_%": {
+   "decide": 100.0
+  }
+ },
+ "propre_vendeurs_journee": {
+  "volume_total": 1773.0,
+  "releves": 51,
+  "part_du_volume_%": {
+   "prudent": 56.9,
+   "decide": 43.1
+  },
+  "part_des_releves_%": {
+   "prudent": 23.5,
+   "decide": 76.5
+  }
+ },
+ "propre_vendeurs_phase_stable": {
   "volume_total": 168.0,
   "releves": 29,
   "part_du_volume_%": {
