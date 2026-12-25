@@ -1,10 +1,10 @@
-"""Earn Money (EM) - envoi de la lettre de clôture par e-mail (Brevo d'abord, puis Mailjet si Brevo échoue).
+"""Earn Money (EM) - envoi de la lettre de clôture par e-mail (boîte du domaine OVH d'abord, puis Brevo si ses clés existent).
 
 Chaque jour de bourse, juste après l'ajout des cours de clôture, envoie à chaque abonné (lettre de clôture demandée, accès actif)
 le résumé de la dernière séance et l'état de son portefeuille fictif.
 
 Secrets GitHub lus dans l'environnement :
-  BREVO_API_KEY (ou, à défaut, MJ_APIKEY_PUBLIC et MJ_APIKEY_PRIVATE), SUPABASE_SECRET_KEY,
+  SMTP_USER et SMTP_PASSWORD (ou BREVO_API_KEY), SUPABASE_SECRET_KEY,
   MAIL_FROM et ADMIN_EMAIL sont facultatifs : par défaut, l'adresse du compte administrateur.
 Usage : python scripts/lettre.py [--test]   (--test : envoi uniquement à l'administrateur)
 """
@@ -237,31 +237,6 @@ def _brevo(messages):
     return ok, rest, err
 
 
-def _mailjet(messages):
-    """Mailjet (clés MJ_APIKEY_PUBLIC / MJ_APIKEY_PRIVATE). Renvoie (nombre envoyé, messages non envoyés, erreur)."""
-    auth = base64.b64encode(f"{os.environ['MJ_APIKEY_PUBLIC'].strip()}:{os.environ['MJ_APIKEY_PRIVATE'].strip()}".encode()).decode()
-    ok, rest, err = 0, [], ''
-    for k in range(0, len(messages), 50):
-        lot = messages[k:k + 50]
-        body = json.dumps({'Messages': lot}).encode()
-        req = urllib.request.Request('https://api.mailjet.com/v3.1/send', data=body,
-                                     headers={'Authorization': 'Basic ' + auth, 'Content-Type': 'application/json', 'User-Agent': UA})
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                res = json.loads(r.read().decode())
-        except urllib.error.HTTPError as e:
-            rest += lot; err = e.read().decode()[:300]; continue
-        except Exception as e:
-            rest += lot; err = str(e)[:300]; continue
-        sts = res.get('Messages', [])
-        for i, msg in enumerate(lot):
-            if i < len(sts) and sts[i].get('Status') == 'success':
-                ok += 1
-            else:
-                rest.append(msg); err = err or 'statut non « success »'
-    return ok, rest, err
-
-
 def _smtp(messages):
     """Boîte e-mail du domaine (OVH par défaut), secrets SMTP_USER / SMTP_PASSWORD [/ SMTP_HOST]. Renvoie (envoyés, non envoyés, erreur)."""
     import smtplib, ssl
@@ -293,16 +268,14 @@ def _smtp(messages):
 
 
 def send(messages):
-    """Envoie par Brevo d'abord ; ce que Brevo n'a pas pu envoyer repart par Mailjet (chaque service n'est utilisé que si ses clés existent)."""
+    """L'envoi passe par la boîte du domaine (OVH) en priorité, puis par Brevo si ses clés existent."""
     fournisseurs = []
     if os.environ.get('BREVO_API_KEY', '').strip():
         fournisseurs.append(('Brevo', _brevo))
-    if os.environ.get('MJ_APIKEY_PUBLIC', '').strip() and os.environ.get('MJ_APIKEY_PRIVATE', '').strip():
-        fournisseurs.append(('Mailjet', _mailjet))
     if os.environ.get('SMTP_USER', '').strip() and os.environ.get('SMTP_PASSWORD', '').strip():
         fournisseurs.insert(0, ('Boîte du domaine', _smtp))
     if not fournisseurs:
-        raise SystemExit('Aucun service d\'e-mail configuré : secret BREVO_API_KEY (ou MJ_APIKEY_PUBLIC et MJ_APIKEY_PRIVATE) manquant dans GitHub (Settings > Secrets and variables > Actions).')
+        raise SystemExit('Aucun service d\'e-mail configuré : secrets SMTP_USER et SMTP_PASSWORD (boîte du domaine) ou BREVO_API_KEY manquants dans GitHub (Settings > Secrets and variables > Actions).')
     reste, erreurs = list(messages), []
     for nom, fn in fournisseurs:
         ok, reste, err = fn(reste)

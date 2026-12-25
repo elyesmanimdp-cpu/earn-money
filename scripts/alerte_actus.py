@@ -1,8 +1,8 @@
-"""Earn Money (EM) - surveille le fil d'actualité et prévient l'administrateur par e-mail (Mailjet) s'il ne répond plus.
+"""Earn Money (EM) - surveille le fil d'actualité et prévient l'administrateur par e-mail s'il ne répond plus.
 
 Appelle la fonction Supabase « actus » (3 essais, avec une attente entre chacun).
 Si les 3 essais échouent ou ne renvoient aucun titre : un e-mail d'alerte est envoyé à l'administrateur.
-Secrets GitHub lus : MJ_APIKEY_PUBLIC, MJ_APIKEY_PRIVATE, SUPABASE_SECRET_KEY (comme la lettre de clôture),
+Secrets GitHub lus : SMTP_USER, SMTP_PASSWORD (ou BREVO_API_KEY), SUPABASE_SECRET_KEY (comme la lettre de clôture),
 MAIL_FROM et ADMIN_EMAIL facultatifs.
 Usage : python scripts/alerte_actus.py [--test]   (--test : envoie l'e-mail même si tout va bien, pour vérifier l'envoi)
 """
