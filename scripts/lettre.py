@@ -194,7 +194,7 @@ def letter(name, m, pf, al='', pro=False):
         pfh = '<p style="color:#555">Aucune position pour le moment. Rendez-vous dans l\'onglet Marché pour passer votre premier ordre.</p>'
     if pro:  # abonnés Pro : en-tête doré
         entete = ('<div style="background:#d4a017;background-image:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);color:#4a3300;padding:16px 20px;border-radius:10px 10px 0 0">'
-                  '<b style="font-size:20px">EM · Earn Money</b> <span style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;background:#4a3300;color:#f9e27a;vertical-align:2px">PRO</span>'
+                  '<b style="font-size:20px">EM</b><span style="display:inline-block;margin:0 8px 0 6px;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;background:#4a3300;color:#f9e27a;vertical-align:3px">PRO</span><b style="font-size:20px">· Earn Money</b>'
                   f'<br><span style="opacity:.85">Lettre de clôture · séance du {ds}</span></div>')
     else:
         entete = f'<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px">EM · Earn Money</b><br><span style="opacity:.85">Lettre de clôture · séance du {ds}</span></div>'
