@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Earn Money - carnet d'ordres Tunisie Valeurs
 // @namespace    earnmoney.tn
-// @version      1.1
+// @version      1.2
 // @description  Lit (sans rien cliquer d'autre que les onglets du marché) le tableau « Continu » et « Fixing » de Tval Trade toutes les 2 minutes pendant la séance et l'envoie à Supabase. Recharge la page chaque minute et lit un rechargement sur deux (donc toutes les 2 minutes).
 // @match        https://www.tvaltrade.com/*
 // @grant        GM_xmlhttpRequest
@@ -70,6 +70,20 @@
     return rows;
   }
 
+  // signal d'état seul (sans relevé) : 'ok' ou 'deconnecte' -> bandeau dans l'espace administrateur
+  function signaler(etat) {
+    const cle = GM_getValue('cle_envoi', '');
+    if (!cle) return;
+    GM_xmlhttpRequest({
+      method: 'POST', url: URL, timeout: 30000,
+      headers: { 'Content-Type': 'application/json', 'x-seance-key': cle },
+      data: JSON.stringify({ etat }),
+      onload: r => console.log('[EM carnet] état', etat, '->', r.status),
+      onerror: () => console.log('[EM carnet] échec réseau (état)'),
+      ontimeout: () => console.log('[EM carnet] délai dépassé (état)')
+    });
+  }
+
   function envoyer(jour, maj, rows) {
     const cle = GM_getValue('cle_envoi', '');
     if (!cle) { console.log('[EM carnet] clé d\'envoi absente : menu Tampermonkey > Saisir la clé d\'envoi'); return; }
@@ -89,7 +103,7 @@
   const n = GM_getValue('chargements', 0) + 1;   // numéro du chargement
   GM_setValue('chargements', n);
   const tourDeLecture = n % 2 === 0;             // un chargement sur deux => une lecture toutes les 2 minutes
-  let lu = false;
+  let lu = false, alerte = false;
 
   // quoi faire à cet instant : 'lire' (20 s après le chargement, un chargement sur deux), 'recharger' (60 s après), ou rien
   function decision(age, dejaLu, enSeance, connecte, lecture) {
@@ -102,7 +116,8 @@
   async function lire() {
     try {
       const { jour, maj } = jourEtMaj(document.body.innerText);
-      if (!jour || !maj || jour + maj === dernier) return;   // rien de nouveau chez Tunisie Valeurs
+      if (!jour || !maj) return;
+      if (jour + maj === dernier) { signaler('ok'); return; }   // rien de nouveau chez Tunisie Valeurs : la page est vivante, on le signale seulement
       const rows = await releve();
       if (rows.length < 30) { console.log('[EM carnet] tableau incomplet :', rows.length); return; }
       dernier = jour + maj; GM_setValue('dernier', dernier);
@@ -113,6 +128,8 @@
   async function guet() {
     const { jour, maj } = jourEtMaj(document.body.innerText);
     // si la session est perdue (page de connexion), on ne recharge pas : c'est toi qui te reconnectes
+    // session perdue (page de connexion) : on prévient une fois par chargement, 30 s après (la page a eu le temps de se remplir)
+    if (!(jour && maj) && dansLaSeance() && !alerte && Date.now() - chargeA >= 30000) { alerte = true; signaler('deconnecte'); }
     const d = decision(Date.now() - chargeA, lu, dansLaSeance(), !!(jour && maj), tourDeLecture);
     if (d === 'lire') { lu = true; await lire(); }
     else if (d === 'recharger') { console.log('[EM carnet] rechargement de la page'); location.reload(); }

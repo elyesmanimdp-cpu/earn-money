@@ -11,15 +11,24 @@ Deno.serve(async (req) => {
   if (!cle || req.headers.get("x-seance-key") !== cle) return new Response("Refusé", { status: 401 });
   let b: any;
   try { b = await req.json(); } catch { return new Response("JSON illisible", { status: 400 }); }
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  // signal d'état du serveur (sans relevé) : « ok » = page vivante, « deconnecte » = session Tunisie Valeurs perdue
+  const signal = async (etat: string) => {
+    await sb.from("settings").upsert({ key: "tval_etat", value: { etat, at: new Date().toISOString() }, updated_at: new Date().toISOString() });
+  };
+  if (b && (b.etat === "ok" || b.etat === "deconnecte") && !b.rows) {
+    await signal(b.etat);
+    return new Response("ok");
+  }
   const rows = b && b.rows;
   if (!Array.isArray(rows) || rows.length < 30 || !/^\d{4}-\d{2}-\d{2}$/.test(b.jour || "")) {
     return new Response("Données invalides", { status: 400 });
   }
   const maj = typeof b.maj === "string" ? b.maj.slice(0, 20) : null;
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { error } = await sb.from("carnet_seance").insert({ jour: b.jour, maj, rows });
   if (error) return new Response(error.message, { status: 500 });
   const limite = new Date(Date.now() - GARDER_JOURS * 864e5).toISOString().slice(0, 10);
   await sb.from("carnet_seance").delete().lt("jour", limite);
+  await signal("ok");
   return new Response("ok");
 });

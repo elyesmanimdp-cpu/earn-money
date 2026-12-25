@@ -2615,7 +2615,23 @@ function pageScenarios(){if(!isAdmin()){location.hash='#accueil';return}
 /* ---------- Espace administrateur ---------- */
 function clients(){migrateExpiry();const u=users();return Object.entries(u).filter(([e,a])=>a.role!=='admin').map(([e,a])=>{const t=totals(a),us=usage(a);return{e,a,t,us}})}
 let aSort={k:'created',d:-1};
+
+/* Bandeau admin : état de la session Tunisie Valeurs (le script du serveur écrit settings.tval_etat à chaque tour) */
+function tvalBandeauHtml(st,now){
+  if(!st)return'';
+  const hh=t=>t?new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Tunis'}):'';
+  const d=new Date(now.toLocaleString('en-US',{timeZone:'Africa/Tunis'})),m=d.getHours()*60+d.getMinutes(),open=d.getDay()>=1&&d.getDay()<=5&&m>=8*60+55&&m<=15*60+5;
+  const age=st.at?(now-new Date(st.at))/6e4:1e9;
+  let msg='';
+  if(st.etat==='deconnecte')msg=`<b>Session Tunisie Valeurs perdue</b> depuis ${hh(st.at)}. Reconnecte-toi sur le serveur : les relevés du carnet d’ordres sont interrompus.`;
+  else if(open&&age>6)msg=`<b>Relevés Tunisie Valeurs interrompus</b> : dernier signal à ${hh(st.at)}. Vérifie le serveur (page ouverte, session connectée).`;
+  if(!msg)return'';
+  return`<div role="alert" style="margin-bottom:14px;padding:12px 14px;border-radius:10px;background:#c0392b;color:#fff;font-size:14px;line-height:1.4;display:flex;gap:10px;align-items:flex-start"><span style="font-size:20px;line-height:1">⚠</span><span>${msg}</span></div>`}
+async function tvalBandeau(){
+  const box=$('tvalBandeau');if(!box||!sb)return;
+  try{const{data}=await sb.from('settings').select('value').eq('key','tval_etat').maybeSingle();box.innerHTML=tvalBandeauHtml(data&&data.value,new Date())}catch(e){}}
 function pageAdmin(){
+  setTimeout(tvalBandeau,0);
   clearInterval(adminTimer);if(ONLINE)adminTimer=setInterval(async()=>{if(!location.hash.startsWith('#admin')||document.visibilityState!=='visible'){if(!location.hash.startsWith('#admin'))clearInterval(adminTimer);return}flushSync();if(await pullAccounts())pageAdmin()},60000);
   const cs=clients(),wk=Date.now()-7*864e5;
   const n7=cs.filter(c=>c.a.createdAt&&Date.parse(c.a.createdAt)>=wk).length;
@@ -2633,6 +2649,7 @@ function pageAdmin(){
   const rows=[...cs].sort((x,y)=>{const v=c=>({name:fullName(c.a).toLowerCase(),created:c.a.createdAt||'',acc:c.a.blocked?-1e6:daysLeft(c.a),n:c.us.n,tot:c.us.tot,last:c.us.last||'',val:c.t.tot,perf:c.t.perf}[aSort.k]);const A=v(x),B=v(y);return(A<B?-1:A>B?1:0)*aSort.d});
   const th=(k,l)=>`<th class="sort" data-k="${k}">${l}${aSort.k===k?(aSort.d>0?' ▲':' ▼'):''}</th>`;
   V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div><div class="toolbar" style="margin:-4px 0 12px"><a href="#scenarios" class="btn small primary" style="text-decoration:none">Scénarios de score : alertes d’achat et de vente →</a> <a href="#apprenti" class="btn small primary" style="text-decoration:none">Apprenti : le scénario qui apprend →</a> <a href="#visites" class="btn small primary" style="text-decoration:none">Visiteurs : d’où ils viennent →</a></div>
+  <div id="tvalBandeau"></div>
   ${(()=>{const rq=cs.filter(c=>c.a.resetReq);return rq.length?`<div class="card" style="margin-bottom:14px;border-color:var(--accent)"><h3>Demandes de mot de passe oublié (${rq.length})</h3><table><tbody>${rq.map(c=>`<tr><td>${esc(fullName(c.a))}<br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td>${fmtPhone(c.a.phone)}</td><td>demandé le ${fdt(c.a.resetReq)}</td><td style="text-align:right"><button class="btn small primary" data-acc="pw" data-em="${esc(c.e)}">Créer un mot de passe provisoire</button></td></tr>`).join('')}</tbody></table><div class="muted" style="font-size:12px;margin-top:6px">Vérifie l'identité du client, par exemple en l'appelant à son numéro, avant de lui communiquer le mot de passe provisoire.</div></div>`:''})()}
   ${(()=>{const P=(typeof DATA!=='undefined'&&DATA.purge)||null;return`<div class="card muted" style="margin-bottom:14px;font-size:13px">Inscriptions non validées : chaque nuit, les adresses qui n’ont jamais ouvert leur lien de validation depuis 24 h sont effacées de Supabase. ${P&&P.maj?`Dernier nettoyage : ${esc(fdt(P.maj))}, ${P.dernier} adresse(s) effacée(s) · ${P.total} au total.`:'Premier nettoyage cette nuit.'}</div>`})()}
   <div class="card" id="adminNote" style="margin-bottom:14px;font-size:13px;${ONLINE?'display:none':''}" class="muted">Version d'essai : seuls les comptes créés dans ce navigateur apparaissent ici. Une fois l'application en ligne, cet espace affichera tous les clients inscrits.</div>
