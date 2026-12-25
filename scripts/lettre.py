@@ -173,7 +173,7 @@ def tr(cells):
     return '<tr>' + ''.join(f'<td style="padding:6px 8px;border-bottom:1px solid #eee;{s}">{v}</td>' for v, s in cells) + '</tr>'
 
 
-def letter(name, m, pf, al=''):
+def letter(name, m, pf, al='', pro=False):
     d = dt.date.fromisoformat(m['date'])
     jours = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
     mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
@@ -192,8 +192,14 @@ def letter(name, m, pf, al=''):
                + '</table><p style="font-size:12px;color:#777;margin:4px 0 0">Montant et +/- value arrondis au dinar.</p>')
     else:
         pfh = '<p style="color:#555">Aucune position pour le moment. Rendez-vous dans l\'onglet Marché pour passer votre premier ordre.</p>'
+    if pro:  # abonnés Pro : en-tête doré
+        entete = ('<div style="background:#d4a017;background-image:linear-gradient(135deg,#f9e27a,#d4a017 55%,#b8860b);color:#4a3300;padding:16px 20px;border-radius:10px 10px 0 0">'
+                  '<b style="font-size:20px">EM · Earn Money</b> <span style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;background:#4a3300;color:#f9e27a;vertical-align:2px">PRO</span>'
+                  f'<br><span style="opacity:.85">Lettre de clôture · séance du {ds}</span></div>')
+    else:
+        entete = f'<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px">EM · Earn Money</b><br><span style="opacity:.85">Lettre de clôture · séance du {ds}</span></div>'
     return f'''<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:auto;color:#1b1b1b">
-<div style="background:#0f4c3a;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><b style="font-size:20px">EM · Earn Money</b><br><span style="opacity:.85">Lettre de clôture · séance du {ds}</span></div>
+{entete}
 <div style="border:1px solid #e5e5e5;border-top:0;padding:18px 20px;border-radius:0 0 10px 10px">
 <p>Bonjour {html.escape(name)},</p>
 <p>Le <b>TUNINDEX</b> a clôturé à <b>{fr(m['idx'], 2)}</b> points (<span style="color:{color(m['idxch'])}"><b>{pct(m['idxch'])}</b></span>).
@@ -313,7 +319,7 @@ def main():
         name = prenom(a) or 'cher client'
         msgs.append({'From': sender, 'To': [{'Email': em, 'Name': name}],
                      'Subject': f"Earn Money · Lettre de clôture du {dt.date.fromisoformat(m['date']).strftime('%d/%m/%Y')}" + (' (test)' if test else ''),
-                     'HTMLPart': (lambda pf: letter(name, m, pf, alertes(pf, sig, raw, m['date'])))(portfolio(a, raw, m['i']))})
+                     'HTMLPart': (lambda pf: letter(name, m, pf, alertes(pf, sig, raw, m['date']), a.get('role') == 'admin' or a.get('plan') == 'pro'))(portfolio(a, raw, m['i']))})
     if seul:
         msgs = msgs[:1]
     print(len(msgs), 'lettre(s) à envoyer, séance du', m['date'])
