@@ -1160,8 +1160,8 @@ let adminTimer=null;
 function usage(a){const ss=a.sessions||[],g=a.sessAgg||{n:0,ms:0};const tot=ss.reduce((x,s)=>x+sessDur(s),0)+g.ms;const wk=Date.now()-7*864e5,N=ss.length+g.n;
   return{n:N,tot,avg:N?tot/N:0,last:ss.length?new Date(ss[ss.length-1].e).toISOString():null,n7:ss.filter(s=>s.s>=wk).length}}
 
-/* Période d'accès : 30 jours à l'inscription, prolongeable par l'administrateur de 1, 2 ou 3 mois (30, 60 ou 90 jours) */
-const PERIODE_JOURS=30,DAY=864e5;
+/* Période d'essai Pro : 14 jours à l'inscription (même durée dans le déclencheur Supabase protect_account), prolongeable par l'administrateur de 1, 2 ou 3 mois */
+const PERIODE_JOURS=14,DAY=864e5;
 function ensureExpiry(a){if(!a||a.role==='admin')return false;if(!a.expires){const base=a.createdAt?Date.parse(a.createdAt):Date.now();a.expires=new Date(base+PERIODE_JOURS*DAY).toISOString();return true}return false}
 function daysLeft(a){return a.expires?Math.ceil((Date.parse(a.expires)-Date.now())/DAY):PERIODE_JOURS}
 function accessState(a){if(!a||a.role==='admin')return{ok:true,admin:true};if(a.blocked)return{ok:false,blocked:true,days:daysLeft(a)};const d=daysLeft(a);return{ok:d>0,expired:d<=0,days:d}}

@@ -51,7 +51,7 @@ drop policy if exists ai_chats_admin_read on public.ai_chats;
 create policy ai_chats_admin_read on public.ai_chats for select to authenticated using (public.is_admin());
 notify pgrst, 'reload schema';
 
--- Nouvelles inscriptions : abonnement Pro d'essai pendant 30 jours (avant : Standard).
+-- Nouvelles inscriptions : abonnement Pro d'essai pendant 14 jours (avant : 30 jours, et Standard au tout début).
 -- « panier » (panier d'investissement) : seul l'administrateur peut l'activer.
 create or replace function public.protect_account() returns trigger language plpgsql as $function$
 begin
@@ -62,7 +62,7 @@ begin
   if tg_op = 'INSERT' then
     new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier')
       || jsonb_build_object('role', 'client', 'plan', 'pro', 'trialPro', true,
-           'expires', to_char((now() + interval '30 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+           'expires', to_char((now() + interval '14 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
   else
     new.email := old.email;
     new.user_id := old.user_id;
