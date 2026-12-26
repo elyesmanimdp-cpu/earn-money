@@ -1189,7 +1189,7 @@ function usage(a){const ss=a.sessions||[],g=a.sessAgg||{n:0,ms:0};const tot=ss.r
 const PERIODE_JOURS=14,DAY=864e5;
 function ensureExpiry(a){if(!a||a.role==='admin')return false;if(!a.expires){const base=a.createdAt?Date.parse(a.createdAt):Date.now();a.expires=new Date(base+PERIODE_JOURS*DAY).toISOString();return true}return false}
 function daysLeft(a){return a.expires?Math.ceil((Date.parse(a.expires)-Date.now())/DAY):PERIODE_JOURS}
-function accessState(a){if(!a||a.role==='admin')return{ok:true,admin:true};if(a.blocked)return{ok:false,blocked:true,days:daysLeft(a)};const d=daysLeft(a);return{ok:d>0,expired:d<=0,days:d,refuse:!!a.essaiRefuse}}
+function accessState(a){if(!a||a.role==='admin')return{ok:true,admin:true};if(a.blocked)return{ok:false,blocked:true,refuse:!!a.essaiRefuse,days:daysLeft(a)};const d=daysLeft(a);return{ok:d>0,expired:d<=0,days:d,refuse:!!a.essaiRefuse}}
 const CONTACT_TEL='+216 23 868 993';
 /* ---------- Abonnements ---------- */
 const CONTACT_EMAIL='contact@earnmoney.tn';
@@ -1490,7 +1490,7 @@ function seancePhase(T){const t=T.h*60+T.m,we=T.wd==='Sat'||T.wd==='Sun';
   if(t<SEANCE_H.cont)return{live:true,label:'Séance ouverte',note:'La négociation continue dure jusqu’à 14 h.'};
   if(t<SEANCE_H.end)return{live:true,label:'Séance ouverte',note:'Fixing de clôture à 14 h 05, dernières négociations jusqu’à 14 h 15.'};
   return{live:false,label:'Séance fermée',note:'La séance est terminée pour aujourd’hui.'}}
-function accessMsg(st){return st.blocked?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:st.refuse?`Vous avez déjà bénéficié de l’essai gratuit avec un autre compte. Pour continuer, merci de souscrire un abonnement en contactant le ${CONTACT_TEL}.`:`Votre abonnement est échu. Pour renouveler votre abonnement, merci de contacter le ${CONTACT_TEL}.`}
+function accessMsg(st){return st.blocked&&st.refuse?`L’accès à ce compte n’est pas possible. Merci de nous contacter au ${CONTACT_TEL}.`:st.blocked?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:st.refuse?`Vous avez déjà bénéficié de l’essai gratuit avec un autre compte. Pour continuer, merci de souscrire un abonnement en contactant le ${CONTACT_TEL}.`:`Votre abonnement est échu. Pour renouveler votre abonnement, merci de contacter le ${CONTACT_TEL}.`}
 function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a=>{if(ensureExpiry(a))ch=true});if(ch)saveUsers(u)}
 
 let signup=false;
@@ -1537,7 +1537,7 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
       /* essai gratuit déjà utilisé (même numéro ou même ticket) : on refuse la création du compte */
       try{const{data:chk}=await sb.rpc('inscription_autorisee',{p_email:em,p_phone:ph,p_vid:track.vid()});
         if(chk&&chk.ok===false){if(chk.ticket){try{localStorage.setItem('em_vid',chk.ticket)}catch(e){}}
-          return err(chk.bloque?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:`Vous avez déjà bénéficié de l’essai gratuit avec un autre compte : la création d’un nouveau compte n’est pas possible. Pour continuer, merci de souscrire un abonnement en contactant le ${CONTACT_TEL}.`)}}catch(e){}
+          return err(chk.bloque?`La création de ce compte n’est pas possible. Merci de nous contacter au ${CONTACT_TEL}.`:`Vous avez déjà bénéficié de l’essai gratuit avec un autre compte : la création d’un nouveau compte n’est pas possible. Pour continuer, merci de souscrire un abonnement en contactant le ${CONTACT_TEL}.`)}}catch(e){}
       if(!EMAIL_VERIF){if(pw.length<6)return err('Le mot de passe doit contenir au moins 6 caractères.');
         const pend=store.get('sb_pending',{})||{};pend[em]={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked,...insSrc()};store.set('sb_pending',pend);
         const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
