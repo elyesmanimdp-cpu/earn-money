@@ -16,7 +16,7 @@ jobs:
       - name: Calcul
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: python scripts/calc_biat.py BIAT 2026-12-25
+        run: python scripts/comportement.py --jour 2026-12-25 && cp data/comportement.json calc_biat.json
       - name: Enregistrer le resultat sur la branche d essai
         run: |
           git config user.name "EM essai"
