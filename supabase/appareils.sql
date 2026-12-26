@@ -78,13 +78,13 @@ begin
   if coalesce(p_phone, '') !~ '^[0-9]{8}$' or length(coalesce(p_vid, '')) not between 8 and 40 then
     return jsonb_build_object('ok', true);
   end if;
-  select a.email, a.data->>'blocked' = 'true' as bloque into x from public.accounts a
+  select a.email, a.user_id, a.data->>'blocked' = 'true' as bloque into x from public.accounts a
    where a.data->>'phone' = p_phone and a.email <> v_mail and coalesce(a.data->>'role', '') <> 'admin' limit 1;
   if found then
     motif := 'même numéro de téléphone';
     select vid into v_old from public.appareils where email = lower(x.email) order by premiere limit 1;
   else
-    select a.email, a.data->>'blocked' = 'true' as bloque into x
+    select a.email, a.user_id, a.data->>'blocked' = 'true' as bloque into x
       from public.appareils b join public.accounts a on a.user_id = b.user_id
      where b.vid = p_vid and a.email <> v_mail and coalesce(a.data->>'role', '') <> 'admin' limit 1;
     if found then motif := 'même ticket du navigateur'; end if;
@@ -93,6 +93,12 @@ begin
   begin h := current_setting('request.headers', true)::json; exception when others then h := null; end;
   v_ip := nullif(btrim(split_part(coalesce(h->>'x-forwarded-for', ''), ',', 1)), '');
   insert into public.tentatives(email, phone, vid, ip, motif) values (left(v_mail, 120), p_phone, p_vid, left(v_ip, 64), motif);
+  -- ce navigateur est désormais rattaché au compte d'origine (même s'il n'avait encore aucun appareil enregistré,
+  -- par exemple un compte bloqué qui ne peut plus se connecter) : un nouvel essai avec un autre numéro sera reconnu.
+  if x.user_id is not null then
+    insert into public.appareils(user_id, email, vid, ip) values (x.user_id, lower(x.email), p_vid, left(v_ip, 64))
+    on conflict (user_id, vid) do nothing;
+  end if;
   begin
     perform public.alerte_ntfy('Earn Money : inscription refusee', 'Une inscription a ete refusee (' || motif || '). Voir la fiche du compte d''origine dans l''espace administrateur.');
   exception when others then null;
