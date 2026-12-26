@@ -61,7 +61,7 @@ begin
     return new;
   end if;
   if tg_op = 'INSERT' then
-    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier' - 'essaiRefuse' - 'motifRefus')
+    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier' - 'essaiRefuse' - 'motifRefus' - 'enAttente')
       || jsonb_build_object('role', 'client', 'plan', 'pro', 'trialPro', true,
            'expires', to_char((now() + interval '14 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
     -- même numéro de téléphone qu'un autre compte : l'essai gratuit est déjà consommé, pas de nouveaux 14 jours
@@ -81,9 +81,9 @@ begin
   else
     new.email := old.email;
     new.user_id := old.user_id;
-    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier' - 'essaiRefuse' - 'motifRefus')
+    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier' - 'essaiRefuse' - 'motifRefus' - 'enAttente')
       || jsonb_strip_nulls(jsonb_build_object('blocked', old.data->'blocked', 'role', old.data->'role', 'expires', old.data->'expires', 'plan', old.data->'plan', 'panier', old.data->'panier',
-           'essaiRefuse', old.data->'essaiRefuse', 'motifRefus', old.data->'motifRefus'));
+           'essaiRefuse', old.data->'essaiRefuse', 'motifRefus', old.data->'motifRefus', 'enAttente', old.data->'enAttente'));
   end if;
   return new;
 end $function$;
