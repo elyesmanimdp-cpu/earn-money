@@ -1,0 +1,77 @@
+-- Appareils des clients : un « ticket » tiré au hasard dans le navigateur (em_vid), une empreinte calculée avec
+-- des détails du navigateur, l'adresse IP vue par le serveur. Sert à repérer qu'une même personne reprend
+-- l'essai gratuit avec un autre e-mail. Lecture : seulement l'administrateur. Rien n'est bloqué automatiquement.
+create table if not exists public.appareils(
+  id bigint generated always as identity primary key,
+  user_id uuid not null,
+  email text,
+  vid text not null,            -- le ticket gardé dans le navigateur
+  empreinte text,               -- signature courte calculée avec les détails de l'appareil
+  infos jsonb,                  -- navigateur, système, écran, langue, fuseau horaire...
+  ip text,                      -- adresse IP vue par le serveur
+  premiere timestamptz not null default now(),
+  derniere timestamptz not null default now(),
+  nb int not null default 1,
+  unique (user_id, vid)
+);
+create index if not exists appareils_email on public.appareils(email);
+create index if not exists appareils_vid on public.appareils(vid);
+alter table public.appareils enable row level security;
+drop policy if exists appareils_lecture on public.appareils;
+create policy appareils_lecture on public.appareils for select to authenticated using (public.is_admin());
+revoke all on public.appareils from anon, authenticated;
+grant select on public.appareils to authenticated;
+
+-- Le client enregistre son appareil (le serveur ajoute l'adresse IP). Aucun droit d'écriture direct.
+create or replace function public.enregistrer_appareil(p_vid text, p_emp text, p_info jsonb) returns void
+language plpgsql security definer set search_path = public as $function$
+declare u uuid := auth.uid(); h json; v_ip text; em text;
+begin
+  if u is null or length(coalesce(p_vid, '')) not between 8 and 40 or public.is_admin() then return; end if;
+  if p_info is not null and length(p_info::text) > 2000 then p_info := null; end if;
+  begin h := current_setting('request.headers', true)::json; exception when others then h := null; end;
+  v_ip := nullif(btrim(split_part(coalesce(h->>'x-forwarded-for', ''), ',', 1)), '');
+  select email into em from auth.users where id = u;
+  insert into public.appareils(user_id, email, vid, empreinte, infos, ip)
+  values (u, lower(em), p_vid, left(p_emp, 64), p_info, left(v_ip, 64))
+  on conflict (user_id, vid) do update
+    set derniere = now(), nb = public.appareils.nb + 1, empreinte = excluded.empreinte, infos = excluded.infos,
+        ip = coalesce(excluded.ip, public.appareils.ip);
+end $function$;
+revoke all on function public.enregistrer_appareil(text, text, jsonb) from public, anon;
+grant execute on function public.enregistrer_appareil(text, text, jsonb) to authenticated;
+
+-- Pour l'espace admin : les autres comptes qui ressemblent à celui-ci, avec un score de correspondance (0 à 100).
+-- Indices et points : même ticket du navigateur 50 · même numéro de téléphone 40 · même empreinte d'appareil 20 ·
+-- même adresse IP 15 (seule, elle ne compte pas : plusieurs personnes partagent une IP en 4G). Un compte n'apparaît qu'à partir de 20.
+create or replace function public.comptes_lies(p_email text) returns jsonb
+language plpgsql security definer set search_path = public as $function$
+declare r jsonb;
+begin
+  if not public.is_admin() then raise exception 'reserve a l''administrateur'; end if;
+  with moi as (select * from appareils where email = lower(p_email)),
+  sig as (
+    select b.email, 50 as pts, 'même ticket du navigateur' as motif
+      from moi a join appareils b on b.vid = a.vid and b.email <> a.email
+    union all
+    select b.email, 20, 'même empreinte d''appareil'
+      from moi a join appareils b on b.empreinte = a.empreinte and b.email <> a.email and coalesce(a.empreinte, '') <> ''
+    union all
+    select b.email, 15, 'même adresse IP'
+      from moi a join appareils b on b.ip = a.ip and b.email <> a.email and coalesce(a.ip, '') <> ''
+    union all
+    select lower(c.email), 40, 'même numéro de téléphone'
+      from accounts a join accounts c on c.data->>'phone' = a.data->>'phone' and c.email <> a.email
+     where a.email = lower(p_email) and coalesce(a.data->>'phone', '') <> ''
+  ),
+  uniq as (select distinct email, pts, motif from sig),
+  tot as (select email, least(100, sum(pts))::int as score, string_agg(motif, ', ' order by pts desc) as motifs,
+                 bool_or(pts >= 20) as fort
+            from uniq group by email)
+  select coalesce(jsonb_agg(jsonb_build_object('email', email, 'score', score, 'motif', motifs) order by score desc), '[]'::jsonb)
+    into r from tot where fort and score >= 20;
+  return r;
+end $function$;
+revoke all on function public.comptes_lies(text) from public, anon;
+grant execute on function public.comptes_lies(text) to authenticated;
+notify pgrst, 'reload schema';
