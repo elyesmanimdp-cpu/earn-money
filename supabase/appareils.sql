@@ -22,6 +22,22 @@ create policy appareils_lecture on public.appareils for select to authenticated 
 revoke all on public.appareils from anon, authenticated;
 grant select on public.appareils to authenticated;
 
+-- Historique des connexions : une ligne par session, avec l'adresse IP du moment (maison le matin, café l'après-midi...).
+create table if not exists public.connexions(
+  id bigint generated always as identity primary key,
+  t timestamptz not null default now(),
+  user_id uuid not null,
+  email text,
+  vid text,
+  ip text
+);
+create index if not exists connexions_email on public.connexions(email, t desc);
+alter table public.connexions enable row level security;
+drop policy if exists connexions_lecture on public.connexions;
+create policy connexions_lecture on public.connexions for select to authenticated using (public.is_admin());
+revoke all on public.connexions from anon, authenticated;
+grant select on public.connexions to authenticated;
+
 -- Le client enregistre son appareil (le serveur ajoute l'adresse IP). Aucun droit d'écriture direct.
 create or replace function public.enregistrer_appareil(p_vid text, p_emp text, p_info jsonb) returns void
 language plpgsql security definer set search_path = public as $function$
@@ -37,6 +53,9 @@ begin
   on conflict (user_id, vid) do update
     set derniere = now(), nb = public.appareils.nb + 1, empreinte = excluded.empreinte, infos = excluded.infos,
         ip = coalesce(excluded.ip, public.appareils.ip);
+  if not exists (select 1 from public.connexions where user_id = u and ip is not distinct from left(v_ip, 64) and t > now() - interval '10 minutes') then
+    insert into public.connexions(user_id, email, vid, ip) values (u, lower(em), p_vid, left(v_ip, 64));
+  end if;
 end $function$;
 revoke all on function public.enregistrer_appareil(text, text, jsonb) from public, anon;
 grant execute on function public.enregistrer_appareil(text, text, jsonb) to authenticated;
