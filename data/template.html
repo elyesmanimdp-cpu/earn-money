@@ -1093,7 +1093,7 @@ async function enregistrerAppareil(){try{if(!ONLINE||!sb||sessionStorage.getItem
 async function openOnline(user){ // après connexion Supabase : charge les comptes, crée la fiche si besoin
   const em=normEmail(user.email);ME=em;if(!(await pullAccounts()))throw new Error('load');
   if(!memUsers[em]){let pend=null;try{pend=(store.get('sb_pending',{})||{})[em]||null}catch(e){}
-    if(!pend){const m=user.user_metadata||{};if(m.prenom||m.nom)pend={prenom:m.prenom||'',nom:m.nom||'',name:((m.prenom||'')+' '+(m.nom||'')).trim(),phone:m.phone||'',address:m.address||'',city:m.city||'',newsletter:!!m.newsletter}}
+    if(!pend){const m=user.user_metadata||{};if(m.prenom||m.nom)pend={prenom:m.prenom||'',nom:m.nom||'',name:((m.prenom||'')+' '+(m.nom||'')).trim(),phone:m.phone||'',address:m.address||'',city:m.city||'',newsletter:!!m.newsletter,src:String(m.src||'').slice(0,50),camp:String(m.camp||'').slice(0,80),ref:String(m.ref||'').slice(0,150)}}
     const a=newAccount(em,pend);const{data,error}=await sb.from('accounts').insert({email:em,user_id:user.id,data:cleanAcc(a)}).select('data').single();if(error)throw error;
     memUsers[em]=data.data;synced[em]=JSON.stringify(cleanAcc(data.data));try{const p=store.get('sb_pending',{})||{};delete p[em];store.set('sb_pending',p)}catch(e){}}
   {const r=await enregistrerAppareil();if(r&&r.refuse)await pullAccounts()}
@@ -1147,7 +1147,9 @@ const track=(()=>{let last='',lt=0,vid=null,o0=null;
     return o0=o};
   const f=page=>{try{if(!ONLINE||!sb||(ME&&isAdmin()))return;const now=Date.now();if(page===last&&now-lt<20000)return;last=page;lt=now;const o=origin();
     sb.from('visites').insert({vid:id(),page:String(page).slice(0,30),connecte:!!ME,ref:o.ref||null,src:o.src,camp:o.camp||null,ecran:matchMedia('(max-width:700px)').matches?'mobile':'ordinateur'}).then(()=>{},()=>{})}catch(e){}};
-  f.vid=id;return f})();
+  f.vid=id;f.origin=origin;return f})();
+/* d'où vient l'inscrit (réseau social, Google, campagne) : repris de la visite, enregistré dans sa fiche à l'inscription */
+const insSrc=()=>{try{const o=track.origin();return{src:o.src||'direct',camp:o.camp||'',ref:o.ref||''}}catch(e){return{src:'direct',camp:'',ref:''}}};
 /* prénom pour saluer : le champ Prénom ; sinon, dans l'ancien champ « nom complet », le premier mot qui n'est pas le nom de famille
    (le nom de famille est le champ Nom, ou un mot écrit en MAJUSCULES comme « MANI Elyes ») */
 function firstName(a){if(!a)return'';const p=String(a.prenom||'').trim(),nm=String(a.nom||'').trim().toLowerCase();
@@ -1537,11 +1539,11 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
         if(chk&&chk.ok===false){if(chk.ticket){try{localStorage.setItem('em_vid',chk.ticket)}catch(e){}}
           return err(chk.bloque?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:`Vous avez déjà bénéficié de l’essai gratuit avec un autre compte : la création d’un nouveau compte n’est pas possible. Pour continuer, merci de souscrire un abonnement en contactant le ${CONTACT_TEL}.`)}}catch(e){}
       if(!EMAIL_VERIF){if(pw.length<6)return err('Le mot de passe doit contenir au moins 6 caractères.');
-        const pend=store.get('sb_pending',{})||{};pend[em]={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked};store.set('sb_pending',pend);
+        const pend=store.get('sb_pending',{})||{};pend[em]={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked,...insSrc()};store.set('sb_pending',pend);
         const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
         if(error)return err(/already|registered|exists/i.test(error.message)?'Un compte existe déjà avec cette adresse.':/password/i.test(error.message)?'Mot de passe trop faible : au moins 6 caractères.':'Inscription impossible : '+error.message);
         if(!data.session)return err('Compte créé. Ouvre le lien reçu par e-mail pour confirmer ton adresse, puis connecte-toi.');user=data.user}
-      else{const prof={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked};
+      else{const prof={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked,...insSrc()};
       const pend=store.get('sb_pending',{})||{};pend[em]=prof;store.set('sb_pending',pend);
       /* inscription en deux temps : e-mail de validation avec un lien, puis choix du mot de passe (showSetPass) */
       const{error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname,data:{...prof,needPass:true}}});
@@ -2720,6 +2722,9 @@ function pageScenarios(){if(!isAdmin()){location.hash='#accueil';return}
 /* ---------- Espace administrateur ---------- */
 function clients(){migrateExpiry();const u=users();return Object.entries(u).filter(([e,a])=>a.role!=='admin').map(([e,a])=>{const t=totals(a),us=usage(a);return{e,a,t,us}})}
 let aSort={k:'created',d:-1};
+let SIMS={};  /* meilleur score de ressemblance par client (e-mail → {score,avec}) */
+const simPill=e=>{const x=SIMS[e];if(!x)return'<span class="muted">–</span>';const sc=x.score,niv=sc>=70?['très probable','down']:sc>=40?['probable','down']:['possible','muted'];return`<b class="num ${niv[1]}" title="${esc(niv[0])} · ressemble à ${esc(x.avec)}">${sc} %</b>`};
+async function chargeSims(){if(!ONLINE||!sb)return;try{const{data,error}=await sb.rpc('scores_ressemblance');if(error)throw error;const m={};(data||[]).forEach(x=>{m[x.email]=x});const same=JSON.stringify(m)===JSON.stringify(SIMS);SIMS=m;if(!same&&location.hash.startsWith('#admin')&&!location.hash.startsWith('#admin/'))document.querySelectorAll('[data-sim]').forEach(td=>{td.innerHTML=simPill(td.dataset.sim)})}catch(e){}}
 
 /* Bandeau admin : état de la session Tunisie Valeurs (le script du serveur écrit settings.tval_etat à chaque tour) */
 function tvalBandeauHtml(st,now){
@@ -2736,7 +2741,7 @@ async function tvalBandeau(){
   const box=$('tvalBandeau');if(!box||!sb)return;
   try{const{data}=await sb.from('settings').select('value').eq('key','tval_etat').maybeSingle();box.innerHTML=tvalBandeauHtml(data&&data.value,new Date())}catch(e){}}
 function pageAdmin(){
-  setTimeout(tvalBandeau,0);
+  setTimeout(tvalBandeau,0);setTimeout(chargeSims,0);
   clearInterval(adminTimer);if(ONLINE)adminTimer=setInterval(async()=>{if(!location.hash.startsWith('#admin')||document.visibilityState!=='visible'){if(!location.hash.startsWith('#admin'))clearInterval(adminTimer);return}flushSync();if(await pullAccounts())pageAdmin()},60000);
   const cs=clients(),wk=Date.now()-7*864e5;
   const n7=cs.filter(c=>c.a.createdAt&&Date.parse(c.a.createdAt)>=wk).length;
@@ -2751,7 +2756,7 @@ function pageAdmin(){
   allS.forEach(s=>{const k=key(new Date(new Date(s.s).setHours(0,0,0,0)));con[k]=(con[k]||0)+1});
   const mx=Math.max(1,...days.map(d=>Math.max(ins[key(d)]||0,con[key(d)]||0)));
   const bars=days.map(d=>{const i=ins[key(d)]||0,c=con[key(d)]||0;return`<div title="${d.toLocaleDateString('fr-FR')} : ${i} inscription(s), ${c} connexion(s)" style="flex:1;display:flex;gap:1px;align-items:flex-end;height:100%"><div style="flex:1;background:var(--c2);height:${i/mx*100}%;min-height:${i?2:0}px;border-radius:2px 2px 0 0"></div><div style="flex:1;background:var(--c1);height:${c/mx*100}%;min-height:${c?2:0}px;border-radius:2px 2px 0 0"></div></div>`}).join('');
-  const rows=[...cs].sort((x,y)=>{const v=c=>({name:fullName(c.a).toLowerCase(),created:c.a.createdAt||'',acc:c.a.blocked?-1e6:daysLeft(c.a),n:c.us.n,tot:c.us.tot,last:c.us.last||'',val:c.t.tot,perf:c.t.perf}[aSort.k]);const A=v(x),B=v(y);return(A<B?-1:A>B?1:0)*aSort.d});
+  const rows=[...cs].sort((x,y)=>{const v=c=>({name:fullName(c.a).toLowerCase(),created:c.a.createdAt||'',acc:c.a.blocked?-1e6:daysLeft(c.a),n:c.us.n,tot:c.us.tot,last:c.us.last||'',val:c.t.tot,perf:c.t.perf,sim:(SIMS[c.e]||{}).score||0}[aSort.k]);const A=v(x),B=v(y);return(A<B?-1:A>B?1:0)*aSort.d});
   const th=(k,l)=>`<th class="sort" data-k="${k}">${l}${aSort.k===k?(aSort.d>0?' ▲':' ▼'):''}</th>`;
   V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div><div class="toolbar" style="margin:-4px 0 12px"><a href="#scenarios" class="btn small primary" style="text-decoration:none">Scénarios de score : alertes d’achat et de vente →</a> <a href="#apprenti" class="btn small primary" style="text-decoration:none">Apprenti : le scénario qui apprend →</a> <a href="#visites" class="btn small primary" style="text-decoration:none">Visiteurs : d’où ils viennent →</a></div>
   <div id="tvalBandeau"></div>
@@ -2777,8 +2782,8 @@ function pageAdmin(){
   </div>
   <div class="card" style="margin-top:14px;padding:12px 8px">
     <div class="toolbar" style="justify-content:space-between;padding:0 8px"><h3 style="margin:0">Clients</h3><div style="display:flex;gap:8px"><button class="btn small" id="aRefresh">Actualiser</button><button class="btn small" id="csv">Exporter en CSV</button></div></div>
-    ${cs.length?`<div class="tw"><table><thead><tr>${th('name','Client')}<th>Statut</th>${th('acc','Accès')}<th>Actions</th><th>Téléphone</th><th>Ville</th>${th('created','Inscrit le')}${th('n','Connexions')}${th('tot','Durée totale')}${th('last','Dernière connexion')}${th('val','Portefeuille')}${th('perf','Perf.')}<th>Lettre</th></tr></thead><tbody>
-    ${rows.map(c=>`<tr class="click" data-client="${esc(c.e)}"><td><b>${esc(fullName(c.a))}</b>${c.a.subReq&&!subTraitee(c.e,c.a)?` <span class="pill" style="background:var(--accent);color:#fff" title="Demande d'abonnement en cours : ${esc(c.a.subReq.act)} ${esc(c.a.subReq.plan)}, ${esc(c.a.subReq.duree)}">🔔 ${esc(c.a.subReq.act)}</span>`:''}<br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td style="white-space:nowrap">${onlinePill(c.a)}${inactifPill(c.a)}</td><td>${accBadge(c.a)}</td><td style="white-space:nowrap">${accButtons(c.e,c.a)}</td><td>${fmtPhone(c.a.phone)}</td><td>${esc(c.a.city||'–')}</td><td>${fdt(c.a.createdAt)}</td><td class="num">${c.us.n}</td><td class="num">${fmtDur(c.us.tot)}</td><td>${fdt(c.us.last)}</td><td class="num">${dt(c.t.tot)}</td><td class="num ${cls(c.t.perf)}">${pct(c.t.perf)}</td><td>${c.a.newsletter?'Oui':'Non'}</td></tr>`).join('')}
+    ${cs.length?`<div class="tw"><table><thead><tr>${th('name','Client')}<th>Statut</th>${th('acc','Accès')}<th>Actions</th><th>Téléphone</th><th>Ville</th>${th('created','Inscrit le')}${th('n','Connexions')}${th('tot','Durée totale')}${th('last','Dernière connexion')}${th('val','Portefeuille')}${th('perf','Perf.')}${th('sim','Ressemblance')}<th>Lettre</th></tr></thead><tbody>
+    ${rows.map(c=>`<tr class="click" data-client="${esc(c.e)}"><td><b>${esc(fullName(c.a))}</b>${c.a.subReq&&!subTraitee(c.e,c.a)?` <span class="pill" style="background:var(--accent);color:#fff" title="Demande d'abonnement en cours : ${esc(c.a.subReq.act)} ${esc(c.a.subReq.plan)}, ${esc(c.a.subReq.duree)}">🔔 ${esc(c.a.subReq.act)}</span>`:''}<br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td style="white-space:nowrap">${onlinePill(c.a)}${inactifPill(c.a)}</td><td>${accBadge(c.a)}</td><td style="white-space:nowrap">${accButtons(c.e,c.a)}</td><td>${fmtPhone(c.a.phone)}</td><td>${esc(c.a.city||'–')}</td><td>${fdt(c.a.createdAt)}</td><td class="num">${c.us.n}</td><td class="num">${fmtDur(c.us.tot)}</td><td>${fdt(c.us.last)}</td><td class="num">${dt(c.t.tot)}</td><td class="num ${cls(c.t.perf)}">${pct(c.t.perf)}</td><td data-sim="${esc(c.e)}">${simPill(c.e)}</td><td>${c.a.newsletter?'Oui':'Non'}</td></tr>`).join('')}
     </tbody></table></div>`:'<div class="empty">Aucun client inscrit pour le moment.</div>'}
   </div>`;
   V().querySelectorAll('th.sort').forEach(h=>h.onclick=()=>{const k=h.dataset.k;aSort=aSort.k===k?{k,d:-aSort.d}:{k,d:k==='name'?1:-1};pageAdmin()});
@@ -2852,7 +2857,7 @@ function pageClient(em){
   setTimeout(()=>chargeAppareil(em),0);
   const a=users()[em];if(!a){location.hash='#admin';return}ensureExpiry(a);const t=totals(a),us=usage(a);
   V().innerHTML=`<div class="toolbar"><a href="#admin" class="btn small" style="text-decoration:none">← Retour à la liste</a>${ONLINE&&a.role!=='admin'?' <button class="btn small" id="emFix">Corriger l\'e-mail</button>':''}</div>
-  <h2>${esc(fullName(a))}</h2><div class="sub">${esc(em)} · inscrit le ${fdt(a.createdAt)}</div>
+  <h2>${esc(fullName(a))}</h2><div class="sub">${esc(em)} · inscrit le ${fdt(a.createdAt)}${a.src?` · <b>source : ${esc(a.src)}</b>${a.camp?` · campagne « ${esc(a.camp)} »`:''}${a.ref?` · <span class="muted">${esc(a.ref)}</span>`:''}`:''}</div>
   ${a.subReq?`<div class="card" style="margin-bottom:14px;border-color:${subTraitee(em,a)?'var(--line)':'var(--accent)'}"><h3 style="margin-top:0">${subTraitee(em,a)?'Dernière demande d’abonnement (traitée)':'🔔 Demande d’abonnement en cours'}</h3><div><b>${esc(a.subReq.act)}</b> · abonnement <b>${a.subReq.plan==='pro'?'Pro':'Standard'}</b> · durée <b>${esc(a.subReq.duree)}</b> · montant <b>${fmtDT(a.subReq.montant)}</b></div><div class="muted" style="font-size:13px;margin-top:4px">Demandée le ${new Date(a.subReq.date).toLocaleString('fr-FR')} · e-mail du client : ${esc(em)}${subTraitee(em,a)&&acct().subDoneAt&&acct().subDoneAt[em]?` · traitée le ${new Date(acct().subDoneAt[em]).toLocaleDateString('fr-FR')}`:''}</div>${subTraitee(em,a)?'':'<button class="btn small primary" id="subDone" style="margin-top:8px">Marquer comme traitée</button>'}</div>`:''}
   <div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
     <div><b>Statut :</b> ${onlinePill(a)} &nbsp; <b>Accès :</b> ${accBadge(a)} <span class="muted" style="font-size:13px">${a.expires?`jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`:''}${a.blocked?' · bloqué manuellement':''}</span></div>

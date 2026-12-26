@@ -199,4 +199,32 @@ begin
 end $function$;
 revoke all on function public.comptes_lies(text) from public, anon;
 grant execute on function public.comptes_lies(text) to authenticated;
+-- Pour la liste des clients : le meilleur score de ressemblance de chaque client (mêmes points que comptes_lies).
+create or replace function public.scores_ressemblance() returns jsonb
+language plpgsql security definer set search_path = public as $function$
+declare r jsonb;
+begin
+  if not public.is_admin() then raise exception 'reserve a l''administrateur'; end if;
+  with sig as (
+    select a.email as e, b.email as autre, 50 as pts
+      from appareils a join appareils b on b.vid = a.vid and b.email <> a.email
+    union all
+    select a.email, b.email, 20
+      from appareils a join appareils b on b.empreinte = a.empreinte and b.email <> a.email and coalesce(a.empreinte, '') <> ''
+    union all
+    select a.email, b.email, 15
+      from appareils a join appareils b on b.ip = a.ip and b.email <> a.email and coalesce(a.ip, '') <> ''
+    union all
+    select lower(a.email), lower(c.email), 40
+      from accounts a join accounts c on c.data->>'phone' = a.data->>'phone' and c.email <> a.email
+     where coalesce(a.data->>'phone', '') <> ''
+  ),
+  uniq as (select distinct e, autre, pts from sig),
+  tot as (select e, autre, least(100, sum(pts))::int as score, bool_or(pts >= 20) as fort from uniq group by e, autre),
+  best as (select distinct on (e) e, autre, score from tot where fort and score >= 20 order by e, score desc)
+  select coalesce(jsonb_agg(jsonb_build_object('email', e, 'score', score, 'avec', autre)), '[]'::jsonb) into r from best;
+  return r;
+end $function$;
+revoke all on function public.scores_ressemblance() from public, anon;
+grant execute on function public.scores_ressemblance() to authenticated;
 notify pgrst, 'reload schema';
