@@ -2723,7 +2723,7 @@ function pageScenarios(){if(!isAdmin()){location.hash='#accueil';return}
 function clients(){migrateExpiry();const u=users();return Object.entries(u).filter(([e,a])=>a.role!=='admin').map(([e,a])=>{const t=totals(a),us=usage(a);return{e,a,t,us}})}
 let aSort={k:'created',d:-1};
 let SIMS={};  /* meilleur score de ressemblance par client (e-mail → {score,avec}) */
-const simPill=e=>{const x=SIMS[e];if(!x)return'<span class="muted">–</span>';const sc=x.score,niv=sc>=70?['très probable','down']:sc>=40?['probable','down']:['possible','muted'];return`<b class="num ${niv[1]}" title="${esc(niv[0])} · ressemble à ${esc(x.avec)}">${sc} %</b>`};
+const simPill=e=>{const x=SIMS[e];if(!x)return'<span class="muted">–</span>';const sc=x.score,niv=sc>=70?['très probable','down']:sc>=40?['probable','down']:sc>=30?['à surveiller','down']:['possible','muted'];return`<b class="num ${niv[1]}" title="${esc(niv[0])} · ressemble à ${esc(x.avec)}">${sc} %</b>`};
 async function chargeSims(){if(!ONLINE||!sb)return;try{const{data,error}=await sb.rpc('scores_ressemblance');if(error)throw error;const m={};(data||[]).forEach(x=>{m[x.email]=x});const same=JSON.stringify(m)===JSON.stringify(SIMS);SIMS=m;if(!same&&location.hash.startsWith('#admin')&&!location.hash.startsWith('#admin/'))document.querySelectorAll('[data-sim]').forEach(td=>{td.innerHTML=simPill(td.dataset.sim)})}catch(e){}}
 
 /* Bandeau admin : état de la session Tunisie Valeurs (le script du serveur écrit settings.tval_etat à chaque tour) */
