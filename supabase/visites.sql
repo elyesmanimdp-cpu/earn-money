@@ -29,7 +29,8 @@ grant select on public.visites to authenticated;
 -- Resume pour l'espace admin (calcule dans la base : rapide meme avec beaucoup de lignes).
 create or replace function public.stats_visites(jours int default 30) returns jsonb
 language plpgsql security definer set search_path = public as $function$
-declare d0 timestamptz := now() - make_interval(days => greatest(1, least(jours, 365)));
+declare d0 timestamptz := case when coalesce(jours, 30) <= 0 then (date_trunc('day', now() at time zone 'Africa/Tunis')) at time zone 'Africa/Tunis'
+                                 else now() - make_interval(days => least(jours, 365)) end;  -- 0 = aujourd'hui (depuis minuit, heure de Tunis)
 begin
   if not public.is_admin() then raise exception 'reserve a l''administrateur'; end if;
   return jsonb_build_object(
