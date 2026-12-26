@@ -170,12 +170,12 @@ begin
   -- 3) compte récent qui ressemble à un autre (empreinte + IP = 35 points...) : pas de blocage, une alerte une seule fois
   if (acc->>'createdAt')::timestamptz > now() - interval '3 days' and coalesce(acc->>'alerteRess', '') <> 'true' then
     with sig as (
-      select b.email as e, 50 as pts from appareils a join appareils b on b.vid = a.vid and b.user_id <> a.user_id where a.user_id = u
+      select b.email as e, 50 as pts from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.vid = a.vid and b.user_id <> a.user_id where a.user_id = u
       union all
-      select b.email, 20 from appareils a join appareils b on b.empreinte = a.empreinte and b.user_id <> a.user_id
+      select b.email, 20 from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.empreinte = a.empreinte and b.user_id <> a.user_id
        where a.user_id = u and coalesce(a.empreinte, '') <> ''
       union all
-      select b.email, 15 from appareils a join appareils b on b.ip = a.ip and b.user_id <> a.user_id
+      select b.email, 15 from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.ip = a.ip and b.user_id <> a.user_id
        where a.user_id = u and coalesce(a.ip, '') <> ''
       union all
       select lower(c.email), 40 from accounts a join accounts c on c.data->>'phone' = a.data->>'phone' and c.user_id <> a.user_id
@@ -205,13 +205,13 @@ begin
   with moi as (select * from appareils where email = lower(p_email)),
   sig as (
     select b.email, 50 as pts, 'même ticket du navigateur' as motif
-      from moi a join appareils b on b.vid = a.vid and b.email <> a.email
+      from moi a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.vid = a.vid and b.email <> a.email
     union all
     select b.email, 20, 'même empreinte d''appareil'
-      from moi a join appareils b on b.empreinte = a.empreinte and b.email <> a.email and coalesce(a.empreinte, '') <> ''
+      from moi a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.empreinte = a.empreinte and b.email <> a.email and coalesce(a.empreinte, '') <> ''
     union all
     select b.email, 15, 'même adresse IP'
-      from moi a join appareils b on b.ip = a.ip and b.email <> a.email and coalesce(a.ip, '') <> ''
+      from moi a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.ip = a.ip and b.email <> a.email and coalesce(a.ip, '') <> ''
     union all
     select lower(c.email), 40, 'même numéro de téléphone'
       from accounts a join accounts c on c.data->>'phone' = a.data->>'phone' and c.email <> a.email
@@ -235,13 +235,13 @@ begin
   if not public.is_admin() then raise exception 'reserve a l''administrateur'; end if;
   with sig as (
     select a.email as e, b.email as autre, 50 as pts
-      from appareils a join appareils b on b.vid = a.vid and b.email <> a.email
+      from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.vid = a.vid and b.email <> a.email
     union all
     select a.email, b.email, 20
-      from appareils a join appareils b on b.empreinte = a.empreinte and b.email <> a.email and coalesce(a.empreinte, '') <> ''
+      from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.empreinte = a.empreinte and b.email <> a.email and coalesce(a.empreinte, '') <> ''
     union all
     select a.email, b.email, 15
-      from appareils a join appareils b on b.ip = a.ip and b.email <> a.email and coalesce(a.ip, '') <> ''
+      from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.ip = a.ip and b.email <> a.email and coalesce(a.ip, '') <> ''
     union all
     select lower(a.email), lower(c.email), 40
       from accounts a join accounts c on c.data->>'phone' = a.data->>'phone' and c.email <> a.email
