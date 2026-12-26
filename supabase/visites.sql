@@ -12,6 +12,9 @@ create table if not exists public.visites(
   ecran text                  -- mobile ou ordinateur
 );
 create index if not exists visites_t on public.visites(t desc);
+alter table public.visites add column if not exists pays text;      -- pays (2 lettres), lu côté serveur
+alter table public.visites add column if not exists appareil text;  -- navigateur et système, ex. « Chrome · Android »
+alter table public.visites add column if not exists robot text;     -- nom du robot reconnu (Google, Bing...), sinon vide
 alter table public.visites enable row level security;
 drop policy if exists visites_ecriture on public.visites;
 create policy visites_ecriture on public.visites for insert to anon, authenticated
@@ -32,24 +35,30 @@ begin
     'jours', (select coalesce(jsonb_agg(x order by x.d), '[]'::jsonb) from (
         select (t at time zone 'Africa/Tunis')::date as d, count(distinct vid) as visiteurs, count(*) as vues,
                count(distinct vid) filter (where not connecte) as sans_compte
-        from visites where t >= d0 group by 1) x),
+        from visites where robot is null and t >= d0 group by 1) x),
     'total', (select jsonb_build_object('visiteurs', count(distinct vid), 'vues', count(*),
                'sans_compte', count(distinct vid) filter (where not connecte),
-               'inscription', count(distinct vid) filter (where page = 'inscription')) from visites where t >= d0),
+               'inscription', count(distinct vid) filter (where page = 'inscription')) from visites where robot is null and t >= d0),
     'pages', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
-        select page, count(*) as vues, count(distinct vid) as visiteurs from visites where t >= d0
+        select page, count(*) as vues, count(distinct vid) as visiteurs from visites where robot is null and t >= d0
         group by page order by 2 desc limit 15) x),
     'sources', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
-        select coalesce(nullif(src,''), 'direct') as src, count(distinct vid) as visiteurs from visites where t >= d0
+        select coalesce(nullif(src,''), 'direct') as src, count(distinct vid) as visiteurs from visites where robot is null and t >= d0
         group by 1 order by 2 desc limit 15) x),
     'origines', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
-        select ref, count(distinct vid) as visiteurs from visites where t >= d0 and coalesce(ref,'') <> ''
+        select ref, count(distinct vid) as visiteurs from visites where robot is null and t >= d0 and coalesce(ref,'') <> ''
         group by ref order by 2 desc limit 15) x),
     'campagnes', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
-        select camp, count(distinct vid) as visiteurs from visites where t >= d0 and coalesce(camp,'') <> ''
+        select camp, count(distinct vid) as visiteurs from visites where robot is null and t >= d0 and coalesce(camp,'') <> ''
         group by camp order by 2 desc limit 10) x),
+    'pays', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
+        select coalesce(nullif(pays,''), 'inconnu') as pays, count(distinct vid) as visiteurs from visites where robot is null and t >= d0
+        group by 1 order by 2 desc limit 15) x),
+    'robots', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
+        select robot, count(*) as vues from visites where robot is not null and t >= d0
+        group by 1 order by 2 desc limit 10) x),
     'ecrans', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
-        select coalesce(ecran,'?') as ecran, count(distinct vid) as visiteurs from visites where t >= d0
+        select coalesce(ecran,'?') as ecran, count(distinct vid) as visiteurs from visites where robot is null and t >= d0
         group by 1 order by 2 desc) x)
   );
 end $function$;
@@ -69,4 +78,51 @@ begin
 end $function$;
 revoke all on function public.effacer_visites(text) from public, anon;
 grant execute on function public.effacer_visites(text) to authenticated;
+notify pgrst, 'reload schema';
+
+
+-- Renseigne pays, appareil et robot côté serveur (le visiteur ne peut pas les truquer) ; l'adresse IP n'est jamais enregistrée.
+create or replace function public.visites_infos() returns trigger
+language plpgsql security definer set search_path = public as $function$
+declare h jsonb; ua text; os text; nav text;
+begin
+  begin h := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb; exception when others then h := '{}'::jsonb; end;
+  ua := left(coalesce(h->>'user-agent', ''), 300);
+  new.pays := nullif(upper(left(coalesce(h->>'cf-ipcountry', ''), 2)), '');
+  if new.pays in ('XX', 'T1') then new.pays := null; end if;
+  new.robot := case
+    when ua ~* 'googlebot|google-inspectiontool|googleother|adsbot-google|mediapartners-google|storebot-google|apis-google' then 'Google'
+    when ua ~* 'bingbot|msnbot|bingpreview' then 'Bing'
+    when ua ~* 'facebookexternalhit|facebot|meta-externalagent' then 'Facebook (aperçu de lien)'
+    when ua ~* 'twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|pinterestbot|tiktok.*(bot|spider)|bytespider' then 'Aperçu de lien / réseau social'
+    when ua ~* 'applebot' then 'Apple'
+    when ua ~* 'yandex|baiduspider|duckduckbot|petalbot|semrush|ahrefs|mj12bot|dotbot|seznambot' then 'Moteur ou outil SEO'
+    when ua ~* 'headlesschrome|python-requests|python-urllib|curl/|wget/|go-http-client|libwww|scrapy|node-fetch|axios/|java/' then 'Script automatique'
+    when ua ~* 'bot|crawl|spider|slurp|scanner|monitor|lighthouse|pingdom|uptime|preview' then 'Robot (autre)'
+    when ua = '' then 'Sans identité (probablement un robot)'
+    else null end;
+  os := case when ua ~* 'iphone|ipad|ipod' then 'iPhone/iPad' when ua ~* 'android' then 'Android' when ua ~* 'windows' then 'Windows'
+             when ua ~* 'macintosh|mac os' then 'Mac' when ua ~* 'linux|x11' then 'Linux' else '?' end;
+  nav := case when ua ~* 'fban|fbav|fb_iab' then 'App Facebook' when ua ~* 'instagram' then 'App Instagram'
+              when ua ~* 'musical_ly|bytedance|tiktok' then 'App TikTok' when ua ~* 'edg/|edga/|edgios/' then 'Edge'
+              when ua ~* 'opr/|opera' then 'Opera' when ua ~* 'samsungbrowser' then 'Samsung' when ua ~* 'firefox|fxios' then 'Firefox'
+              when ua ~* 'chrome|crios' then 'Chrome' when ua ~* 'safari' then 'Safari' else '?' end;
+  new.appareil := left(nav || ' · ' || os, 40);
+  return new;
+end $function$;
+drop trigger if exists visites_infos on public.visites;
+create trigger visites_infos before insert on public.visites for each row execute function public.visites_infos();
+
+-- Dernières visites pour l'espace admin (sans identité : seulement d'où, quand, avec quoi). Les 4 premiers caractères du navigateur
+-- permettent de reconnaître un même visiteur d'une ligne à l'autre.
+create or replace function public.dernieres_visites(n int default 40) returns jsonb
+language plpgsql security definer set search_path = public as $function$
+begin
+  if not public.is_admin() then raise exception 'reserve a l''administrateur'; end if;
+  return (select coalesce(jsonb_agg(x order by x.t desc), '[]'::jsonb) from (
+    select t, page, coalesce(nullif(src, ''), 'direct') as src, ref, camp, ecran, pays, appareil, robot, left(vid, 4) as nav, connecte
+      from visites order by t desc limit greatest(1, least(coalesce(n, 40), 200))) x);
+end $function$;
+revoke all on function public.dernieres_visites(int) from public, anon;
+grant execute on function public.dernieres_visites(int) to authenticated;
 notify pgrst, 'reload schema';

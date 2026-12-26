@@ -2549,7 +2549,14 @@ function pageVisites(){if(!isAdmin()){location.hash='#accueil';return}
       <div class="card"><h3>De quelle page ils viennent</h3>${tab(D.origines,r=>r.ref,r=>r.visiteurs)}</div>
       <div class="card"><h3>Campagnes publicitaires</h3>${tab(D.campagnes,r=>r.camp,r=>r.visiteurs)}</div>
       <div class="card"><h3>Pages les plus vues (nombre de vues)</h3>${tab(D.pages,r=>({connexion:'Connexion',inscription:'Créer un compte'})[r.page]||r.page,r=>r.vues)}</div>
-      <div class="card"><h3>Téléphone ou ordinateur</h3>${tab(D.ecrans,r=>r.ecran,r=>r.visiteurs)}</div></div>`;bind()})}
+      <div class="card"><h3>Téléphone ou ordinateur</h3>${tab(D.ecrans,r=>r.ecran,r=>r.visiteurs)}</div>
+      <div class="card"><h3>Pays</h3>${tab(D.pays,r=>r.pays,r=>r.visiteurs)}</div>
+      <div class="card"><h3>Robots (non comptés ci-dessus)</h3>${tab(D.robots,r=>r.robot,r=>r.vues)}<div class="muted" style="font-size:12px;margin-top:6px">Google, Bing, aperçus de liens des réseaux sociaux, scripts. Les visiteurs, pages vues et pays ci-dessus ne les comptent plus (à partir du 26/12).</div></div></div>
+    <div class="card" style="margin-top:14px"><h3>Dernières visites</h3><div id="visDern" class="muted" style="font-size:13px">Chargement…</div><div class="muted" style="font-size:12px;margin-top:6px">Sans nom ni adresse IP : seulement l’heure, la page, la source, le pays et l’appareil. Les 4 caractères en gris reconnaissent un même navigateur d’une ligne à l’autre.</div></div>`;bind();
+    sb.rpc('dernieres_visites',{n:40}).then(({data:L,error:e2})=>{const el=$('visDern');if(!el)return;if(e2||!L){el.textContent='Pas encore disponible côté serveur'+(e2?' ('+e2.message+')':'')+'.';return}
+      if(!L.length){el.textContent='Aucune visite.';return}
+      const pg=p=>({connexion:'Connexion',inscription:'Créer un compte'})[p]||p;
+      el.innerHTML='<div class="tw"><table><thead><tr><th>Heure</th><th>Page</th><th>Source</th><th>Pays</th><th>Appareil</th><th></th></tr></thead><tbody>'+L.map(r=>`<tr${r.robot?' style="opacity:.6"':''}><td data-l="Heure">${esc(fdt(r.t))}</td><td data-l="Page">${esc(pg(r.page))}</td><td data-l="Source">${esc(r.src||'direct')}${r.camp?' · '+esc(r.camp):''}</td><td data-l="Pays">${esc(r.pays||'?')}</td><td data-l="Appareil">${r.robot?'🤖 '+esc(r.robot):esc(r.appareil||r.ecran||'?')}</td><td data-l="Navigateur" class="muted">${esc(r.nav||'')}</td></tr>`).join('')+'</tbody></table></div>'})})}
 function pageApprenti(){if(!isAdmin()){location.hash='#accueil';return}
   const A=(typeof DATA!=='undefined'&&DATA.apprenti)||null;
   const ap=x=>x==null?'–':F1.format(x*100)+' %';
