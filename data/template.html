@@ -1147,7 +1147,7 @@ const track=(()=>{let last='',lt=0,vid=null,o0=null;
       o={ref,src:src||'direct',camp:(q.get('utm_campaign')||'').slice(0,80)};try{sessionStorage.setItem('em_src',JSON.stringify(o))}catch(e){}}
     return o0=o};
   const f=page=>{try{if(!ONLINE||!sb||(ME&&isAdmin()))return;const now=Date.now();if(page===last&&now-lt<20000)return;last=page;lt=now;const o=origin();
-    sb.from('visites').insert({vid:id(),page:String(page).slice(0,30),connecte:!!ME,ref:o.ref||null,src:o.src,camp:o.camp||null,ecran:matchMedia('(max-width:700px)').matches?'mobile':'ordinateur'}).then(()=>{},()=>{})}catch(e){}};
+    sb.from('visites').insert({vid:id(),page:String(page).slice(0,30),connecte:!!ME,ref:o.ref||null,src:o.src,camp:o.camp||null,ecran:matchMedia('(max-width:700px)').matches?'mobile':'ordinateur',fuseau:(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||null}catch(e){return null}})()}).then(()=>{},()=>{})}catch(e){}};
   f.vid=id;f.origin=origin;return f})();
 /* d'où vient l'inscrit (réseau social, Google, campagne) : repris de la visite, enregistré dans sa fiche à l'inscription */
 const insSrc=()=>{try{const o=track.origin();return{src:o.src||'direct',camp:o.camp||'',ref:o.ref||''}}catch(e){return{src:'direct',camp:'',ref:''}}};

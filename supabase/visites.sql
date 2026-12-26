@@ -14,6 +14,7 @@ create table if not exists public.visites(
 create index if not exists visites_t on public.visites(t desc);
 alter table public.visites add column if not exists pays text;      -- pays (2 lettres), lu côté serveur
 alter table public.visites add column if not exists appareil text;  -- navigateur et système, ex. « Chrome · Android »
+alter table public.visites add column if not exists fuseau text;     -- fuseau horaire du navigateur (ex. Africa/Tunis), sert à deviner le pays si le serveur ne le donne pas
 alter table public.visites add column if not exists robot text;     -- nom du robot reconnu (Google, Bing...), sinon vide
 alter table public.visites enable row level security;
 drop policy if exists visites_ecriture on public.visites;
@@ -90,6 +91,16 @@ begin
   ua := left(coalesce(h->>'user-agent', ''), 300);
   new.pays := nullif(upper(left(coalesce(h->>'cf-ipcountry', ''), 2)), '');
   if new.pays in ('XX', 'T1') then new.pays := null; end if;
+  new.fuseau := left(nullif(new.fuseau, ''), 40);
+  if new.pays is null and new.fuseau is not null then
+    new.pays := case new.fuseau
+      when 'Africa/Tunis' then 'TN' when 'Africa/Algiers' then 'DZ' when 'Africa/Casablanca' then 'MA' when 'Africa/Tripoli' then 'LY'
+      when 'Africa/Cairo' then 'EG' when 'Europe/Paris' then 'FR' when 'Europe/Brussels' then 'BE' when 'Europe/Berlin' then 'DE'
+      when 'Europe/Rome' then 'IT' when 'Europe/Madrid' then 'ES' when 'Europe/London' then 'GB' when 'Europe/Zurich' then 'CH'
+      when 'Europe/Amsterdam' then 'NL' when 'Europe/Istanbul' then 'TR' when 'Asia/Dubai' then 'AE' when 'Asia/Riyadh' then 'SA'
+      when 'Asia/Qatar' then 'QA' when 'America/Montreal' then 'CA' when 'America/Toronto' then 'CA' when 'America/New_York' then 'US'
+      else null end;
+  end if;
   new.robot := case
     when ua ~* 'googlebot|google-inspectiontool|googleother|adsbot-google|mediapartners-google|storebot-google|apis-google' then 'Google'
     when ua ~* 'bingbot|msnbot|bingpreview' then 'Bing'
