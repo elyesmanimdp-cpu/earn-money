@@ -112,7 +112,7 @@ grant execute on function public.inscription_autorisee(text, text, text) to anon
 create or replace function public.enregistrer_appareil(p_vid text, p_emp text, p_info jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $function$
 declare u uuid := auth.uid(); h json; v_ip text; em text; acc jsonb; v_old text; v_autre text;
-        res jsonb := '{}'::jsonb; ancien boolean := false; bloque boolean := false; v_score int := 0; v_att boolean := false;
+        res jsonb := '{}'::jsonb; ancien boolean := false; bloque boolean := false; v_score int := 0; v_att boolean := false; v_alerte boolean := false;
 begin
   if u is null or length(coalesce(p_vid, '')) not between 8 and 40 or public.is_admin() then return res; end if;
   if p_info is not null and length(p_info::text) > 2000 then p_info := null; end if;
@@ -168,7 +168,7 @@ begin
     end if;
   end if;
   -- 3) compte récent qui ressemble à un autre (empreinte + IP = 35 points...) : pas de blocage, une alerte une seule fois
-  if (acc->>'createdAt')::timestamptz > now() - interval '3 days' and coalesce(acc->>'alerteRess', '') <> 'true' then
+  if (acc->>'createdAt')::timestamptz > now() - interval '3 days' and coalesce(acc->>'enAttente', '') <> 'true' then
     with sig as (
       select b.email as e, 50 as pts from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.vid = a.vid and b.user_id <> a.user_id where a.user_id = u
       union all
@@ -193,13 +193,14 @@ begin
         update public.accounts set data = data || jsonb_build_object('alerteRess', 'true', 'enAttente', true, 'trialPro', false, 'plan', 'standard',
             'expires', to_char((now() - interval '1 minute') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) where user_id = u;
         res := jsonb_build_object('attente', true);
-      else
+      elsif coalesce(acc->>'alerteRess', '') <> 'true' then
         update public.accounts set data = data || jsonb_build_object('alerteRess', 'true') where user_id = u;
+        v_alerte := true;
       end if;
       perform set_config('em.interne', '0', true);
       if (res->>'attente') = 'true' then
         perform public.alerte_ntfy('Earn Money : compte en attente', 'Un compte recent ressemble a un compte bloque ou echu (score ' || v_score || ' %). Son essai attend ton activation. Voir sa fiche dans l''espace administrateur.');
-      else
+      elsif v_alerte then
         perform public.alerte_ntfy('Earn Money : compte qui ressemble', 'Un compte recent ressemble a un autre (score ' || v_score || ' %). Rien n''est bloque. Voir sa fiche dans l''espace administrateur.');
       end if;
     end if;
