@@ -25,6 +25,8 @@ drop policy if exists visites_lecture on public.visites;
 create policy visites_lecture on public.visites for select to authenticated using (public.is_admin());
 grant insert on public.visites to anon, authenticated;
 grant select on public.visites to authenticated;
+-- L'assistant (clé serveur) lit les visites anonymes pour l'administrateur.
+grant select on public.visites to service_role;
 
 -- Resume pour l'espace admin (calcule dans la base : rapide meme avec beaucoup de lignes).
 create or replace function public.stats_visites(jours int default 30) returns jsonb
