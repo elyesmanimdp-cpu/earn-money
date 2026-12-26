@@ -438,6 +438,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <input id="fEmail" type="email" required autocomplete="email">
       <div id="passRow"><label for="fPass">Mot de passe</label>
       <input id="fPass" type="password" required autocomplete="current-password"></div>
+      <div id="offreNote" style="font-size:13px;margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(201,162,39,.12);color:var(--ink)"><b>Offre de lancement :</b> <span id="offreTxt">14 jours d’essai Pro offerts</span> à l’inscription, sans carte bancaire.</div>
       <div id="signNote" class="muted" style="display:none;font-size:13px;margin-top:10px">Tu vas recevoir un e-mail de validation avec un lien pour choisir ton mot de passe et finaliser ton inscription.</div>
       <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label>
       <div class="err" id="authErr"></div>
@@ -1080,7 +1081,7 @@ function showSetPass(user){const box=document.createElement('div');box.className
   document.body.appendChild(box);box.querySelector('#spOk').onclick=async()=>{const n=box.querySelector('#spNew').value,e=m=>box.querySelector('#spErr').textContent=m;
     if(n.length<6)return e('Au moins 6 caractères.');if(n!==box.querySelector('#spNew2').value)return e('Les deux mots de passe ne sont pas identiques.');
     const{data,error}=await sb.auth.updateUser({password:n,data:{needPass:false}});if(error)return e('Enregistrement impossible : '+error.message+'. Si le lien a expiré, refais l’inscription.');
-    box.remove();store.set('sb_keep',true);try{const a=await openOnline((data&&data.user)||user);if(ensureExpiry(a))saveAcct(a);store.set('sb_last',normEmail(user.email));toast('Bienvenue ! Ton compte est créé.');enter()}catch(x){console.warn(x);$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}}
+    box.remove();store.set('sb_keep',true);try{const a=await openOnline((data&&data.user)||user);if(ensureExpiry(a))saveAcct(a);store.set('sb_last',normEmail(user.email));{const dj=Math.max(0,daysLeft(a));enter();toast(`Bienvenue ! Ton essai Pro de ${dj} jours commence aujourd’hui. Il te reste ${dj} jours pour tout découvrir.`,7000)}}catch(x){console.warn(x);$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}}
 function showRecovery(){const box=document.createElement('div');box.className='modal';box.style.display='flex';
   box.innerHTML=`<div class="card" style="max-width:380px;width:100%"><h3 style="margin-top:0">Nouveau mot de passe</h3><label for="rcNew">Nouveau mot de passe</label><input id="rcNew" type="password" autocomplete="new-password"><label for="rcNew2">Confirme le nouveau mot de passe</label><input id="rcNew2" type="password" autocomplete="new-password"><div class="err" id="rcErr"></div><button class="btn primary" id="rcOk" style="width:100%;margin-top:8px">Enregistrer</button></div>`;
   document.body.appendChild(box);box.querySelector('#rcOk').onclick=async()=>{const n=box.querySelector('#rcNew').value,e=m=>box.querySelector('#rcErr').textContent=m;
@@ -1472,7 +1473,7 @@ let signup=false;
 const $=id=>document.getElementById(id);
 /* inscription avec e-mail de validation (lien, puis choix du mot de passe) : activée, l’envoi d’e-mails passe par Brevo */
 const EMAIL_VERIF=true;
-function setMode(s){signup=s;{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
+function setMode(s){signup=s;$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro offerts';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
   ($('toLogin')||$('toSignup')).onclick=()=>setMode(!signup);$('authErr').textContent='';if(!ME)track(s?'inscription':'connexion')}
@@ -1662,7 +1663,7 @@ $('orderModal').onclick=e=>{if(e.target.id==='orderModal')$('orderModal').classL
 $('oOk').onclick=()=>{const o=calcOrder();if(o.err)return;const a=acct();const fp=feeParts(a,o.amt,stampDue(a));const memo=$('oMemo').value.trim().slice(0,1000);a.tx.push({d:D[LAST],n:OD.name,s:OD.side,q:o.q,p:OD.c,...(OD.manual?{ot:$('oType').value,...($('oDv').value!==''?{dv:Math.floor(+$('oDv').value)}:{})}:{}),f:fp.f,fc:fp.c,fv:fp.v,fs:fp.s,...(memo?{memo}:{})});
   a.cash=+(a.cash+(OD.side==='A'?-o.tot:o.tot)).toFixed(3);saveAcct(a);$('orderModal').classList.remove('on');
   toast((OD.side==='A'?'Achat':'Vente')+` de ${F0.format(o.q)} ${OD.name} enregistré${OD.side==='A'?'':'e'}.`);route()};
-function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3000)}
+function toast(m,ms){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||3000)}
 
 /* =========================================================
    Pages
