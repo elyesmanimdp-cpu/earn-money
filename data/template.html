@@ -1082,13 +1082,13 @@ function newAccount(em,extra){const adm=normEmail(em)===ADMIN_EMAIL;return{preno
   createdAt:new Date().toISOString(),expires:adm?undefined:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'pro',trialPro:true,feeRate:FEE_DEFAUT,feeDef:1,...(extra||{})}}
 /* Appareil : le ticket em_vid (déjà tiré au hasard dans le navigateur) + une empreinte calculée avec des détails de l'appareil.
    L'adresse IP est ajoutée côté serveur. Une fois par session ; sert seulement à t'alerter, rien n'est bloqué. */
-async function enregistrerAppareil(){try{if(!ONLINE||!sb||sessionStorage.getItem('em_app'))return;
+async function enregistrerAppareil(){try{if(!ONLINE||!sb||!ME||sessionStorage.getItem('em_app')===ME)return;
   const n=navigator,sc=screen,info={nav:(n.userAgent||'').slice(0,220),sys:(n.userAgentData&&n.userAgentData.platform)||n.platform||'',mob:/Mobi|Android|iPhone/i.test(n.userAgent||''),
     ecran:sc.width+'x'+sc.height,dpr:window.devicePixelRatio||1,langue:n.language||'',langues:(n.languages||[]).slice(0,4).join(','),fuseau:(Intl.DateTimeFormat().resolvedOptions().timeZone)||'',
     coeurs:n.hardwareConcurrency||0,memoire:n.deviceMemory||0,tactile:n.maxTouchPoints||0};
   const raw=[info.nav,info.sys,info.ecran,info.dpr,info.langue,info.langues,info.fuseau,info.coeurs,info.memoire,info.tactile].join('|');
   let emp='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));emp=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24)}catch(e){}
-  const{data,error}=await sb.rpc('enregistrer_appareil',{p_vid:track.vid(),p_emp:emp,p_info:info});if(error)return null;sessionStorage.setItem('em_app','1');
+  const{data,error}=await sb.rpc('enregistrer_appareil',{p_vid:track.vid(),p_emp:emp,p_info:info});if(error)return null;sessionStorage.setItem('em_app',ME);
   if(data&&data.refuse&&data.ticket){try{localStorage.setItem('em_vid',data.ticket)}catch(e){}}return data}catch(e){return null}}
 async function openOnline(user){ // après connexion Supabase : charge les comptes, crée la fiche si besoin
   const em=normEmail(user.email);ME=em;if(!(await pullAccounts()))throw new Error('load');
