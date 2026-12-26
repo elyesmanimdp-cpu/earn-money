@@ -1,12 +1,11 @@
 name: Veille (notifications telephone)
 
-# Toutes les 5 minutes pendant la seance (lundi a vendredi) puis une fois par heure :
-# - previent si aucun releve Tunisie Valeurs n'arrive depuis plus de 6 minutes,
-# - previent a chaque nouvel inscrit.
+# Toutes les 5 minutes pendant la seance (lundi a vendredi) :
+# - previent si aucun releve Tunisie Valeurs n'arrive depuis plus de 6 minutes.
+# (L'alerte « nouvel inscrit » part tout de suite depuis la base Supabase, plus d'ici.)
 on:
   schedule:
     - cron: '*/5 7-14 * * 1-5'
-    - cron: '17 * * * *'
   workflow_dispatch:
 
 concurrency:

@@ -1,7 +1,7 @@
 """Earn Money (EM) - veille : previent sur le telephone (application ntfy) quand quelque chose cloche.
 
  1. Silence des releves Tunisie Valeurs pendant la seance (serveur eteint, Firefox ferme, script bloque) : aucun releve depuis plus de 6 minutes.
- 2. Nouvel inscrit.
+ (L'alerte « nouvel inscrit » n'est plus ici : elle part tout de suite depuis la base Supabase, par un déclencheur sur la création de compte.)
 Secrets : SUPABASE_SECRET_KEY, NTFY_TOPIC. L'etat (alerte deja envoyee ou non) est garde dans la table settings pour ne pas repeter le message.
 """
 import json, os, sys, urllib.error, urllib.request
@@ -99,30 +99,6 @@ def veille_silence(t):
         ecrire('veille_silence', {'alerte': False, 'at': datetime.now(timezone.utc).isoformat()})
 
 
-def veille_inscrits():
-    vu = (reglage('veille_inscrits') or {}).get('dernier')
-    users, page = [], 1
-    while True:
-        r = sb('GET', f'/auth/v1/admin/users?page={page}&per_page=200')
-        lot = r.get('users', []) if isinstance(r, dict) else []
-        users += lot
-        if len(lot) < 200:
-            break
-        page += 1
-    dates = sorted(u['created_at'] for u in users if u.get('created_at'))
-    if not vu:
-        ecrire('veille_inscrits', {'dernier': dates[-1] if dates else datetime.now(timezone.utc).isoformat()})
-        print('Inscrits : point de départ enregistré, aucune alerte.')
-        return
-    nouveaux = [d for d in dates if d > vu]
-    print(f'Inscrits : {len(nouveaux)} nouveau(x) depuis {vu}')
-    if nouveaux:
-        n = len(nouveaux)
-        prevenir('Earn Money : nouvel inscrit' + ('s' if n > 1 else ''), f'{n} nouveau{"x" if n > 1 else ""} compte{"s" if n > 1 else ""} sur earnmoney.tn.')
-        ecrire('veille_inscrits', {'dernier': nouveaux[-1]})
-
-
 if __name__ == '__main__':
     t = tunis()
     veille_silence(t)
-    veille_inscrits()
