@@ -138,6 +138,7 @@ async function executer(nom: string, a: Record<string, unknown>, db: Base, url: 
     const lignes: { t: string; vid: string; page: string; src: string | null; pays: string | null; appareil: string | null; robot: string | null; connecte: boolean }[] = [];
     for (let i = 0; i < 20; i++) {
       const r = await db.from("visites").select("t,vid,page,src,pays,appareil,robot,connecte").gte("t", depuis.toISOString()).order("t", { ascending: true }).range(i * 1000, i * 1000 + 999);
+      if (r.error) return { erreur: "lecture des visites impossible : " + String(r.error.message ?? r.error).slice(0, 160) };
       lignes.push(...(r.data ?? [])); if ((r.data ?? []).length < 1000) break;
     }
     const hum = lignes.filter((l) => !l.robot), cnt = (f: (l: typeof lignes[0]) => string) => { const m = new Map<string, Set<string>>(); for (const l of hum) { const k = f(l) || "inconnu"; (m.get(k) ?? m.set(k, new Set()).get(k)!).add(l.vid); } return [...m].map(([k, v]) => ({ valeur: k, visiteurs: v.size })).sort((x, y) => y.visiteurs - x.visiteurs).slice(0, 10); };
@@ -145,8 +146,10 @@ async function executer(nom: string, a: Record<string, unknown>, db: Base, url: 
     const parJour = new Map<string, { v: Set<string>; vues: number }>();
     for (const l of hum) { const k = jourT(l); const e = parJour.get(k) ?? parJour.set(k, { v: new Set(), vues: 0 }).get(k)!; e.v.add(l.vid); e.vues++; }
     const robots = new Map<string, number>(); for (const l of lignes) if (l.robot) robots.set(l.robot, (robots.get(l.robot) ?? 0) + 1);
+    const toute = await db.from("visites").select("t,robot").order("t", { ascending: false }).limit(1);
+    const derniereAbsolue = toute.data?.[0] ? { jour: new Date(new Date(toute.data[0].t).getTime() + 3600000).toISOString().slice(0, 10), heure: hm(toute.data[0].t), robot: toute.data[0].robot ?? null } : null;
     const dernieres = [...lignes].reverse().filter((l) => !l.robot).slice(0, 10).map((l) => ({ jour: jourT(l), heure: hm(l.t), page: l.page, pays: l.pays ?? "inconnu", appareil: l.appareil ?? "inconnu", connecte: !!l.connecte }));
-    return { dernieres_visites: dernieres, periode: j === 0 ? "aujourd'hui" : `${j} jours`, visiteurs: new Set(hum.map((l) => l.vid)).size, pages_vues: hum.length,
+    return { derniere_visite_enregistree_toutes_periodes: derniereAbsolue, dernieres_visites: dernieres, periode: j === 0 ? "aujourd'hui" : `${j} jours`, visiteurs: new Set(hum.map((l) => l.vid)).size, pages_vues: hum.length,
       par_jour: [...parJour].map(([jour, e]) => ({ jour, visiteurs: e.v.size, pages_vues: e.vues })), sources: cnt((l) => l.src ?? ""), pays: cnt((l) => l.pays ?? ""), appareils: cnt((l) => l.appareil ?? ""),
       robots: [...robots].map(([robot, vues]) => ({ robot, vues })).sort((x, y) => y.vues - x.vues).slice(0, 8) };
   }
