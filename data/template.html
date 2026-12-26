@@ -2556,7 +2556,7 @@ function pageVisites(){if(!isAdmin()){location.hash='#accueil';return}
     const T=D.total||{},J=D.jours||[],mx=Math.max(1,...J.map(x=>x.visiteurs));
     const pctSans=T.visiteurs?Math.round(100*T.sans_compte/T.visiteurs):0;
     V().innerHTML=head+`<div class="grid g4">
-      <div class="card kpi"><div class="l">Visiteurs (${VIS_J} j)</div><div class="v num">${N(T.visiteurs)}</div><div class="d muted">personnes différentes</div></div>
+      <div class="card kpi"><div class="l">Visiteurs (${VIS_J===0?"aujourd’hui":VIS_J+" j"})</div><div class="v num">${N(T.visiteurs)}</div><div class="d muted">personnes différentes</div></div>
       <div class="card kpi"><div class="l">Pages vues</div><div class="v num">${N(T.vues)}</div><div class="d muted">${T.visiteurs?(T.vues/T.visiteurs).toFixed(1).replace('.',','):'0'} par visiteur</div></div>
       <div class="card kpi"><div class="l">Vus sans compte</div><div class="v num">${N(T.sans_compte)}</div><div class="d muted">${pctSans} % ont vu la page de connexion</div></div>
       <div class="card kpi"><div class="l">Ont ouvert « Créer un compte »</div><div class="v num">${N(T.inscription)}</div><div class="d muted">visiteurs différents</div></div></div>
