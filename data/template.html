@@ -1614,6 +1614,13 @@ async function preCompte(user){const em=normEmail(user.email);ME=em;try{try{sess
   if(r&&r.bloque)return piegeBloque(user);
   if(r&&r.piege){let f=null;try{const x=await sb.rpc('fiche_a_valider');f=x&&x.data}catch(e){}if(f&&f.actif)return showFicheVerif(f.tel,user)}
   showSetPass(user)}
+/* Test passé (pas de suspicion) : retour au processus normal, comme un client normal. On ne donne pas le choix du mot de passe tout de suite :
+   un nouvel e-mail avec un lien est envoyé, et le message s'affiche aussi sur la page de connexion. */
+async function finaliserApresTest(user){const em=normEmail(user.email),m=user.user_metadata||{},pr=(store.get('sb_pending',{})||{})[em]||{};
+  const prof={prenom:pr.prenom||m.prenom||'',nom:pr.nom||m.nom||'',name:pr.name||m.name||'',phone:pr.phone||m.phone||'',address:pr.address||m.address||'',city:pr.city||m.city||'',newsletter:!!(pr.newsletter!==undefined?pr.newsletter:m.newsletter),src:pr.src||m.src||'',camp:pr.camp||m.camp||'',ref:pr.ref||m.ref||''};
+  try{await sb.auth.signOut({scope:'local'})}catch(e){}ME=null;memUsers=null;try{sessionStorage.removeItem('sb_me')}catch(e){}$('app').style.display='none';$('auth').style.display='grid';
+  let er=null;try{const r=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname,data:{...prof,needPass:true}}});er=r&&r.error}catch(e){er=e}
+  $('authErr').innerHTML=er?(/rate|limit|seconds/i.test(String(er.message||''))?'Ton compte a été créé. Merci de finaliser ton inscription : demande un nouvel e-mail de validation dans quelques minutes en recréant ton compte avec la même adresse.':'Ton compte a été créé. Merci de finaliser ton inscription : le nouvel e-mail n’a pas pu partir, réessaie dans un instant.'):`<span style="color:var(--up)">Ton compte a été créé. Merci de finaliser ton inscription : un e-mail de validation vient d’être envoyé à <b>${esc(em)}</b>. Ouvre le lien qu’il contient pour choisir ton mot de passe. Pense à regarder dans les courriers indésirables.</span>`}
 /* Le suspect a gardé le numéro de l'autre compte : on crée sa fiche (pour qu'elle figure dans la liste des comptes bloqués), on la bloque, on le déconnecte. */
 async function piegeBloque(user){const em=normEmail(user.email),m=user.user_metadata||{};
   try{const pend=store.get('sb_pending',{})||{};if(!pend[em])pend[em]={prenom:m.prenom||'',nom:m.nom||'',name:((m.prenom||'')+' '+(m.nom||'')).trim(),phone:m.phone||'',address:m.address||'',city:m.city||'',newsletter:!!m.newsletter,src:String(m.src||'').slice(0,50),camp:String(m.camp||'').slice(0,80),ref:String(m.ref||'').slice(0,150)};store.set('sb_pending',pend);
@@ -1631,7 +1638,7 @@ function showFicheVerif(tel,preUser){const a=preUser?(preUser.user_metadata||{})
     if(r.ok===false)return err(r.erreur==='trop'?'Numéro de téléphone erroné : il doit contenir 8 chiffres.':r.erreur==='court'?'Numéro de téléphone erroné : il doit contenir 8 chiffres.':r.erreur==='incomplet'?'Indique ton adresse et ta ville.':'Enregistrement impossible. Reconnecte-toi.');
     if(r.bloque){box.remove();if(preUser)return piegeBloque(preUser);try{await sb.auth.signOut({scope:'local'})}catch(e){}ME=null;memUsers=null;try{sessionStorage.removeItem('sb_me')}catch(e){}$('app').style.display='none';$('auth').style.display='grid';
       $('authErr').textContent=`Ce numéro de téléphone est déjà utilisé par un autre compte qui a été bloqué ou qui a déjà bénéficié de l’essai gratuit. Ton compte est bloqué. Pour continuer, merci de nous contacter au ${CONTACT_TEL}.`;return}
-    if(preUser){const em=normEmail(preUser.email),pend=store.get('sb_pending',{})||{};pend[em]={...(pend[em]||{}),phone:normPhone(q('#fvPhone').value),address:q('#fvAddr').value.trim(),city:q('#fvCity').value.trim()};store.set('sb_pending',pend);box.remove();return showSetPass(preUser)}
+    if(preUser){const em=normEmail(preUser.email),pend=store.get('sb_pending',{})||{};pend[em]={...(pend[em]||{}),phone:normPhone(q('#fvPhone').value),address:q('#fvAddr').value.trim(),city:q('#fvCity').value.trim()};store.set('sb_pending',pend);box.remove();return finaliserApresTest(preUser)}
     try{await pullAccounts()}catch(e){}box.remove();enter0()}}
 function enter0(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display='';showDays();importAdminPF();startSession();loadScoreCfg();liveStart();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
 
