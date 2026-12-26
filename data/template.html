@@ -1138,6 +1138,7 @@ const track=(()=>{let last='',lt=0,vid=null,o0=null;
   const id=()=>{if(vid)return vid;try{vid=localStorage.getItem('em_vid')}catch(e){}
     if(!vid||vid.length<8){vid=((window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'').slice(0,32);try{localStorage.setItem('em_vid',vid)}catch(e){}}return vid};
   const origin=()=>{if(o0)return o0;let o=null;try{o=JSON.parse(sessionStorage.getItem('em_src')||'null')}catch(e){}
+    {const u0=(new URLSearchParams(location.search).get('utm_source')||'').toLowerCase().slice(0,50);if(o&&u0&&o.src!==u0)o=null}
     if(!o){const q=new URLSearchParams(location.search);let ref='';
       try{const u=new URL(document.referrer);if(u.host&&u.host!==location.host)ref=(u.host+u.pathname).replace(/\/$/,'').slice(0,150)}catch(e){}
       let src=(q.get('utm_source')||'').toLowerCase().slice(0,50);
