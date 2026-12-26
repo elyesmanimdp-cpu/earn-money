@@ -159,6 +159,71 @@ def signaux_du_jour(releves, raw, i):
     return res
 
 
+def profils_volume(releves, raw, i):
+    """Profils prudent / décidé / risqué de CHAQUE valeur pour la séance, pondérés par le volume échangé entre deux relevés.
+    Seuils propres à la valeur : prudent = ordre éloigné du dernier cours d'au moins 2 fois son écart habituel (au moins 1 pas de cotation) ;
+    risqué = quantité en attente >= 2 fois sa quantité habituelle, ou prix collé au seuil (1 %). Résultat : {nom: {'A':{...},'V':{...},'vol':int,'stable':{...}}}."""
+    stocks = raw['stocks']
+    par = {}
+    for rel in releves:
+        for t in rel.get('rows') or []:
+            nom = str(t[0]).strip()
+            if nom not in stocks or nom in EXCLUS or nom.startswith(('TUNINDEX', 'SICAV')) or len(t) < 12 or str(t[1]) == 'Indice':
+                continue
+            par.setdefault(nom, []).append((rel.get('at'), num(t[2]), num(t[3]), num(t[4]), num(t[5]), num(t[6]), num(t[9]), num(t[10]), num(t[11])))
+    res = {}
+    for nom, pts in par.items():
+        pts.sort(key=lambda x: str(x[0]))
+        if len(pts) < MIN_RELEVES:
+            continue
+        vol = [0.0] + [max(0.0, pts[k][6] - pts[k - 1][6]) for k in range(1, len(pts))]
+        chg = 0
+        for k in range(1, len(pts)):
+            if pts[k][5] and pts[k][5] != pts[k - 1][5]:
+                chg = k
+        dA = [(q[5] - q[2]) / q[5] for q in pts if q[5] and q[2]]
+        dV = [(q[3] - q[5]) / q[5] for q in pts if q[5] and q[3]]
+        px = [q[5] for q in pts if q[5]]
+        if not px:
+            continue
+        pas = 0.05 / statistics.median(px)
+        seuil = {'A': max(pas, 2 * statistics.median(dA)) if dA else ECART_PRUDENT, 'V': max(pas, 2 * statistics.median(dV)) if dV else ECART_PRUDENT}
+        medq = {'A': statistics.median([q[1] for q in pts if q[1]] or [0]), 'V': statistics.median([q[4] for q in pts if q[4]] or [0])}
+
+        def prof(c, k):
+            at, qa, bid, ask, qv, last, cum, sb, sh = pts[k]
+            if not last:
+                return None
+            if c == 'A':
+                if not bid:
+                    return None
+                if (medq['A'] and qa >= RATIO_GROS * medq['A']) or (sh and bid >= sh * (1 - PROCHE_SEUIL)):
+                    return 'risque'
+                return 'prudent' if bid <= last * (1 - seuil['A']) else 'decide'
+            if not ask:
+                return None
+            if (medq['V'] and qv >= RATIO_GROS * medq['V']) or (sb and ask <= sb * (1 + PROCHE_SEUIL)):
+                return 'risque'
+            return 'prudent' if ask >= last * (1 + seuil['V']) else 'decide'
+
+        def parts(c, debut):
+            w, n, tw, tn = {}, {}, 0.0, 0
+            for k in range(max(1, debut), len(pts)):
+                pr = prof(c, k)
+                if pr:
+                    w[pr] = w.get(pr, 0) + vol[k]; n[pr] = n.get(pr, 0) + 1; tw += vol[k]; tn += 1
+            if not tn:
+                return None
+            base, tot = (w, tw) if tw > 0 else (n, tn)
+            return [round(base.get(c_, 0) / tot, 3) for c_ in ('prudent', 'decide', 'risque')]
+
+        pj = {'A': parts('A', 0), 'V': parts('V', 0)}
+        if not pj['A'] and not pj['V']:
+            continue
+        res[nom] = {'A': pj['A'], 'V': pj['V'], 'stA': parts('A', chg), 'stV': parts('V', chg), 'vol': int(sum(vol)), 'nr': len(pts)}
+    return res
+
+
 def cas(d, nom, r, v, c0):
     """Un cas pour la liste détaillée : séance, valeur, variation du lendemain, cours, pression, plus gros ordre (quantité, côté), volume médian."""
     return [d, nom, round(r, 4), c0, v.get('p'), v.get('q'), v.get('sq'), v.get('m'), v.get('pc'), v.get('tl')]
@@ -228,6 +293,25 @@ def evaluer(jours, raw):
     return out, segs, profils, jours_evalues
 
 
+def moyenne_marche(jours):
+    """Profils moyens de tout le marché : moyenne simple (chaque valeur pèse pareil) et moyenne pondérée par le volume couvert par les relevés,
+    pour le dernier jour et en cumul sur tous les jours. Chaque ligne : [prudent, décidé, risqué] (parts de 0 à 1) + nombre de valeurs."""
+    def agg(liste, c):
+        L = [(v['pf'][c], v['pf']['vol']) for v in liste if v.get('pf') and v['pf'].get(c)]
+        if not L:
+            return None
+        n = len(L)
+        simple = [round(sum(x[0][k] for x in L) / n, 3) for k in range(3)]
+        tv = sum(x[1] for x in L)
+        pond = [round(sum(x[0][k] * x[1] for x in L) / tv, 3) for k in range(3)] if tv else simple
+        return {'n': n, 'simple': simple, 'pondere': pond}
+    if not jours:
+        return {}
+    der = max(jours)
+    tout = [v for j in jours.values() for v in j.values()]
+    return {'dernier': {c: agg(list(jours[der].values()), c) for c in 'AV'}, 'cumul': {c: agg(tout, c) for c in 'AV'}, 'jour': der}
+
+
 def main():
     raw = json.load(open(RAW, encoding='utf-8'))
     D = raw['dates']
@@ -243,13 +327,22 @@ def main():
     jours = base.get('jours', {})
     if releves:
         sj = signaux_du_jour(releves, raw, i)
+        pvol = profils_volume(releves, raw, i)
+        NP = ('prudent', 'decide', 'risque')
+        for nom, v in sj.items():
+            q = pvol.get(nom)
+            if q:
+                v['pf'] = {'A': q['A'], 'V': q['V'], 'sA': q['stA'], 'sV': q['stV'], 'vol': q['vol']}
+                if q['A']: v['pa'] = NP[q['A'].index(max(q['A']))]
+                if q['V']: v['pv'] = NP[q['V'].index(max(q['V']))]
         jours[jour] = sj
         print(f'{jour} : {len(releves)} relevés, {len(sj)} valeurs, {sum(len(v["s"]) for v in sj.values())} signaux')
     else:
         print(f'{jour} : aucun relevé du carnet pour cette séance (le journal reste inchangé).')
     bilan, segs, profils, evalues = evaluer(jours, raw)
     der = max(jours) if jours else None
-    out = {'depuis': min(jours) if jours else None, 'dernier': der, 'jours': dict(sorted(jours.items())), 'bilan': bilan, 'segments': segs, 'profils': profils, 'ordre': [[k, n] for k, n, _ in SEGMENTS], 'jours_evalues': evalues,
+    marche = moyenne_marche(jours)
+    out = {'depuis': min(jours) if jours else None, 'dernier': der, 'jours': dict(sorted(jours.items())), 'bilan': bilan, 'segments': segs, 'profils': profils, 'ordre': [[k, n] for k, n, _ in SEGMENTS], 'jours_evalues': evalues, 'marche': marche,
            'maj': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
     json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
