@@ -72,6 +72,15 @@ jobs:
           python scripts/apprenti.py
           python scripts/update.py --build-only
 
+      # Comportement des intervenants : signaux du carnet Tunisie Valeurs de la seance, segmentation, bilan sur tout l'historique
+      - name: Mettre a jour le comportement des intervenants
+        continue-on-error: true
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          python scripts/comportement.py
+          python scripts/update.py --build-only
+
       - name: Enregistrer les nouveaux cours
         id: save
         run: |

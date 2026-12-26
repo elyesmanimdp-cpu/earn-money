@@ -14,6 +14,22 @@ DEPOT = os.environ.get('GITHUB_REPOSITORY', 'elyesmanimdp-cpu/earn-money')
 JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 
 
+
+def titres_ligne(p):
+    """Ligne du mail : nombre de titres des sociétés (data/titres.json) : lettre utilisée, dernière vérification, alerte si une lettre est illisible."""
+    try:
+        t = json.load(open(os.path.join(ROOT, 'data', 'titres.json'), encoding='utf-8'))
+    except (OSError, ValueError):
+        return ''
+    def jma(d):
+        return '/'.join(reversed(str(d).split('-'))) if d else '?'
+    ld = t.get('lettre_date') or [0, 0]
+    txt = f"{p}Nombre de titres des sociétés : {len(t.get('titres', {}))} valeurs, lettre de la Bourse {ld[1]:02d}/{ld[0]}, relevée le {jma(t.get('maj'))}, dernière vérification le {jma(t.get('verif') or t.get('maj'))}."
+    il = t.get('dernier_illisible')
+    if il and tuple(il) > tuple(ld):
+        txt += f" <b style=\"color:#a86a00\">La lettre {il[1]:02d}/{il[0]} est parue mais le script n’a pas pu la lire : chiffres non mis à jour.</b>"
+    return txt + '</p>'
+
 def dfr(d):
     return f"{JOURS[d.weekday()]} {d.strftime('%d/%m/%Y')}"
 
@@ -101,7 +117,8 @@ def main():
                     f"à vérifier (exécution GitHub : {run.get('conclusion') or run.get('status')})." if run else 'à vérifier dans GitHub Actions.')
                  + '</p>'
                  + f"{p}Relance des clients inactifs (14 jours) : <b>{relances}</b> mail(s) envoyé(s) aujourd’hui"
-                 + (f" · {desabo} client(s) désabonné(s) des relances au total" if desabo else '') + '.</p>')
+                 + (f" · {desabo} client(s) désabonné(s) des relances au total" if desabo else '') + '.</p>'
+                 + titres_ligne(p))
         pub = site_a_jour(jour)
         if pub is False:
             ok_r = republier()

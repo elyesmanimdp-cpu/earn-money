@@ -147,7 +147,7 @@ def build(raw):
         f = os.path.join(ROOT, 'data', nom)
         return json.load(open(f, encoding='utf-8')) if os.path.exists(f) else defaut
     data = 'const DATA=' + json.dumps({'dates': raw['dates'], 'stocks': stocks, 'fund': raw.get('fund', {}), 'div': raw.get('div', {}),
-                                       'divh': raw.get('divh', {}), 'maj': raw.get('maj', ''), 'codes': M, 'news': lire_json('news.json', {}), 'newsh': lire_json('news_hist.json', {}), 'apprenti': lire_json('apprenti.json', {}), 'purge': lire_json('purge.json', {})},
+                                       'divh': raw.get('divh', {}), 'maj': raw.get('maj', ''), 'codes': M, 'news': lire_json('news.json', {}), 'newsh': lire_json('news_hist.json', {}), 'apprenti': lire_json('apprenti.json', {}), 'comportement': lire_json('comportement.json', {}), 'titresInfo': {k: v for k, v in lire_json('titres.json', {}).items() if k != 'titres'} | {'nb': len(lire_json('titres.json', {}).get('titres', {})), 'total': sum(lire_json('titres.json', {}).get('titres', {}).values())}, 'purge': lire_json('purge.json', {})},
                                       separators=(',', ':'), ensure_ascii=False) + ';'
     open(os.path.join(ROOT, 'data.js'), 'w', encoding='utf-8').write(data)
     v = hashlib.sha1(data.encode('utf-8')).hexdigest()[:10]
