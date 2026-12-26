@@ -409,6 +409,10 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #dirMov [data-buy] circle,#dirMov [data-sell] circle{transition:fill .15s}
 #dirMov [data-buy]:hover circle{fill:rgba(26,154,95,.35)}
 #dirMov [data-sell]:hover circle{fill:rgba(217,58,58,.35)}
+.socials{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);text-align:center}
+.socRow{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.socRow a{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:13px}
+.socRow a:hover{border-color:var(--brand);color:var(--brand)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
 </head>
@@ -457,6 +461,14 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <div class="note" id="forgotNote">Version d'essai : l'envoi d'e-mails sera actif avec la mise en ligne. En attendant, ta demande est transmise à l'administrateur, qui te communiquera un mot de passe provisoire. Contact : +216 23 868 993.</div>
     </div>
     <div class="switch" id="authSwitch">Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button></div>
+    <div class="socials" id="authSocials" aria-label="Nos réseaux sociaux">
+      <div class="muted" style="font-size:12px;margin-bottom:6px">Suis-nous</div>
+      <div class="socRow">
+        <a href="https://www.facebook.com/profile.php?id=61598177997260" target="_blank" rel="noopener noreferrer" aria-label="Facebook Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.9.4-1.7 1.8-1.7h1.6V3.9c-.3 0-1.3-.2-2.4-.2-2.5 0-4.1 1.5-4.1 4.2v2.6H7.6v3.3h2.8V22h3.1z"/></svg> Facebook</a>
+        <a href="https://www.instagram.com/earnmoney.tn/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg> Instagram</a>
+        <a href="https://www.tiktok.com/@earnmoney.tn" target="_blank" rel="noopener noreferrer" aria-label="TikTok Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.3 2.3 1.7 3.8 4 4v3.1c-1.4 0-2.8-.4-4-1.2v6.2c0 3.2-2.4 5.9-5.8 5.9A5.8 5.8 0 0 1 5 14.9c0-3.5 3-6.2 6.5-5.8v3.2c-1.7-.4-3.3.8-3.3 2.6 0 1.5 1.2 2.7 2.7 2.7 1.7 0 2.7-1.2 2.7-2.8V3h3z"/></svg> TikTok</a>
+      </div>
+    </div>
     <div class="note" id="authNote">Version d'essai : les comptes sont enregistrés uniquement dans ce navigateur, sur cet ordinateur. Chaque nouveau compte reçoit un capital fictif de 40 000 DT.</div>
     <datalist id="villes"><option value="Tunis"><option value="Ariana"><option value="Ben Arous"><option value="La Manouba"><option value="Nabeul"><option value="Zaghouan"><option value="Bizerte"><option value="Béja"><option value="Jendouba"><option value="Le Kef"><option value="Siliana"><option value="Sousse"><option value="Monastir"><option value="Mahdia"><option value="Sfax"><option value="Kairouan"><option value="Kasserine"><option value="Sidi Bouzid"><option value="Gabès"><option value="Médenine"><option value="Tataouine"><option value="Gafsa"><option value="Tozeur"><option value="Kébili"><option value="La Marsa"><option value="Carthage"><option value="Hammamet"><option value="Djerba"></datalist>
   </div>
