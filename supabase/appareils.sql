@@ -71,6 +71,19 @@ create policy tentatives_lecture on public.tentatives for select to authenticate
 revoke all on public.tentatives from anon, authenticated;
 grant select on public.tentatives to authenticated;
 
+-- Journal des contrôles de ressemblance (pour comprendre une décision) : lu par l'administrateur seulement.
+create table if not exists public.controles(
+  id bigint generated always as identity primary key,
+  t timestamptz not null default now(),
+  user_id uuid, email text, passage int, ip text, score int, autre_bloque boolean, decision text
+);
+create index if not exists controles_email on public.controles(email);
+alter table public.controles enable row level security;
+drop policy if exists controles_lecture on public.controles;
+create policy controles_lecture on public.controles for select to authenticated using (public.is_admin());
+revoke all on public.controles from anon, authenticated;
+grant select on public.controles to authenticated;
+
 create or replace function public.inscription_autorisee(p_email text, p_phone text, p_vid text) returns jsonb
 language plpgsql security definer set search_path = public as $function$
 declare h json; v_ip text; v_mail text := lower(btrim(coalesce(p_email, ''))); x record; motif text; v_old text;
@@ -168,6 +181,7 @@ begin
     end if;
   end if;
   -- 3) compte récent qui ressemble à un autre (empreinte + IP = 35 points...) : pas de blocage, une alerte une seule fois
+  begin
   if (acc->>'createdAt')::timestamptz > now() - interval '3 days' and coalesce(acc->>'enAttente', '') <> 'true' then
     with sig as (
       select b.email as e, 50 as pts from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.vid = a.vid and b.user_id <> a.user_id where a.user_id = u
@@ -209,7 +223,19 @@ begin
         perform public.alerte_ntfy('Earn Money : compte qui ressemble', 'Un compte recent ressemble a un autre (score ' || v_score || ' %). Rien n''est bloque. Voir sa fiche dans l''espace administrateur.');
       end if;
     end if;
+    insert into public.controles(user_id, email, passage, ip, score, autre_bloque, decision)
+    values (u, lower(em), v_nb, v_ip, v_score, v_att,
+            case when (res->>'attente') = 'true' then 'mise en attente'
+                 when v_alerte then 'alerte envoyée'
+                 when v_score >= 30 then 'score atteint, rien de nouveau (déjà alerté ou plus d''essai gratuit)'
+                 else 'score trop bas, entre normalement' end);
+  else
+    insert into public.controles(user_id, email, ip, decision)
+    values (u, lower(em), v_ip, 'pas de contrôle : compte de plus de 3 jours, déjà en attente, ou date de création illisible');
   end if;
+  exception when others then
+    insert into public.controles(user_id, email, ip, decision) values (u, lower(em), v_ip, 'ERREUR : ' || sqlerrm);
+  end;
   return res;
 end $function$;
 revoke all on function public.enregistrer_appareil(text, text, jsonb) from public, anon;
