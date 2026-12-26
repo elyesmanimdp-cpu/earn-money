@@ -35,7 +35,7 @@ RATIO_GROS = 2.0          # un « gros ordre » : au moins 2 fois le volume méd
 PART_GROS = 0.30          # ... présent dans au moins 30 % des relevés
 PROCHE_SEUIL = 0.01       # collé au seuil : à moins de 1 %
 LISTE_MAX = 300           # détail des cas gardé dans le fichier : les 300 plus récents par signal et par segment
-ECART_PRUDENT = 0.005     # profil « prudent » : son ordre est placé à 0,5 % ou plus du dernier cours (il attend un meilleur prix)
+ECART_PRUDENT = 0.005     # écart prudent par défaut, seulement si une valeur n'a aucun écart mesurable ce jour-là (le seuil normal est propre à chaque valeur)
 STABLE = 0.003            # variation inférieure à 0,3 % : séance suivante jugée « stable »
 SIGNAUX = {
     'P+': 'Acheteurs dominants dans le carnet', 'P-': 'Vendeurs dominants dans le carnet',
@@ -64,21 +64,9 @@ def segment(sig):
     return 'equilibre'
 
 
-# Profils d'intervenants ESTIMÉS à partir du carnet (on ne voit pas qui passe l'ordre, seulement comment il est placé) :
-#   prudent : ordre placé loin du cours (patient), quantité normale ; décidé : ordre collé au cours (il veut être exécuté) ;
-#   risqué : gros ordre (>= 2 fois le volume médian) ou ordre au seuil (haut côté achat, bas côté vente).
+# Profils d'intervenants ESTIMÉS à partir du carnet (voir profils_volume) : prudent, décidé, risqué, pondérés par le volume échangé.
 PROFILS = {'prudent': 'prudents', 'decide': 'décidés', 'risque': 'risqués'}
 NOM_PROFIL = {f'{c}:{k}': f"{'Acheteurs' if c == 'A' else 'Vendeurs'} {n}" for c in 'AV' for k, n in PROFILS.items()}
-
-
-def profil(cote, qte, prix, dernier, med, seuil):
-    """Profil d'un ordre du carnet (cote 'A' achat ou 'V' vente) : prudent, decide ou risque."""
-    gros = med > 0 and qte >= RATIO_GROS * med
-    if cote == 'A':
-        if gros or (seuil > 0 and dernier >= seuil * (1 - PROCHE_SEUIL)): return 'risque'
-        return 'prudent' if prix <= dernier * (1 - ECART_PRUDENT) else 'decide'
-    if gros or (seuil > 0 and dernier <= seuil * (1 + PROCHE_SEUIL)): return 'risque'
-    return 'prudent' if prix >= dernier * (1 + ECART_PRUDENT) else 'decide'
 
 
 def dominant(L):
@@ -140,8 +128,6 @@ def signaux_du_jour(releves, raw, i):
         gros_a = sum(1 for qa, a, v, qv, *_ in L if med > 0 and qa >= RATIO_GROS * med and qa > qv)
         gros_v = sum(1 for qa, a, v, qv, *_ in L if med > 0 and qv >= RATIO_GROS * med and qv > qa)
         dernier, bas, haut = L[-1][4], L[-1][5], L[-1][6]
-        pa = dominant([profil('A', qa, a, d_, med, h_) for qa, a, v, qv, d_, b_, h_ in L if d_ > 0])
-        pv = dominant([profil('V', qv, v, d_, med, b_) for qa, a, v, qv, d_, b_, h_ in L if d_ > 0])
         qmax = max(max(qa, qv) for qa, a, v, qv, *_ in L)
         cote = 'A' if max(qa for qa, a, v, qv, *_ in L) >= max(qv for qa, a, v, qv, *_ in L) else 'V'
         sig = []
@@ -155,7 +141,7 @@ def signaux_du_jour(releves, raw, i):
         pc = round(qmax / nt, 5) if nt else None                 # plus gros ordre en part du capital
         capi = nt * dernier / 1e6 if nt and dernier > 0 else None  # capitalisation en millions de dinars
         taille = None if capi is None else 'G' if capi >= 1000 else 'M' if capi >= 200 else 'P'
-        res[nom] = {'pc': pc, 'tl': taille, 'p': round(pm, 3), 'e': round(ecart, 4), 'n': len(L), 'ga': round(gros_a / len(L), 2), 'gv': round(gros_v / len(L), 2), 's': sig, 'g': segment(sig), 'pa': pa, 'pv': pv, 'q': int(qmax), 'sq': cote, 'm': int(med)}
+        res[nom] = {'pc': pc, 'tl': taille, 'p': round(pm, 3), 'e': round(ecart, 4), 'n': len(L), 'ga': round(gros_a / len(L), 2), 'gv': round(gros_v / len(L), 2), 's': sig, 'g': segment(sig), 'pa': None, 'pv': None, 'q': int(qmax), 'sq': cote, 'm': int(med)}
     return res
 
 
