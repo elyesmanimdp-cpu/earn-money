@@ -1608,7 +1608,19 @@ function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.sty
 function enter(){const a=acct();if(ONLINE&&sb&&a&&a.alerteRess&&a.role!=='admin'&&!a.testFiche&&!a.blocked){$('auth').style.display='none';ficheGate().then(ok=>{if(ok)enter0()});return}enter0()}
 async function ficheGate(){let d=null;try{const r=await sb.rpc('fiche_a_valider');d=r&&r.data}catch(e){}
   if(!d||!d.actif)return true;showFicheVerif(d.tel);return false}
-function showFicheVerif(tel){const a=acct()||{},box=document.createElement('div');box.className='modal';box.style.cssText='display:flex;background:var(--bg,#121614);z-index:99998';
+/* AVANT le choix du mot de passe (juste après le lien de l'e-mail) : même piège, sans compte. Un suspect ne choisit pas de mot de passe. */
+async function preCompte(user){const em=normEmail(user.email);ME=em;try{try{sessionStorage.removeItem('em_app')}catch(e){}await enregistrerAppareil();try{sessionStorage.removeItem('em_app')}catch(e){}}catch(e){}ME=null;
+  let r=null;try{const x=await sb.rpc('piege_pre_compte');r=x&&x.data}catch(e){}
+  if(r&&r.bloque)return piegeBloque(user);
+  if(r&&r.piege){let f=null;try{const x=await sb.rpc('fiche_a_valider');f=x&&x.data}catch(e){}if(f&&f.actif)return showFicheVerif(f.tel,user)}
+  showSetPass(user)}
+/* Le suspect a gardé le numéro de l'autre compte : on crée sa fiche (pour qu'elle figure dans la liste des comptes bloqués), on la bloque, on le déconnecte. */
+async function piegeBloque(user){const em=normEmail(user.email),m=user.user_metadata||{};
+  try{const pend=store.get('sb_pending',{})||{};if(!pend[em])pend[em]={prenom:m.prenom||'',nom:m.nom||'',name:((m.prenom||'')+' '+(m.nom||'')).trim(),phone:m.phone||'',address:m.address||'',city:m.city||'',newsletter:!!m.newsletter,src:String(m.src||'').slice(0,50),camp:String(m.camp||'').slice(0,80),ref:String(m.ref||'').slice(0,150)};store.set('sb_pending',pend);
+    await openOnline(user);await sb.rpc('bloquer_piege')}catch(e){console.warn(e)}
+  try{await sb.auth.signOut({scope:'local'})}catch(e){}ME=null;memUsers=null;try{sessionStorage.removeItem('sb_me')}catch(e){}$('app').style.display='none';$('auth').style.display='grid';
+  $('authErr').textContent=`Ce numéro de téléphone est déjà utilisé par un autre compte qui a été bloqué ou qui a déjà bénéficié de l’essai gratuit. Ton compte est bloqué. Pour continuer, merci de nous contacter au ${CONTACT_TEL}.`}
+function showFicheVerif(tel,preUser){const a=preUser?(preUser.user_metadata||{}):(acct()||{}),box=document.createElement('div');box.className='modal';box.style.cssText='display:flex;background:var(--bg,#121614);z-index:99998';
   box.innerHTML=`<div class="card" style="max-width:420px;width:100%"><h3 style="margin-top:0">Complète ta fiche</h3><p class="muted" style="margin-top:0">Ta fiche est incomplète : l’adresse est manquante. Complète-la et vérifie ton numéro de téléphone pour continuer.</p>
   <label for="fvPhone">Téléphone</label><input id="fvPhone" type="tel" inputmode="numeric" autocomplete="off" value="${esc(tel||'')}"><label for="fvAddr">Adresse</label><input id="fvAddr" type="text" autocomplete="street-address"><label for="fvCity">Ville</label><input id="fvCity" type="text" value="${esc(a.city||'')}">
   <div class="err" id="fvErr"></div><button class="btn primary" id="fvOk" style="width:100%;margin-top:8px">Enregistrer ma fiche</button></div>`;
@@ -1617,8 +1629,9 @@ function showFicheVerif(tel){const a=acct()||{},box=document.createElement('div'
     try{const x=await sb.rpc('valider_fiche',{p_phone:q('#fvPhone').value,p_adresse:q('#fvAddr').value,p_ville:q('#fvCity').value});r=x&&x.data}catch(e){}
     q('#fvOk').disabled=false;if(!r)return err('Enregistrement impossible pour le moment. Réessaie dans un instant.');
     if(r.ok===false)return err(r.erreur==='trop'?'Numéro de téléphone erroné : il doit contenir 8 chiffres.':r.erreur==='court'?'Numéro de téléphone erroné : il doit contenir 8 chiffres.':r.erreur==='incomplet'?'Indique ton adresse et ta ville.':'Enregistrement impossible. Reconnecte-toi.');
-    if(r.bloque){try{await sb.auth.signOut({scope:'local'})}catch(e){}box.remove();ME=null;memUsers=null;try{sessionStorage.removeItem('sb_me')}catch(e){}$('app').style.display='none';$('auth').style.display='grid';
+    if(r.bloque){box.remove();if(preUser)return piegeBloque(preUser);try{await sb.auth.signOut({scope:'local'})}catch(e){}ME=null;memUsers=null;try{sessionStorage.removeItem('sb_me')}catch(e){}$('app').style.display='none';$('auth').style.display='grid';
       $('authErr').textContent=`Ce numéro de téléphone est déjà utilisé par un autre compte qui a été bloqué ou qui a déjà bénéficié de l’essai gratuit. Ton compte est bloqué. Pour continuer, merci de nous contacter au ${CONTACT_TEL}.`;return}
+    if(preUser){const em=normEmail(preUser.email),pend=store.get('sb_pending',{})||{};pend[em]={...(pend[em]||{}),phone:normPhone(q('#fvPhone').value),address:q('#fvAddr').value.trim(),city:q('#fvCity').value.trim()};store.set('sb_pending',pend);box.remove();return showSetPass(preUser)}
     try{await pullAccounts()}catch(e){}box.remove();enter0()}}
 function enter0(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display='';showDays();importAdminPF();startSession();loadScoreCfg();liveStart();if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
 
@@ -3501,7 +3514,7 @@ async function initOnline(){
   const{data}=await sb.auth.getSession();
   if(recov){if(data&&data.session)rc();else $('authErr').textContent='Ce lien a expiré. Refais une demande « mot de passe oublié ».';return}const ses=data&&data.session;
   if(ses&&/access_token|type=/.test(location.hash))try{history.replaceState(null,'',location.pathname)}catch(_){}
-  if(ses&&ses.user&&ses.user.user_metadata&&ses.user.user_metadata.needPass){showSetPass(ses.user);return}
+  if(ses&&ses.user&&ses.user.user_metadata&&ses.user.user_metadata.needPass){await preCompte(ses.user);return}
   if(ses&&isGoogleUser(ses.user)){ME=normEmail(ses.user.email);try{await pullAccounts()}catch(_){}
     if(!memUsers||!memUsers[ME]){const ok=await showGoogleProfile(ses.user);if(!ok){ME=null;memUsers=null;return}}}
   if(ses){try{const a=await openOnline(ses.user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;$('authErr').textContent=accessMsg(st);return}enter()}
