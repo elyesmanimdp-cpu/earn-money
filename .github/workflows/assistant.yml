@@ -47,6 +47,13 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @qa.json)
           echo "appareils.sql HTTP $code"; cat ra.txt; echo
           [ "$code" -lt 300 ] || exit 1
+      - name: Piege de la fiche client (SQL)
+        run: |
+          jq -Rs '{query: .}' supabase/piege.sql > qp.json
+          code=$(curl -s -o rp.txt -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @qp.json)
+          echo "piege.sql HTTP $code"; cat rp.txt; echo
+          [ "$code" -lt 300 ] || exit 1
       - name: Visites (SQL)
         run: |
           jq -Rs '{query: .}' supabase/visites.sql > qv.json
