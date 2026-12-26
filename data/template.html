@@ -1030,7 +1030,7 @@ async function pushAccounts(){if(!sb||!ME||!memUsers)return;const adm=isAdmin(),
       /* modification ciblée côté serveur (fonction admin_patch) : seules ces clés changent, les opérations et les liquidités
          enregistrées entre-temps par le client ne sont jamais écrasées */
       const d=f.data||{},set={expires:a.expires,plan:a.plan||'standard'},drop=[];let delta=0;
-      if(a.blocked)set.blocked=true;else drop.push('blocked');if(a.panier)set.panier=true;else drop.push('panier');
+      if(a.blocked)set.blocked=true;else drop.push('blocked');if(a.panier)set.panier=true;else drop.push('panier');if(a.enAttente)set.enAttente=true;else drop.push('enAttente');if(typeof a.trialPro==='boolean')set.trialPro=a.trialPro;
       if(a.capital!=null&&a.capital!==(d.capital||CAPITAL_INITIAL)){delta=a.capital-(d.capital||CAPITAL_INITIAL);set.capital=a.capital;if(a.capHist)set.capHist=a.capHist}
       if(a.fixCash){set.cash=+(expectedCash(d)+delta).toFixed(3);delta=0}
       const{data:nd,error}=await sb.rpc('admin_patch',{p_email:em,p_set:set,p_drop:drop,p_cash_delta:delta});
