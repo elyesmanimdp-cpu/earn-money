@@ -1078,21 +1078,22 @@ async function enregistrerAppareil(){try{if(!ONLINE||!sb||sessionStorage.getItem
     coeurs:n.hardwareConcurrency||0,memoire:n.deviceMemory||0,tactile:n.maxTouchPoints||0};
   const raw=[info.nav,info.sys,info.ecran,info.dpr,info.langue,info.langues,info.fuseau,info.coeurs,info.memoire,info.tactile].join('|');
   let emp='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));emp=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24)}catch(e){}
-  const{error}=await sb.rpc('enregistrer_appareil',{p_vid:track.vid(),p_emp:emp,p_info:info});if(!error)sessionStorage.setItem('em_app','1')}catch(e){}}
+  const{data,error}=await sb.rpc('enregistrer_appareil',{p_vid:track.vid(),p_emp:emp,p_info:info});if(error)return null;sessionStorage.setItem('em_app','1');
+  if(data&&data.refuse&&data.ticket){try{localStorage.setItem('em_vid',data.ticket)}catch(e){}}return data}catch(e){return null}}
 async function openOnline(user){ // après connexion Supabase : charge les comptes, crée la fiche si besoin
   const em=normEmail(user.email);ME=em;if(!(await pullAccounts()))throw new Error('load');
   if(!memUsers[em]){let pend=null;try{pend=(store.get('sb_pending',{})||{})[em]||null}catch(e){}
     if(!pend){const m=user.user_metadata||{};if(m.prenom||m.nom)pend={prenom:m.prenom||'',nom:m.nom||'',name:((m.prenom||'')+' '+(m.nom||'')).trim(),phone:m.phone||'',address:m.address||'',city:m.city||'',newsletter:!!m.newsletter}}
     const a=newAccount(em,pend);const{data,error}=await sb.from('accounts').insert({email:em,user_id:user.id,data:cleanAcc(a)}).select('data').single();if(error)throw error;
     memUsers[em]=data.data;synced[em]=JSON.stringify(cleanAcc(data.data));try{const p=store.get('sb_pending',{})||{};delete p[em];store.set('sb_pending',p)}catch(e){}}
-  enregistrerAppareil();
+  {const r=await enregistrerAppareil();if(r&&r.refuse)await pullAccounts()}
   return memUsers[em]}
 function showSetPass(user){const box=document.createElement('div');box.className='modal';box.style.display='flex';
   box.innerHTML=`<div class="card" style="max-width:400px;width:100%"><h3 style="margin-top:0">Finalise ton inscription</h3><p class="muted" style="margin-top:0">Ton adresse <b>${esc(user.email)}</b> est validée. Choisis maintenant ton mot de passe.</p><label for="spNew">Mot de passe</label><input id="spNew" type="password" autocomplete="new-password"><label for="spNew2">Confirme le mot de passe</label><input id="spNew2" type="password" autocomplete="new-password"><div class="err" id="spErr"></div><button class="btn primary" id="spOk" style="width:100%;margin-top:8px">Créer mon compte</button></div>`;
   document.body.appendChild(box);box.querySelector('#spOk').onclick=async()=>{const n=box.querySelector('#spNew').value,e=m=>box.querySelector('#spErr').textContent=m;
     if(n.length<6)return e('Au moins 6 caractères.');if(n!==box.querySelector('#spNew2').value)return e('Les deux mots de passe ne sont pas identiques.');
     const{data,error}=await sb.auth.updateUser({password:n,data:{needPass:false}});if(error)return e('Enregistrement impossible : '+error.message+'. Si le lien a expiré, refais l’inscription.');
-    box.remove();store.set('sb_keep',true);try{const a=await openOnline((data&&data.user)||user);if(ensureExpiry(a))saveAcct(a);store.set('sb_last',normEmail(user.email));{const dj=Math.max(0,daysLeft(a));enter();toast(`Bienvenue ! Ton essai Pro de ${dj} jours commence aujourd’hui. Il te reste ${dj} jours pour tout découvrir.`,7000)}}catch(x){console.warn(x);$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}}
+    box.remove();store.set('sb_keep',true);try{const a=await openOnline((data&&data.user)||user);if(ensureExpiry(a))saveAcct(a);{const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;$('authErr').textContent=accessMsg(st);return}}store.set('sb_last',normEmail(user.email));{const dj=Math.max(0,daysLeft(a));enter();toast(`Bienvenue ! Ton essai Pro de ${dj} jours commence aujourd’hui. Il te reste ${dj} jours pour tout découvrir.`,7000)}}catch(x){console.warn(x);$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}}
 function showRecovery(){const box=document.createElement('div');box.className='modal';box.style.display='flex';
   box.innerHTML=`<div class="card" style="max-width:380px;width:100%"><h3 style="margin-top:0">Nouveau mot de passe</h3><label for="rcNew">Nouveau mot de passe</label><input id="rcNew" type="password" autocomplete="new-password"><label for="rcNew2">Confirme le nouveau mot de passe</label><input id="rcNew2" type="password" autocomplete="new-password"><div class="err" id="rcErr"></div><button class="btn primary" id="rcOk" style="width:100%;margin-top:8px">Enregistrer</button></div>`;
   document.body.appendChild(box);box.querySelector('#rcOk').onclick=async()=>{const n=box.querySelector('#rcNew').value,e=m=>box.querySelector('#rcErr').textContent=m;
@@ -1176,7 +1177,7 @@ function usage(a){const ss=a.sessions||[],g=a.sessAgg||{n:0,ms:0};const tot=ss.r
 const PERIODE_JOURS=14,DAY=864e5;
 function ensureExpiry(a){if(!a||a.role==='admin')return false;if(!a.expires){const base=a.createdAt?Date.parse(a.createdAt):Date.now();a.expires=new Date(base+PERIODE_JOURS*DAY).toISOString();return true}return false}
 function daysLeft(a){return a.expires?Math.ceil((Date.parse(a.expires)-Date.now())/DAY):PERIODE_JOURS}
-function accessState(a){if(!a||a.role==='admin')return{ok:true,admin:true};if(a.blocked)return{ok:false,blocked:true,days:daysLeft(a)};const d=daysLeft(a);return{ok:d>0,expired:d<=0,days:d}}
+function accessState(a){if(!a||a.role==='admin')return{ok:true,admin:true};if(a.blocked)return{ok:false,blocked:true,days:daysLeft(a)};const d=daysLeft(a);return{ok:d>0,expired:d<=0,days:d,refuse:!!a.essaiRefuse}}
 const CONTACT_TEL='+216 23 868 993';
 /* ---------- Abonnements ---------- */
 const CONTACT_EMAIL='contact@earnmoney.tn';
@@ -1477,7 +1478,7 @@ function seancePhase(T){const t=T.h*60+T.m,we=T.wd==='Sat'||T.wd==='Sun';
   if(t<SEANCE_H.cont)return{live:true,label:'Séance ouverte',note:'La négociation continue dure jusqu’à 14 h.'};
   if(t<SEANCE_H.end)return{live:true,label:'Séance ouverte',note:'Fixing de clôture à 14 h 05, dernières négociations jusqu’à 14 h 15.'};
   return{live:false,label:'Séance fermée',note:'La séance est terminée pour aujourd’hui.'}}
-function accessMsg(st){return st.blocked?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:`Votre abonnement est échu. Pour renouveler votre abonnement, merci de contacter le ${CONTACT_TEL}.`}
+function accessMsg(st){return st.blocked?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:st.refuse?`Vous avez déjà bénéficié de l’essai gratuit avec un autre compte. Pour continuer, merci de souscrire un abonnement en contactant le ${CONTACT_TEL}.`:`Votre abonnement est échu. Pour renouveler votre abonnement, merci de contacter le ${CONTACT_TEL}.`}
 function migrateExpiry(){const u=users();let ch=false;Object.values(u).forEach(a=>{if(ensureExpiry(a))ch=true});if(ch)saveUsers(u)}
 
 let signup=false;
@@ -2823,6 +2824,7 @@ async function chargeAppareil(em){const box=$('appInfo');if(!box||!ONLINE||!sb)r
     if(ap.error)throw ap.error;const rows=ap.data||[],liés=Array.isArray(li.data)?li.data:[];
     const nomApp=i=>{const n=i&&i.nav||'';const nav=/Edg\//.test(n)?'Edge':/OPR\/|Opera/.test(n)?'Opera':/Firefox/.test(n)?'Firefox':/Chrome/.test(n)?'Chrome':/Safari/.test(n)?'Safari':'navigateur';return nav+' · '+(i&&i.sys||'?')+' · '+(i&&i.mob?'téléphone':'ordinateur')};
     box.innerHTML=`<div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Appareil et connexion</h3>
+      ${a.essaiRefuse?`<div style="margin-bottom:10px;padding:8px 10px;border-radius:8px;background:rgba(214,69,69,.12)"><b class="down">${a.blocked?'Compte bloqué à l’inscription':'Essai gratuit refusé'}</b> : ${esc(a.motifRefus||'')}. ${a.blocked?'Il est lié à un compte que tu avais bloqué.':'Le client a été prévenu qu’il avait déjà bénéficié de la gratuité.'} Pour lui accorder quand même un accès, utilise les boutons d’accès ci-dessus.</div>`:''}
       <div class="muted" style="font-size:13px;margin-bottom:8px">Téléphone : <b style="color:var(--ink)">${esc(fmtPhone(a.phone||'')||'non indiqué')}</b></div>
       ${rows.length?rows.map(r=>`<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--line)">${esc(nomApp(r.infos))} · écran ${esc((r.infos||{}).ecran||'?')} · ${esc((r.infos||{}).langue||'?')} · ${esc((r.infos||{}).fuseau||'?')}<br><span class="muted">IP <b style="color:var(--ink)">${esc(r.ip||'?')}</b> · empreinte ${esc((r.empreinte||'').slice(0,8))} · ticket ${esc((r.vid||'').slice(0,8))} · vu ${r.nb} fois, dernière le ${fdt(r.derniere)}</span></div>`).join(''):'<div class="muted" style="font-size:13px">Aucun appareil enregistré pour ce compte (inscrit avant cette fonction, ou pas encore reconnecté).</div>'}
       ${cons.length?`<div style="margin-top:10px"><b style="font-size:13px">Dernières connexions</b>${cons.map(c=>`<div style="font-size:13px;padding:2px 0"><span class="muted">${fdt(c.t)}</span> · IP <b>${esc(c.ip||'?')}</b>${c.vid?` · <span class="muted">ticket ${esc(c.vid.slice(0,8))}</span>`:''}</div>`).join('')}<div class="muted" style="font-size:12px">${new Set(cons.map(c=>c.ip)).size} adresse(s) IP différente(s) sur ces ${cons.length} connexions.</div></div>`:''}

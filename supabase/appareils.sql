@@ -38,12 +38,30 @@ create policy connexions_lecture on public.connexions for select to authenticate
 revoke all on public.connexions from anon, authenticated;
 grant select on public.connexions to authenticated;
 
--- Le client enregistre son appareil (le serveur ajoute l'adresse IP). Aucun droit d'écriture direct.
-create or replace function public.enregistrer_appareil(p_vid text, p_emp text, p_info jsonb) returns void
+-- Notification sur ton téléphone (ntfy). Le sujet secret est lu dans la fonction alerte_nouvel_inscrit déjà installée :
+-- il n'est écrit nulle part ici. Le message ne contient aucune adresse e-mail de client.
+create or replace function public.alerte_ntfy(p_titre text, p_msg text) returns void
 language plpgsql security definer set search_path = public as $function$
-declare u uuid := auth.uid(); h json; v_ip text; em text;
+declare src text; topic text;
 begin
-  if u is null or length(coalesce(p_vid, '')) not between 8 and 40 or public.is_admin() then return; end if;
+  select prosrc into src from pg_proc where proname = 'alerte_nouvel_inscrit' and pronamespace = 'public'::regnamespace limit 1;
+  topic := substring(src from 'https://ntfy\.sh/([A-Za-z0-9_-]+)');
+  if topic is null then return; end if;
+  begin
+    perform net.http_post(url := 'https://ntfy.sh/' || topic, body := to_jsonb(p_msg),
+                          headers := jsonb_build_object('Title', p_titre, 'Tags', 'warning'));
+  exception when others then null;
+  end;
+end $function$;
+revoke all on function public.alerte_ntfy(text, text) from public, anon, authenticated;
+
+-- Le client enregistre son appareil (le serveur ajoute l'adresse IP). Aucun droit d'écriture direct.
+create or replace function public.enregistrer_appareil(p_vid text, p_emp text, p_info jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $function$
+declare u uuid := auth.uid(); h json; v_ip text; em text; acc jsonb; v_old text; v_autre text;
+        res jsonb := '{}'::jsonb; ancien boolean := false; bloque boolean := false;
+begin
+  if u is null or length(coalesce(p_vid, '')) not between 8 and 40 or public.is_admin() then return res; end if;
   if p_info is not null and length(p_info::text) > 2000 then p_info := null; end if;
   begin h := current_setting('request.headers', true)::json; exception when others then h := null; end;
   v_ip := nullif(btrim(split_part(coalesce(h->>'x-forwarded-for', ''), ',', 1)), '');
@@ -56,6 +74,47 @@ begin
   if not exists (select 1 from public.connexions where user_id = u and ip is not distinct from left(v_ip, 64) and t > now() - interval '10 minutes') then
     insert into public.connexions(user_id, email, vid, ip) values (u, lower(em), p_vid, left(v_ip, 64));
   end if;
+
+  select data into acc from public.accounts where user_id = u;
+  if acc is null then return res; end if;
+
+  -- 1) compte déjà refusé à la création (même numéro de téléphone) : on glisse dans ce navigateur le ticket
+  --    du compte d'origine, au cas où la mémoire du navigateur aurait été effacée, et on le note dans la fiche.
+  if acc->>'essaiRefuse' = 'true' then
+    select b.email into v_autre from public.accounts b
+     where b.user_id <> u and b.data->>'phone' = acc->>'phone' and coalesce(b.data->>'role', '') <> 'admin'
+     order by b.data->>'createdAt' limit 1;
+    select vid into v_old from public.appareils where email = lower(v_autre) order by premiere limit 1;
+    if v_old is not null and v_old <> p_vid then
+      insert into public.appareils(user_id, email, vid, empreinte, infos, ip)
+      values (u, lower(em), v_old, left(p_emp, 64), p_info, left(v_ip, 64)) on conflict (user_id, vid) do nothing;
+    end if;
+    return jsonb_build_object('refuse', true, 'ticket', coalesce(v_old, p_vid));
+  end if;
+
+  -- 2) compte encore en essai, connecté avec le même ticket qu'un compte plus ancien (essai déjà consommé)
+  --    ou qu'un compte que l'administrateur a bloqué : même traitement. Un compte déjà payant n'est jamais touché.
+  if acc->>'trialPro' = 'true' then
+    select exists (select 1 from public.appareils b join public.accounts x on x.user_id = b.user_id
+                    where b.vid = p_vid and b.user_id <> u and coalesce(x.data->>'role', '') <> 'admin'
+                      and (x.data->>'createdAt') < (acc->>'createdAt'))
+      into ancien;
+    select exists (select 1 from public.appareils b join public.accounts x on x.user_id = b.user_id
+                    where b.vid = p_vid and b.user_id <> u and x.data->>'blocked' = 'true')
+      into bloque;
+    if ancien or bloque then
+      perform set_config('em.interne', '1', true);
+      update public.accounts set data = data || jsonb_build_object('plan', 'standard', 'trialPro', false, 'essaiRefuse', true,
+           'motifRefus', case when bloque then 'même ticket qu''un compte bloqué' else 'même ticket du navigateur' end,
+           'blocked', bloque,
+           'expires', to_char((now() - interval '1 minute') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+       where user_id = u;
+      perform set_config('em.interne', '0', true);
+      perform public.alerte_ntfy('Earn Money : essai gratuit refuse', 'Un compte s''est vu refuser l''essai gratuit (meme ticket du navigateur qu''un autre compte, ou compte bloque). Voir sa fiche dans l''espace administrateur.');
+      return jsonb_build_object('refuse', true, 'ticket', p_vid);
+    end if;
+  end if;
+  return res;
 end $function$;
 revoke all on function public.enregistrer_appareil(text, text, jsonb) from public, anon;
 grant execute on function public.enregistrer_appareil(text, text, jsonb) to authenticated;

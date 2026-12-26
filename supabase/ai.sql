@@ -56,18 +56,34 @@ notify pgrst, 'reload schema';
 create or replace function public.protect_account() returns trigger language plpgsql as $function$
 begin
   new.updated_at := now();
-  if public.is_admin() then
+  -- l'administrateur, et la détection d'essai déjà utilisé (fonction enregistrer_appareil), peuvent tout modifier
+  if public.is_admin() or coalesce(current_setting('em.interne', true), '') = '1' then
     return new;
   end if;
   if tg_op = 'INSERT' then
-    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier')
+    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier' - 'essaiRefuse' - 'motifRefus')
       || jsonb_build_object('role', 'client', 'plan', 'pro', 'trialPro', true,
            'expires', to_char((now() + interval '14 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+    -- même numéro de téléphone qu'un autre compte : l'essai gratuit est déjà consommé, pas de nouveaux 14 jours
+    if coalesce(new.data->>'phone', '') <> '' and exists (
+         select 1 from public.accounts x
+          where x.email <> new.email and x.data->>'phone' = new.data->>'phone' and coalesce(x.data->>'role', '') <> 'admin') then
+      new.data := new.data || jsonb_build_object('plan', 'standard', 'trialPro', false, 'essaiRefuse', true,
+           'motifRefus', 'même numéro de téléphone',
+           'blocked', exists (select 1 from public.accounts x where x.email <> new.email and x.data->>'phone' = new.data->>'phone'
+                               and coalesce(x.data->>'role', '') <> 'admin' and x.data->>'blocked' = 'true'),
+           'expires', to_char((now() - interval '1 minute') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+      begin
+        perform public.alerte_ntfy('Earn Money : essai gratuit refuse', 'Un nouveau compte s''est vu refuser l''essai gratuit (meme numero de telephone qu''un compte plus ancien). Voir sa fiche dans l''espace administrateur.');
+      exception when others then null;
+      end;
+    end if;
   else
     new.email := old.email;
     new.user_id := old.user_id;
-    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier')
-      || jsonb_strip_nulls(jsonb_build_object('blocked', old.data->'blocked', 'role', old.data->'role', 'expires', old.data->'expires', 'plan', old.data->'plan', 'panier', old.data->'panier'));
+    new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier' - 'essaiRefuse' - 'motifRefus')
+      || jsonb_strip_nulls(jsonb_build_object('blocked', old.data->'blocked', 'role', old.data->'role', 'expires', old.data->'expires', 'plan', old.data->'plan', 'panier', old.data->'panier',
+           'essaiRefuse', old.data->'essaiRefuse', 'motifRefus', old.data->'motifRefus'));
   end if;
   return new;
 end $function$;
