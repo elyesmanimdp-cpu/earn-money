@@ -55,6 +55,53 @@ begin
 end $function$;
 revoke all on function public.alerte_ntfy(text, text) from public, anon, authenticated;
 
+-- Inscription refusée AVANT la création du compte : même numéro de téléphone ou même ticket qu'un compte existant.
+-- Appelée par le formulaire d'inscription (même sans compte). Renvoie aussi le ticket du compte d'origine,
+-- que le site glisse dans le navigateur (au cas où la mémoire aurait été effacée).
+create table if not exists public.tentatives(
+  id bigint generated always as identity primary key,
+  t timestamptz not null default now(),
+  email text, phone text, vid text, ip text, motif text
+);
+create index if not exists tentatives_phone on public.tentatives(phone);
+create index if not exists tentatives_vid on public.tentatives(vid);
+alter table public.tentatives enable row level security;
+drop policy if exists tentatives_lecture on public.tentatives;
+create policy tentatives_lecture on public.tentatives for select to authenticated using (public.is_admin());
+revoke all on public.tentatives from anon, authenticated;
+grant select on public.tentatives to authenticated;
+
+create or replace function public.inscription_autorisee(p_email text, p_phone text, p_vid text) returns jsonb
+language plpgsql security definer set search_path = public as $function$
+declare h json; v_ip text; v_mail text := lower(btrim(coalesce(p_email, ''))); x record; motif text; v_old text;
+begin
+  if coalesce(p_phone, '') !~ '^[0-9]{8}$' or length(coalesce(p_vid, '')) not between 8 and 40 then
+    return jsonb_build_object('ok', true);
+  end if;
+  select a.email, a.data->>'blocked' = 'true' as bloque into x from public.accounts a
+   where a.data->>'phone' = p_phone and a.email <> v_mail and coalesce(a.data->>'role', '') <> 'admin' limit 1;
+  if found then
+    motif := 'même numéro de téléphone';
+    select vid into v_old from public.appareils where email = lower(x.email) order by premiere limit 1;
+  else
+    select a.email, a.data->>'blocked' = 'true' as bloque into x
+      from public.appareils b join public.accounts a on a.user_id = b.user_id
+     where b.vid = p_vid and a.email <> v_mail and coalesce(a.data->>'role', '') <> 'admin' limit 1;
+    if found then motif := 'même ticket du navigateur'; end if;
+  end if;
+  if motif is null then return jsonb_build_object('ok', true); end if;
+  begin h := current_setting('request.headers', true)::json; exception when others then h := null; end;
+  v_ip := nullif(btrim(split_part(coalesce(h->>'x-forwarded-for', ''), ',', 1)), '');
+  insert into public.tentatives(email, phone, vid, ip, motif) values (left(v_mail, 120), p_phone, p_vid, left(v_ip, 64), motif);
+  begin
+    perform public.alerte_ntfy('Earn Money : inscription refusee', 'Une inscription a ete refusee (' || motif || '). Voir la fiche du compte d''origine dans l''espace administrateur.');
+  exception when others then null;
+  end;
+  return jsonb_build_object('ok', false, 'bloque', coalesce(x.bloque, false), 'ticket', coalesce(v_old, p_vid));
+end $function$;
+revoke all on function public.inscription_autorisee(text, text, text) from public;
+grant execute on function public.inscription_autorisee(text, text, text) to anon, authenticated;
+
 -- Le client enregistre son appareil (le serveur ajoute l'adresse IP). Aucun droit d'écriture direct.
 create or replace function public.enregistrer_appareil(p_vid text, p_emp text, p_info jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $function$

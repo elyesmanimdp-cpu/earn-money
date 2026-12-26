@@ -433,13 +433,14 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
         <label for="fCity">Ville</label>
         <input id="fCity" type="text" list="villes" autocomplete="address-level2" placeholder="ex. Tunis">
         <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fNews" checked style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture chaque jour de bourse vers 16 h (récap de la séance et de mes actions)</label>
+        <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:10px;cursor:pointer"><input type="checkbox" id="fCgu" style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> <span>J’ai lu et j’accepte les <a href="#" class="cguLink">conditions d’utilisation</a>.</span></label>
       </div>
       <label for="fEmail">Adresse e-mail</label>
       <input id="fEmail" type="email" required autocomplete="email">
       <div id="passRow"><label for="fPass">Mot de passe</label>
       <input id="fPass" type="password" required autocomplete="current-password"></div>
+      <div class="muted" style="font-size:12px;margin-top:8px"><a href="#" class="cguLink">Conditions d’utilisation et données personnelles</a></div>
       <div id="offreNote" style="font-size:13px;margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(201,162,39,.12);color:var(--ink)"><b>Offre de lancement :</b> <span id="offreTxt">14 jours d’essai Pro offerts</span> à l’inscription, sans carte bancaire.</div>
-      <div id="appNote" class="muted" style="font-size:12px;margin-top:6px">Pour éviter qu’on reprenne l’essai gratuit avec un autre e-mail, nous enregistrons le type d’appareil et l’adresse IP à l’inscription et à la connexion.</div>
       <div id="signNote" class="muted" style="display:none;font-size:13px;margin-top:10px">Tu vas recevoir un e-mail de validation avec un lien pour choisir ton mot de passe et finaliser ton inscription.</div>
       <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label>
       <div class="err" id="authErr"></div>
@@ -510,6 +511,15 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
     </div>
   </div>
 </div>
+<div class="modal" id="cguModal"><div class="card" style="max-width:640px;width:100%;max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">Conditions d’utilisation</h3><button class="btn small" id="cguClose">Fermer</button></div>
+<div style="margin-top:10px;font-size:14px;line-height:1.55">
+<p><b>1. Un simulateur de formation.</b> Earn Money est un simulateur de la Bourse de Tunis. Le capital de 40 000 DT est fictif : aucun ordre réel n’est passé et aucun gain réel n’est possible. Le service ne constitue pas un conseil en investissement.</p>
+<p><b>2. Essai gratuit.</b> Chaque nouvelle personne bénéficie d’un essai Pro gratuit de 14 jours, <b>une seule fois</b>. Au-delà, l’accès se poursuit par abonnement, en nous contactant.</p>
+<p><b>3. Données collectées.</b> Pour créer et gérer votre compte, nous enregistrons votre nom, votre adresse e-mail, votre téléphone, votre adresse et votre ville. Pour la sécurité du service, nous enregistrons aussi des informations techniques de connexion (appareil, navigateur, adresse IP, dates de connexion). Ces informations ne sont ni vendues ni cédées à des tiers ; elles ne sont partagées qu’avec les prestataires techniques nécessaires au fonctionnement du service (hébergement, envoi d’e-mails).</p>
+<p><b>4. Vos droits.</b> Vous pouvez demander à tout moment l’accès à vos données, leur correction ou leur suppression, en nous contactant. Le traitement est soumis à la loi tunisienne sur la protection des données à caractère personnel.</p>
+<p><b>5. Suspension.</b> Un compte peut être suspendu en cas d’abus ou de tentative de contourner les présentes conditions.</p>
+<p><b>6. Contact.</b> <span id="cguTel"></span> · <span id="cguMail"></span></p>
+</div></div></div>
 <div class="modal" id="ficheModal"><div class="card" style="max-width:720px;width:100%;max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="fTitle" style="margin:0">Fiche mémo</h3><button class="btn small" id="fClose">Fermer</button></div><div id="fBody" style="margin-top:10px"></div></div></div>
 <div class="modal" id="subModal"><div class="card" style="max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="sbTitle" style="margin:0">Abonnement</h3><button class="btn small" id="sbClose">Fermer</button></div><div id="sbBody" style="margin-top:10px"></div></div></div>
 <div class="modal" id="newsModal"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="nTitle" style="margin:0">Actualités</h3><button class="btn small" id="nClose">Fermer</button></div>
@@ -1485,6 +1495,8 @@ let signup=false;
 const $=id=>document.getElementById(id);
 /* inscription avec e-mail de validation (lien, puis choix du mot de passe) : activée, l’envoi d’e-mails passe par Brevo */
 const EMAIL_VERIF=true;
+document.querySelectorAll('.cguLink').forEach(l=>l.onclick=e=>{e.preventDefault();$('cguTel').textContent=CONTACT_TEL;$('cguMail').textContent=CONTACT_EMAIL;$('cguModal').style.display='grid'});
+$('cguClose').onclick=()=>{$('cguModal').style.display='none'};
 function setMode(s){signup=s;$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro offerts';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
@@ -1503,7 +1515,7 @@ $('authForm').onsubmit=async e=>{e.preventDefault();if(ONLINE)return onlineSubmi
   const u=users();const err=m=>{$('authErr').textContent=m};
   const h=await hash(pw);
   if(signup){const fi=$('fFirst').value.trim(),la=$('fLast').value.trim(),ph=normPhone($('fPhone').value),ad=$('fAddr').value.trim(),ci=$('fCity').value.trim();
-    if(!fi||!la)return err('Indique ton prénom et ton nom.');
+    if(!$('fCgu').checked)return err('Pour créer ton compte, accepte les conditions d’utilisation.');if(!fi||!la)return err('Indique ton prénom et ton nom.');
     if(ph.length!==8)return err('Le numéro de téléphone doit contenir 8 chiffres.');
     if(!ad)return err('Indique ton adresse.');if(!ci)return err('Indique ta ville.');
     if(pw.length<6)return err('Le mot de passe doit contenir au moins 6 caractères.');
@@ -1518,8 +1530,12 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
   const btn=$('authBtn');btn.disabled=true;err('');store.set('sb_keep',signup?true:$('fRemember').checked);
   try{let user;
     if(signup){const fi=$('fFirst').value.trim(),la=$('fLast').value.trim(),ph=normPhone($('fPhone').value),ad=$('fAddr').value.trim(),ci=$('fCity').value.trim();
-      if(!fi||!la)return err('Indique ton prénom et ton nom.');if(ph.length!==8)return err('Le numéro de téléphone doit contenir 8 chiffres.');
+      if(!$('fCgu').checked)return err('Pour créer ton compte, accepte les conditions d’utilisation.');if(!fi||!la)return err('Indique ton prénom et ton nom.');if(ph.length!==8)return err('Le numéro de téléphone doit contenir 8 chiffres.');
       if(!ad)return err('Indique ton adresse.');if(!ci)return err('Indique ta ville.');
+      /* essai gratuit déjà utilisé (même numéro ou même ticket) : on refuse la création du compte */
+      try{const{data:chk}=await sb.rpc('inscription_autorisee',{p_email:em,p_phone:ph,p_vid:track.vid()});
+        if(chk&&chk.ok===false){if(chk.ticket){try{localStorage.setItem('em_vid',chk.ticket)}catch(e){}}
+          return err(chk.bloque?`Votre compte a été suspendu. Pour le réactiver, merci de contacter le ${CONTACT_TEL}.`:`Vous avez déjà bénéficié de l’essai gratuit avec un autre compte : la création d’un nouveau compte n’est pas possible. Pour continuer, merci de souscrire un abonnement en contactant le ${CONTACT_TEL}.`)}}catch(e){}
       if(!EMAIL_VERIF){if(pw.length<6)return err('Le mot de passe doit contenir au moins 6 caractères.');
         const pend=store.get('sb_pending',{})||{};pend[em]={prenom:fi,nom:la,name:fi+' '+la,phone:ph,address:ad,city:ci,newsletter:$('fNews').checked};store.set('sb_pending',pend);
         const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
@@ -2819,14 +2835,16 @@ async function adminAiChats(em){const box=$('aiAdm');if(!box)return;if(!sb){box.
     box.innerHTML=`<div class="muted" style="font-size:13px;margin-bottom:8px">${C.length} discussion(s) · ${C.reduce((x,c)=>x+c.m.filter(m=>m.r==='u').length,0)} question(s)</div>`+C.map(c=>`<details style="border-top:1px solid var(--line);padding:8px 0"><summary style="cursor:pointer"><b>${esc((c.m.find(m=>m.r==='u')||{}).t||'Discussion').slice(0,90)}</b> <span class="muted" style="font-size:12px">· ${fdt(new Date(c.m[c.m.length-1].ts).toISOString())}</span></summary>${c.m.map(m=>`<div style="margin:6px 0;padding:7px 10px;border-radius:10px;font-size:13.5px;line-height:1.45;${m.r==='u'?'background:rgba(127,127,127,.12)':'border:1px solid var(--line)'}"><div class="muted" style="font-size:11px;margin-bottom:2px">${m.r==='u'?'Client':'Assistant'} · ${fdt(new Date(m.ts).toISOString())}</div>${m.r==='u'?esc(m.t):aiMd(m.t)}</div>`).join('')}</details>`).join('')}
   catch(e){console.warn(e);box.innerHTML='<span class="muted">Impossible de charger les échanges.</span>'}}
 /* Fiche client (admin) : appareils, adresse IP et autres comptes qui leur ressemblent. */
+const rows0=r=>(r&&r.data)||[];
 async function chargeAppareil(em){const box=$('appInfo');if(!box||!ONLINE||!sb)return;const a=users()[em];if(!a||a.role==='admin')return;
-  try{const[ap,li,cx]=await Promise.all([sb.from('appareils').select('*').eq('email',em).order('derniere',{ascending:false}),sb.rpc('comptes_lies',{p_email:em}),sb.from('connexions').select('t,ip,vid').eq('email',em).order('t',{ascending:false}).limit(15)]);const cons=(cx&&cx.data)||[];
+  try{const[ap,li,cx]=await Promise.all([sb.from('appareils').select('*').eq('email',em).order('derniere',{ascending:false}),sb.rpc('comptes_lies',{p_email:em}),sb.from('connexions').select('t,ip,vid').eq('email',em).order('t',{ascending:false}).limit(15)]);const cons=(cx&&cx.data)||[];let tent=[];try{const vids=[...new Set(rows0(ap).map(r=>r.vid))].filter(v=>/^[A-Za-z0-9]+$/.test(v));const ph=String(a.phone||'').replace(/\D/g,'');const cond=[ph?`phone.eq.${ph}`:'',vids.length?`vid.in.(${vids.join(',')})`:''].filter(Boolean).join(',');if(cond){const tr=await sb.from('tentatives').select('*').or(cond).order('t',{ascending:false}).limit(10);tent=tr.data||[]}}catch(e){}
     if(ap.error)throw ap.error;const rows=ap.data||[],liés=Array.isArray(li.data)?li.data:[];
     const nomApp=i=>{const n=i&&i.nav||'';const nav=/Edg\//.test(n)?'Edge':/OPR\/|Opera/.test(n)?'Opera':/Firefox/.test(n)?'Firefox':/Chrome/.test(n)?'Chrome':/Safari/.test(n)?'Safari':'navigateur';return nav+' · '+(i&&i.sys||'?')+' · '+(i&&i.mob?'téléphone':'ordinateur')};
     box.innerHTML=`<div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Appareil et connexion</h3>
       ${a.essaiRefuse?`<div style="margin-bottom:10px;padding:8px 10px;border-radius:8px;background:rgba(214,69,69,.12)"><b class="down">${a.blocked?'Compte bloqué à l’inscription':'Essai gratuit refusé'}</b> : ${esc(a.motifRefus||'')}. ${a.blocked?'Il est lié à un compte que tu avais bloqué.':'Le client a été prévenu qu’il avait déjà bénéficié de la gratuité.'} Pour lui accorder quand même un accès, utilise les boutons d’accès ci-dessus.</div>`:''}
       <div class="muted" style="font-size:13px;margin-bottom:8px">Téléphone : <b style="color:var(--ink)">${esc(fmtPhone(a.phone||'')||'non indiqué')}</b></div>
       ${rows.length?rows.map(r=>`<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--line)">${esc(nomApp(r.infos))} · écran ${esc((r.infos||{}).ecran||'?')} · ${esc((r.infos||{}).langue||'?')} · ${esc((r.infos||{}).fuseau||'?')}<br><span class="muted">IP <b style="color:var(--ink)">${esc(r.ip||'?')}</b> · empreinte ${esc((r.empreinte||'').slice(0,8))} · ticket ${esc((r.vid||'').slice(0,8))} · vu ${r.nb} fois, dernière le ${fdt(r.derniere)}</span></div>`).join(''):'<div class="muted" style="font-size:13px">Aucun appareil enregistré pour ce compte (inscrit avant cette fonction, ou pas encore reconnecté).</div>'}
+      ${tent.length?`<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(214,69,69,.10)"><b>Inscriptions refusées liées à ce compte</b>${tent.map(t=>`<div style="font-size:13px;padding:2px 0"><span class="muted">${fdt(t.t)}</span> · ${esc(t.email||'?')} · <span class="muted">${esc(t.motif||'')} · IP ${esc(t.ip||'?')}</span></div>`).join('')}</div>`:''}
       ${cons.length?`<div style="margin-top:10px"><b style="font-size:13px">Dernières connexions</b>${cons.map(c=>`<div style="font-size:13px;padding:2px 0"><span class="muted">${fdt(c.t)}</span> · IP <b>${esc(c.ip||'?')}</b>${c.vid?` · <span class="muted">ticket ${esc(c.vid.slice(0,8))}</span>`:''}</div>`).join('')}<div class="muted" style="font-size:12px">${new Set(cons.map(c=>c.ip)).size} adresse(s) IP différente(s) sur ces ${cons.length} connexions.</div></div>`:''}
       ${liés.length?`<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(214,69,69,.10)"><b>⚠ Autres comptes qui lui ressemblent :</b>${liés.map(x=>{const sc=x.score||0,niv=sc>=70?['très probable','down']:sc>=40?['probable','down']:['possible','muted'];return`<div style="font-size:13px;padding:3px 0"><b class="num ${niv[1]}">${sc} %</b> <span class="${niv[1]}">${niv[0]}</span> · <a href="#client/${encodeURIComponent(x.email)}">${esc(x.email)}</a><br><span class="muted">${esc(x.motif)}</span></div>`}).join('')}<div class="muted" style="font-size:12px;margin-top:4px">Le score est un indice, pas une preuve : deux proches peuvent partager un téléphone ou une connexion. À toi de décider.</div></div>`:'<div class="muted" style="font-size:13px;margin-top:8px">Aucun autre compte ne lui ressemble.</div>'}</div>`}
   catch(x){box.innerHTML=`<div class="card muted" style="margin-bottom:14px;font-size:13px">Appareil et connexion : indisponible pour le moment (${esc(x.message||x)}).</div>`}}
