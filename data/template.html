@@ -2597,7 +2597,24 @@ function pageApprenti(){if(!isAdmin()){location.hash='#accueil';return}
       ${TI?`<p class="muted" style="font-size:12px;margin-top:8px"><b>Nombre de titres des sociétés</b> (pour la part du capital et la taille) : ${TI.nb||0} valeurs, d’après la lettre de la Bourse de ${String((TI.lettre_date||[])[1]||'').padStart(2,'0')}/${(TI.lettre_date||[])[0]||''}, relevées le ${dfr(TI.maj)}. Dernière vérification : ${dfr(TI.verif||TI.maj)}.${TI.dernier_illisible&&(TI.dernier_illisible[0]*100+TI.dernier_illisible[1])>((TI.lettre_date||[0,0])[0]*100+(TI.lettre_date||[0,0])[1])?`<br><span style="color:var(--warn,#a86a00)">La lettre de ${String(TI.dernier_illisible[1]).padStart(2,'0')}/${TI.dernier_illisible[0]} est parue mais le script n’a pas pu la lire : les chiffres n’ont pas été mis à jour.</span>`:''}</p>`:''}
       <p class="muted" style="font-size:12px;margin-top:8px">${fiab} Simulateur pédagogique, pas un conseil en investissement.</p>`)}
   else c7=sec('7. Comportement des intervenants (carnet d’ordres de Tunisie Valeurs)',true,`${G}<p class="muted">Pas encore de données : le premier relevé arrive à la prochaine mise à jour du soir.</p>`);
-  V().innerHTML=head+`<div class="muted" style="margin:-6px 0 12px;font-size:13px">Suivi depuis le ${dfr(A.depuis)} · ${C.jours||0} jour(s) évalué(s) · ${J.length} séance(s) au journal</div>`+cm+c1+c2+c3+c4+c5+c5b+c6+c7}
+  let c8='';
+  const RO=(typeof DATA!=='undefined'&&DATA.rotation&&DATA.rotation.rot!=null)?DATA.rotation:null;
+  if(RO){
+    const pc2=x=>F2.format(x*100)+' %',mm=m=>m.slice(5)+'/'+m.slice(0,4);
+    const col=RO.cle?(RO.cle.startsWith('agite')?'#b45309':RO.cle.startsWith('endormi')?'#475569':'#166534'):'inherit';
+    const hk=Object.keys(RO.hist||{}),hmax=Math.max(...hk.map(k=>RO.hist[k]),RO.rot||0)||1;
+    const bar=(lib,v,coul)=>`<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0"><span style="width:58px">${lib}</span><div style="flex:1;background:#e5e7eb;border-radius:4px;height:10px"><div style="width:${Math.min(100,v/hmax*100)}%;background:${coul};height:10px;border-radius:4px"></div></div><b style="width:62px;text-align:right">${pc2(v)}</b></div>`;
+    c8=sec('8. Analyse du marché (rotation des titres)',true,`
+      <p style="font-size:14px;line-height:1.5;margin:6px 0"><b style="color:${col}">${esc(RO.verdict||'Pas assez de recul pour conclure.')}</b></p>
+      <div class="muted" style="font-size:12px;margin-bottom:8px">Mois ${mm(RO.mois)} : ${RO.ecoulees} séance(s) écoulée(s) au ${dfr(RO.dernier)}, ${RO.restantes} restante(s) (lundi à vendredi, jours fériés non connus) · ${RO.nb_valeurs} valeurs · TUNINDEX depuis le début du mois : <b>${RO.var_indice==null?'–':(RO.var_indice>0?'+':'')+F2.format(RO.var_indice*100)+' %'}</b></div>
+      ${bar('Ce mois',RO.rot,'#b45309')}${bar('Habitude',RO.ref||0,'#64748b')}
+      <p style="font-size:13px;margin:6px 0">Rotation estimée du mois : <b>${pc2(RO.rot)}</b> du flottant · habitude (médiane des ${hk.length} derniers mois entiers) : <b>${pc2(RO.ref||0)}</b> · rapport : <b>${RO.rapport==null?'–':F2.format(RO.rapport)+' fois'}</b></p>
+      <div class="muted" style="font-size:12px;line-height:1.5">Comment c’est calculé : pour chaque valeur, volume du mois déjà échangé + moyenne par séance × séances restantes = volume estimé du mois ; divisé par le nombre de titres du flottant = rotation. La rotation du marché est la moyenne des rotations pondérée par la part de capitalisation. Plus de 1,3 fois l’habitude : marché agité ; moins de 0,7 fois : marché endormi. Indice : hausse ou baisse d’au moins 1 % depuis le début du mois. C’est une estimation, pas une prévision ; elle est peu fiable pendant les premières séances du mois.</div>
+      <h4 style="margin:14px 0 4px">Valeurs à plus forte rotation (estimée)</h4>
+      <div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:13px"><tr><th>Valeur</th><th>Rotation du mois</th><th>Volume estimé</th><th>Poids</th></tr>${(RO.top||[]).map(x=>`<tr><td>${esc(x[0])}</td><td>${pc2(x[1])}</td><td>${new Intl.NumberFormat('fr-FR').format(x[2])}</td><td>${F2.format(x[3])} %</td></tr>`).join('')}</table></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Une valeur de très petit poids peut afficher une forte rotation sans effet sur le marché.</div>`)
+  }
+  V().innerHTML=head+`<div class="muted" style="margin:-6px 0 12px;font-size:13px">Suivi depuis le ${dfr(A.depuis)} · ${C.jours||0} jour(s) évalué(s) · ${J.length} séance(s) au journal</div>`+cm+c1+c2+c3+c4+c5+c5b+c6+c7+c8}
 /* ---------- Admin : comparer les scénarios de pondération (alertes et backtest) ---------- */
 const SCENARIOS=[
  ['actuelle','Actuelle (fond 2 · moyen 1 · nerveux 0,5)',{mm200:2,x50200:2,adx:2,mm50:1,x2050:1,macd:1,obv:1,div:1,per:1,rdt:1,rr:1,rsi:.5,stoch:.5,vol:.5,alerte:.5,cycle:.5,reb:0},4],
