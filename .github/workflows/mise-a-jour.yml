@@ -96,6 +96,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html data.js sw.js _site/
+          cp robots.txt sitemap.xml _site/
           cp google64cd5c63776dd237.html _site/   # verification de propriete Google Search Console
           cp -r lib _site/ 2>/dev/null || true
           cp -r audio _site/ 2>/dev/null || true
