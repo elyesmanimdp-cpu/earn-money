@@ -41,6 +41,15 @@ begin
     return jsonb_build_object('piege', exists (select 1 from public.pieges where user_id = u and resultat = 'en cours'));
   end if;
   if coalesce(acc->>'enAttente', '') <> 'true' or coalesce(acc->>'blocked', '') = 'true' then return '{}'::jsonb; end if;
+  -- test déjà passé au moment de « Créer mon compte » : on rétablit son essai, on ne le piège pas une deuxième fois
+  if exists (select 1 from auth.users where id = u and coalesce(raw_user_meta_data->>'piegeOk', '') = 'true') then
+    perform set_config('em.interne', '1', true);
+    update public.accounts set data = (data - 'enAttente') || jsonb_build_object('plan', 'pro', 'trialPro', true, 'alerteRess', 'true',
+           'expires', to_char(((acc->>'createdAt')::timestamptz + interval '14 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+     where user_id = u;
+    perform set_config('em.interne', '0', true);
+    return '{}'::jsonb;
+  end if;
   -- compte bloqué ou échu qui lui ressemble le plus (mêmes indices que enregistrer_appareil), avec un numéro à 8 chiffres
   with sig as (
     select b.email as e, 50 as pts from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.vid = a.vid and b.user_id <> a.user_id where a.user_id = u
@@ -88,6 +97,7 @@ begin
   if exists (select 1 from public.accounts where user_id = u) then return '{}'::jsonb; end if;
   select lower(email), raw_user_meta_data into v_em, meta from auth.users where id = u;
   if v_em is null or coalesce(meta->>'needPass', '') <> 'true' then return '{}'::jsonb; end if;
+  if coalesce(meta->>'piegeOk', '') = 'true' then return '{}'::jsonb; end if;   -- test déjà passé au moment de « Créer mon compte »
   select * into p from public.pieges where user_id = u;
   if found then
     if p.resultat = 'piégé' then return jsonb_build_object('bloque', true); end if;
@@ -140,6 +150,76 @@ begin
 end $function$;
 revoke all on function public.bloquer_piege() from public, anon;
 grant execute on function public.bloquer_piege() to authenticated;
+
+-- AU CLIC SUR « Créer mon compte » (avant même l'e-mail de validation) : même piège, sans compte ni session.
+-- Indices : ticket du navigateur (50), numéro de téléphone (40), empreinte (20), adresse IP (15) ; piège à partir de 30,
+-- seulement si le compte ressemblant est bloqué ou échu et a un numéro à 8 chiffres.
+create or replace function public._piege_suspect(p_phone text, p_vid text, p_emp text, p_ip text)
+returns table(o_email text, o_phone text)
+language plpgsql security definer set search_path = public as $function$
+begin
+  return query
+  with sig as (
+    select lower(a.email) as e, 50 as pts from public.appareils a where length(coalesce(p_vid, '')) >= 8 and a.vid = p_vid
+    union all
+    select lower(a.email), 20 from public.appareils a where coalesce(p_emp, '') <> '' and a.empreinte = p_emp
+    union all
+    select lower(a.email), 15 from public.appareils a where coalesce(p_ip, '') <> '' and a.ip = p_ip
+    union all
+    select lower(c.email), 40 from public.accounts c where coalesce(p_phone, '') ~ '^[0-9]{8}$' and c.data->>'phone' = p_phone
+  ), uniq as (select distinct e, pts from sig), tot as (select e, least(100, sum(pts)) as sc from uniq group by e)
+  select x.email::text, (x.data->>'phone')::text
+    from tot t join public.accounts x on lower(x.email) = t.e
+   where t.sc >= 30 and coalesce(x.data->>'role', '') <> 'admin'
+     and (x.data->>'blocked' = 'true' or (x.data->>'expires')::timestamptz < now())
+     and coalesce(x.data->>'phone', '') ~ '^[0-9]{8}$'
+   order by t.sc desc limit 1;
+end $function$;
+revoke all on function public._piege_suspect(text, text, text, text) from public, anon, authenticated;
+
+create or replace function public.piege_inscription(p_email text, p_phone text, p_vid text, p_emp text) returns jsonb
+language plpgsql security definer set search_path = public as $function$
+declare h json; v_ip text; o record;
+begin
+  if coalesce(p_phone, '') !~ '^[0-9]{8}$' or length(coalesce(p_vid, '')) not between 8 and 40 then return '{}'::jsonb; end if;
+  begin h := current_setting('request.headers', true)::json; exception when others then h := null; end;
+  v_ip := nullif(btrim(split_part(coalesce(h->>'x-forwarded-for', ''), ',', 1)), '');
+  select * into o from public._piege_suspect(p_phone, p_vid, left(p_emp, 64), v_ip);
+  if not found then return '{}'::jsonb; end if;
+  return jsonb_build_object('piege', true, 'tel', o.o_phone || '0');
+end $function$;
+revoke all on function public.piege_inscription(text, text, text, text) from public;
+grant execute on function public.piege_inscription(text, text, text, text) to anon, authenticated;
+
+create or replace function public.valider_piege_inscription(p_email text, p_phone_ins text, p_vid text, p_emp text, p_phone text, p_adresse text, p_ville text) returns jsonb
+language plpgsql security definer set search_path = public as $function$
+declare h json; v_ip text; o record; d text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
+        v_ad text := left(btrim(coalesce(p_adresse, '')), 200); v_vi text := left(btrim(coalesce(p_ville, '')), 80);
+        v_mail text := left(lower(btrim(coalesce(p_email, ''))), 120);
+begin
+  if length(d) > 8 then return jsonb_build_object('ok', false, 'erreur', 'trop'); end if;
+  if length(d) < 8 then return jsonb_build_object('ok', false, 'erreur', 'court'); end if;
+  if v_ad = '' or v_vi = '' then return jsonb_build_object('ok', false, 'erreur', 'incomplet'); end if;
+  if coalesce(p_phone_ins, '') !~ '^[0-9]{8}$' or length(coalesce(p_vid, '')) not between 8 and 40 then return jsonb_build_object('ok', true); end if;
+  begin h := current_setting('request.headers', true)::json; exception when others then h := null; end;
+  v_ip := nullif(btrim(split_part(coalesce(h->>'x-forwarded-for', ''), ',', 1)), '');
+  select * into o from public._piege_suspect(p_phone_ins, p_vid, left(p_emp, 64), v_ip);
+  if not found then return jsonb_build_object('ok', true); end if;
+  if d = o.o_phone then
+    insert into public.tentatives(email, phone, vid, ip, motif)
+    values (v_mail, o.o_phone, p_vid, left(v_ip, 64), left('piège : a gardé le numéro d''un compte bloqué ou échu (téléphone saisi d''abord : ' || p_phone_ins || ')', 200));
+    begin
+      perform public.alerte_ntfy('Earn Money : piege reussi', 'Une inscription a ete refusee : elle a garde le numero d''un compte bloque ou echu. Voir la fiche du compte d''origine dans l''espace administrateur.');
+    exception when others then null;
+    end;
+    return jsonb_build_object('ok', true, 'bloque', true);
+  end if;
+  insert into public.tentatives(email, phone, vid, ip, motif)
+  values (v_mail, o.o_phone, p_vid, left(v_ip, 64), left('piège : test validé, pas de suspicion (téléphone saisi d''abord : ' || p_phone_ins || ', puis : ' || d || ')', 200));
+  return jsonb_build_object('ok', true);
+end $function$;
+revoke all on function public.valider_piege_inscription(text, text, text, text, text, text, text) from public;
+grant execute on function public.valider_piege_inscription(text, text, text, text, text, text, text) to anon, authenticated;
 
 -- Ce que l'écran de fiche affiche : téléphone pré-rempli (numéro de l'autre compte + 0).
 create or replace function public.fiche_a_valider() returns jsonb
