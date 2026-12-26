@@ -1,0 +1,39 @@
+name: E-mail d'activation de l'essai gratuit
+
+# Toutes les 10 minutes : envoie un e-mail aux clients dont l'administrateur vient d'activer l'essai
+# (bouton « Activer ses 14 jours d'essai Pro » de la fiche client). Un seul e-mail par activation.
+# Manuel : essai = un e-mail a l'administrateur seul ; clients = envoi reel.
+
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+    inputs:
+      envoi:
+        description: 'Destinataires'
+        type: choice
+        options: [essai, clients]
+        default: clients
+
+jobs:
+  activation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Envoyer les e-mails d'activation
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          if [ "${{ inputs.envoi }}" = "essai" ]; then
+            python scripts/activation.py --test
+          else
+            python scripts/activation.py
+          fi
