@@ -223,7 +223,7 @@ language plpgsql security definer set search_path = public as $function$
 declare r jsonb;
 begin
   if not public.is_admin() then raise exception 'reserve a l''administrateur'; end if;
-  with moi as (select * from appareils where email = lower(p_email)),
+  with moi as (select ap.* from appareils ap where ap.user_id in (select user_id from accounts where lower(email) = lower(p_email))),
   sig as (
     select b.email, 50 as pts, 'même ticket du navigateur' as motif
       from moi a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.vid = a.vid and b.email <> a.email
@@ -254,7 +254,8 @@ language plpgsql security definer set search_path = public as $function$
 declare r jsonb;
 begin
   if not public.is_admin() then raise exception 'reserve a l''administrateur'; end if;
-  with sig as (
+  with appareils as (select ap.* from public.appareils ap where exists (select 1 from accounts xa where xa.user_id = ap.user_id)),
+  sig as (
     select a.email as e, b.email as autre, 50 as pts
       from appareils a join appareils b on exists (select 1 from accounts xx where xx.user_id = b.user_id) and b.vid = a.vid and b.email <> a.email
     union all
