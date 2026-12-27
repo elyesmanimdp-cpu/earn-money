@@ -54,7 +54,8 @@ input:focus,select:focus{outline:2px solid var(--brand);outline-offset:-1px}
 .btn.small{padding:6px 10px;font-size:13px}
 .switch{margin-top:14px;text-align:center;font-size:14px;color:var(--muted)}
 .switch button{background:none;border:0;color:var(--brand);cursor:pointer;font-weight:600;padding:0}
-.err{color:var(--down);font-size:14px;margin-top:10px;min-height:1em}
+.err{color:var(--down);font-size:14px;margin-top:10px;min-height:0}
+.err:empty{margin-top:0}
 .note{font-size:12px;color:var(--muted);margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 
 /* ---------- structure ---------- */
@@ -445,8 +446,8 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <input id="fEmail" type="email" required autocomplete="email">
       <div id="passRow"><label for="fPass">Mot de passe</label>
       <input id="fPass" type="password" required autocomplete="current-password"></div>
-      <div class="muted" style="font-size:12px;margin-top:8px"><a href="#" class="cguLink">Conditions d’utilisation et données personnelles</a></div>
-      <div id="offreNote" style="font-size:13px;margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(201,162,39,.12);color:var(--ink)"><b>Offre de lancement :</b> <span id="offreTxt">14 jours d’essai Pro offerts</span> à l’inscription, sans carte bancaire.</div>
+      <div class="muted" id="cguLine" style="display:none;font-size:12px;margin-top:8px"><a href="#" class="cguLink">Conditions d’utilisation et données personnelles</a></div>
+      <div id="offreNote" style="display:none;font-size:13px;margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(201,162,39,.12);color:var(--ink)"><b>Offre de lancement :</b> <span id="offreTxt">14 jours d’essai Pro offerts</span> à l’inscription, sans carte bancaire.</div>
       <div id="signNote" class="muted" style="display:none;font-size:13px;margin-top:10px">Tu vas recevoir un e-mail de validation avec un lien pour choisir ton mot de passe et finaliser ton inscription.</div>
       <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label>
       <div class="err" id="authErr"></div>
@@ -1543,7 +1544,7 @@ const $=id=>document.getElementById(id);
 const EMAIL_VERIF=true;
 document.querySelectorAll('.cguLink').forEach(l=>l.onclick=e=>{e.preventDefault();$('cguTel').textContent=CONTACT_TEL;$('cguMail').textContent=CONTACT_EMAIL;$('cguModal').style.display='grid'});
 $('cguClose').onclick=()=>{$('cguModal').style.display='none'};
-function setMode(s){signup=s;$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro offerts';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
+function setMode(s){signup=s;$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro offerts';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('cguLine').style.display=s?'':'none';$('offreNote').style.display=s?'':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').textContent=s?'Créer un compte':'Connexion';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('googleTxt').textContent=s?'S’inscrire avec Google':'Continuer avec Google';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
