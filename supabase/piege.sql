@@ -264,6 +264,15 @@ begin
       perform set_config('em.interne', '0', true);
     end if;
     update public.pieges set resultat = 'piégé', tel_saisi = d, adresse_saisie = v_ad, ville_saisie = v_vi, t_fin = now() where user_id = u;
+    -- aucun compte n'est créé : la tentative (nouvel e-mail et numéro d'inscription) est gardée dans la fiche du compte d'origine
+    begin
+      insert into public.tentatives(email, phone, vid, ip, motif)
+      values ((select left(lower(email), 120) from auth.users where id = u), p.tel_suspect,
+              (select vid from public.appareils where user_id = u order by derniere desc limit 1),
+              (select ip from public.appareils where user_id = u order by derniere desc limit 1),
+              left('piège : a gardé le numéro d''un compte bloqué ou échu (numéro tapé à l''inscription : ' || coalesce(p.tel_inscription, '?') || ')', 200));
+    exception when others then null;
+    end;
     begin
       perform public.alerte_ntfy('Earn Money : piege reussi', 'Un compte a ete bloque : il a garde le numero d''un compte bloque ou echu. Voir sa fiche dans l''espace administrateur.');
     exception when others then null;
@@ -300,3 +309,26 @@ select distinct m[1], lower(btrim(t.email))
        lateral regexp_matches(t.motif, '(?:saisi d''abord : |puis : )([0-9]{8})', 'g') as m
  where t.motif like 'piège%' and coalesce(t.email, '') <> '' and m[1] is distinct from t.phone
 on conflict do nothing;
+
+-- Admin : retirer une inscription refusée ou testée. Son e-mail, ses numéros (mémoire des numéros) et son test du piège sont libérés,
+-- pour que cette personne puisse de nouveau s'inscrire.
+create or replace function public.retirer_tentative(p_id bigint) returns jsonb
+language plpgsql security definer set search_path = public as $function$
+declare t record; v_mail text;
+begin
+  if not public.is_admin() then return jsonb_build_object('ok', false, 'erreur', 'droits'); end if;
+  select * into t from public.tentatives where id = p_id;
+  if not found then return jsonb_build_object('ok', false, 'erreur', 'introuvable'); end if;
+  v_mail := lower(btrim(coalesce(t.email, '')));
+  if v_mail <> '' then
+    delete from public.numeros_vus where email = v_mail;
+    delete from public.pieges where lower(email) = v_mail and not exists (select 1 from public.accounts a where lower(a.email) = v_mail);
+    delete from public.tentatives where lower(btrim(coalesce(email, ''))) = v_mail;
+  else
+    delete from public.tentatives where id = p_id;
+  end if;
+  return jsonb_build_object('ok', true);
+end $function$;
+revoke all on function public.retirer_tentative(bigint) from public, anon;
+grant execute on function public.retirer_tentative(bigint) to authenticated;
+notify pgrst, 'reload schema';
