@@ -412,6 +412,24 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #dirMov [data-sell]:hover circle{fill:rgba(217,58,58,.35)}
 .orSep{display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:var(--muted);font-size:13px}.orSep:before,.orSep:after{content:"";flex:1;height:1px;background:var(--line)}
 .gBtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600}.gBtn:hover{background:#f6f8fa}
+@media (max-width:480px){
+#auth{padding:6px}
+#auth .auth-card{padding:12px 16px}
+#auth .logo-mark{width:28px;height:28px;border-radius:8px}
+#auth .auth-card h1{font-size:20px;margin:6px 0 1px}
+#auth .auth-card p{margin:0 0 4px;font-size:13px}
+#auth label{margin:6px 0 3px}
+#auth input[type=text],#auth input[type=email],#auth input[type=password],#auth input[type=tel]{padding:7px 10px}
+#auth .remRow{margin-top:8px}
+#auth .btn.block{margin-top:8px;padding:8px 14px}
+#auth .orSep{margin:6px 0 6px}
+#auth .switch{margin-top:6px}
+#auth .socials{margin-top:8px;padding-top:8px}
+#auth .socRow a{padding:6px}
+#auth #offreNote{margin-top:8px!important;padding:5px 4px!important}
+#auth .note{margin-top:8px;padding-top:8px;font-size:11px}
+}
+.remRow{display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:100%;margin-top:14px}
 .socials{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:nowrap}
 .socials .muted{margin:0!important;white-space:nowrap}
 .socRow{display:flex;justify-content:center;flex-wrap:nowrap;gap:8px}
@@ -449,14 +467,13 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <input id="fPass" type="password" required autocomplete="current-password"></div>
       <div class="muted" id="cguLine" style="display:none;font-size:12px;margin-top:8px"><a href="#" class="cguLink">Conditions d’utilisation et données personnelles</a></div>
       <div id="signNote" class="muted" style="display:none;font-size:13px;margin-top:10px">Tu vas recevoir un e-mail de validation avec un lien pour choisir ton mot de passe et finaliser ton inscription.</div>
-      <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label>
+      <div class="remRow"><label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap;margin:0;min-width:0"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label><button type="button" id="toForgot" style="background:none;border:0;color:var(--brand);cursor:pointer;font-size:13px;padding:0;white-space:nowrap;min-width:0">Mot de passe oublié ?</button></div>
       <div class="err" id="authErr"></div>
       <button class="btn primary block" type="submit" id="authBtn">Se connecter</button>
     </form>
     <div id="googleBox" style="display:none"><div class="orSep"><span>ou</span></div>
       <button type="button" class="btn block gBtn" id="googleBtn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span id="googleTxt">Continuer avec Google</span></button></div>
-    <div style="text-align:right;margin-top:8px"><button type="button" id="toForgot" style="background:none;border:0;color:var(--brand);cursor:pointer;font-size:14px;padding:0">Mot de passe oublié ?</button></div>
-    <div id="forgot" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+        <div id="forgot" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
       <h3 style="margin:0 0 4px">Réinitialiser mon mot de passe</h3>
       <div class="muted" style="font-size:13px">Saisis l'adresse e-mail de ton compte. Pour vérifier que tu en es bien le titulaire, un lien de réinitialisation sera envoyé à cette adresse.</div>
       <label for="rEmail">Adresse e-mail</label><input id="rEmail" type="email" autocomplete="email">
