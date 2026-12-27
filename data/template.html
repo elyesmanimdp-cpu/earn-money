@@ -430,8 +430,8 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #auth .orSep{margin:6px 0 6px}
 #auth .switch{margin-top:6px;font-size:12.5px}#auth .switch button{font-size:inherit;color:#1fe3a0;font-weight:700}
 html:not(.dark) #auth .switch button{color:#0a8a62}
-#auth .socials{margin-top:8px;padding-top:8px}
-#auth .socRow a{padding:6px}
+#auth .socials{margin-top:8px;padding-top:8px}#auth .socRow{gap:6px}#auth .socRow a svg{width:14px;height:14px}
+#auth .socRow a{padding:5px}
 /* slogan de connexion : meme taille que EM, vert vif */
 .slogA,.slogB{margin:0 0 0 4px!important;color:#1fe3a0;white-space:nowrap;font-size:15px!important;line-height:1.2;letter-spacing:0;font-weight:700}
 #authTitle:empty{display:none}
@@ -439,6 +439,14 @@ html:not(.dark) #auth .switch button{color:#0a8a62}
 #auth .logo-mark{background:linear-gradient(135deg,#2cf0ae,#0fb37e)!important;box-shadow:0 2px 8px rgba(31,227,160,.35)!important}
 #auth #authBtn{background:#1fe3a0;color:#04251a;border:1px solid #1fe3a0;box-shadow:none}
 #auth #authBtn:hover{filter:brightness(1.06)}#auth #authBtn:active{transform:scale(.98)}
+#auth .auth-card{background:transparent;border:0;box-shadow:none;padding:0 4px;max-width:250px;margin-left:auto;margin-right:auto;position:relative;top:-26px}
+#auth .auth-card label{font-size:12px}#auth .auth-card input:not([type=checkbox]){padding:6px 9px;font-size:13px}#auth #fEmail::placeholder{font-size:11px;color:var(--muted);opacity:.75}#auth .remRow,#auth .remRow *{font-size:11.5px!important}#auth .remRow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}#auth .remRow input[type=checkbox]{margin:0 6px 0 0}#auth .btn.block{max-width:190px!important;font-size:13px!important;padding:5px 10px!important}#auth .switch{font-size:12px!important}
+#auth .credBox{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
+#auth #forgot{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+#auth #authSub,#auth #authNote,#auth #offreNote,#auth #authSocials .muted{display:none!important}
+#auth .logo{justify-content:center;gap:9px;position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));margin:0}
+#auth #authSocials{position:fixed;left:0;right:0;bottom:calc(38px + env(safe-area-inset-bottom));margin:0;padding:0;border:0}
+#auth .logo-mark{width:34px!important;height:34px!important;border-radius:10px!important}#auth .logo-mark svg{width:22px;height:22px}#auth .logo b{font-size:18px}
 #auth #offreNote{margin-top:8px!important;padding:5px 4px!important}
 #auth .note{margin-top:8px;padding-top:8px;font-size:11px}
 }
@@ -456,7 +464,6 @@ html:not(.dark) #auth .switch button{color:#0a8a62}
 <!-- ===== Connexion ===== -->
 <section id="auth">
   <div class="auth-card">
-    <div class="logo"><div class="logo-mark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h4v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="line-height:1.05"><b style="letter-spacing:.06em">EM</b><div class="logo-sub">Earn Money</div></div><h1 id="authTitle" class="slogA"></h1></div>
     <p id="authSub" style="white-space:nowrap;font-size:clamp(11px,3.6vw,15px)">Simulateur de formation à la Bourse de Tunis</p>
     <form id="authForm" autocomplete="on">
       <div id="nameRow" style="display:none">
@@ -473,10 +480,12 @@ html:not(.dark) #auth .switch button{color:#0a8a62}
         <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fNews" checked style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture chaque jour de bourse vers 16 h (récap de la séance et de mes actions)</label>
         <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:10px;cursor:pointer"><input type="checkbox" id="fCgu" style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> <span>J’ai lu et j’accepte les <a href="#" class="cguLink">conditions d’utilisation</a>.</span></label>
       </div>
+<div class="credBox">
       <label for="fEmail">Adresse e-mail</label>
-      <input id="fEmail" type="email" required autocomplete="email">
+      <input id="fEmail" type="email" required autocomplete="email" placeholder="Offre de lancement : 14 jours d’essai Pro">
       <div id="passRow"><label for="fPass">Mot de passe</label>
       <input id="fPass" type="password" required autocomplete="current-password"></div>
+      </div>
       <div class="muted" id="cguLine" style="display:none;font-size:12px;margin-top:8px"><a href="#" class="cguLink">Conditions d’utilisation et données personnelles</a></div>
       <div id="signNote" class="muted" style="display:none;font-size:13px;margin-top:10px">Tu vas recevoir un e-mail de validation avec un lien pour choisir ton mot de passe et finaliser ton inscription.</div>
       <div class="remRow"><label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap;margin:0;min-width:0"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label><button type="button" id="toForgot" style="background:none;border:0;color:var(--brand);cursor:pointer;font-size:13px;padding:0;white-space:nowrap;min-width:0">Mot de passe oublié ?</button></div>
@@ -495,6 +504,7 @@ html:not(.dark) #auth .switch button{color:#0a8a62}
       <div class="note" id="forgotNote">Version d'essai : l'envoi d'e-mails sera actif avec la mise en ligne. En attendant, ta demande est transmise à l'administrateur, qui te communiquera un mot de passe provisoire. Contact : +216 23 868 993.</div>
     </div>
     <div class="switch" id="authSwitch">Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button></div>
+    <div class="logo"><div class="logo-mark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h4v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="line-height:1.05"><b style="letter-spacing:.06em">EM</b><div class="logo-sub">Earn Money</div></div><h1 id="authTitle" class="slogA"></h1></div>
     <div class="socials" id="authSocials" aria-label="Nos réseaux sociaux">
       <div class="muted" style="font-size:12px">Suis-nous</div>
       <div class="socRow">
@@ -503,10 +513,10 @@ html:not(.dark) #auth .switch button{color:#0a8a62}
         <a href="https://www.tiktok.com/@earnmoney.tn" target="_blank" rel="noopener noreferrer" aria-label="TikTok Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.3 2.3 1.7 3.8 4 4v3.1c-1.4 0-2.8-.4-4-1.2v6.2c0 3.2-2.4 5.9-5.8 5.9A5.8 5.8 0 0 1 5 14.9c0-3.5 3-6.2 6.5-5.8v3.2c-1.7-.4-3.3.8-3.3 2.6 0 1.5 1.2 2.7 2.7 2.7 1.7 0 2.7-1.2 2.7-2.8V3h3z"/></svg></a>
       </div>
     </div>
+    <div id="offreNote" style="font-size:clamp(10px,3.3vw,13px);white-space:nowrap;text-align:center;margin:12px 0 0;padding:8px 4px;border-radius:12px;background:linear-gradient(135deg,rgba(201,162,39,.22),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.18);color:var(--ink)"><b>Offre de lancement :</b> <span id="offreTxt">14 jours d’essai Pro</span><br>offerts à l’inscription, sans carte bancaire.</div>
     <div class="note" id="authNote">Version d'essai : les comptes sont enregistrés uniquement dans ce navigateur, sur cet ordinateur. Chaque nouveau compte reçoit un capital fictif de 40 000 DT.</div>
     <datalist id="villes"><option value="Tunis"><option value="Ariana"><option value="Ben Arous"><option value="La Manouba"><option value="Nabeul"><option value="Zaghouan"><option value="Bizerte"><option value="Béja"><option value="Jendouba"><option value="Le Kef"><option value="Siliana"><option value="Sousse"><option value="Monastir"><option value="Mahdia"><option value="Sfax"><option value="Kairouan"><option value="Kasserine"><option value="Sidi Bouzid"><option value="Gabès"><option value="Médenine"><option value="Tataouine"><option value="Gafsa"><option value="Tozeur"><option value="Kébili"><option value="La Marsa"><option value="Carthage"><option value="Hammamet"><option value="Djerba"></datalist>
   </div>
-    <div id="offreNote" style="font-size:clamp(10px,3.3vw,13px);white-space:nowrap;text-align:center;margin:12px auto 0;width:100%;max-width:400px;padding:8px 4px;border-radius:12px;background:linear-gradient(135deg,rgba(201,162,39,.22),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.18);color:var(--ink)"><b>Offre de lancement :</b> <span id="offreTxt">14 jours d’essai Pro</span><br>offerts à l’inscription, sans carte bancaire.</div>
 </section>
 
 <!-- ===== Application ===== -->
