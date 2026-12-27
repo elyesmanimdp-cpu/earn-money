@@ -369,3 +369,34 @@ begin
     perform public._liberer_origine(r.phone);
   end loop;
 end $do$;
+
+-- Admin : « Tester une inscription ». Dit si cet e-mail / ce numéro seraient refusés par l'inscription, et pourquoi. N'écrit rien.
+create or replace function public.diagnostic_inscription(p_email text, p_phone text) returns jsonb
+language plpgsql security definer set search_path = public as $function$
+declare v_mail text := lower(btrim(coalesce(p_email, ''))); v_ph text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
+        r jsonb := '[]'::jsonb; x record;
+begin
+  if not public.is_admin() then return jsonb_build_object('erreur', 'droits'); end if;
+  if v_ph <> '' and v_ph !~ '^[0-9]{8}$' then r := r || to_jsonb('Le numéro doit avoir 8 chiffres (sinon l''inscription est refusée par le formulaire).'::text); end if;
+  if v_ph ~ '^[0-9]{8}$' then
+    for x in select a.email, coalesce(a.data->>'blocked', '') = 'true' as blk from public.accounts a
+              where a.data->>'phone' = v_ph and lower(a.email) <> v_mail and coalesce(a.data->>'role', '') <> 'admin' loop
+      r := r || to_jsonb(('Ce numéro est déjà celui d''un compte existant' || case when x.blk then ' (bloqué)' else '' end || ' : ' || x.email)::text);
+    end loop;
+    for x in select n.email from public.numeros_vus n where n.phone = v_ph loop
+      r := r || to_jsonb(('Ce numéro est dans la liste des inscriptions refusées ou testées, avec l''e-mail ' || x.email)::text);
+    end loop;
+  end if;
+  if v_mail <> '' then
+    for x in select n.phone from public.numeros_vus n where n.email = v_mail loop
+      r := r || to_jsonb(('Cet e-mail est dans la liste des inscriptions refusées ou testées, avec le numéro ' || x.phone)::text);
+    end loop;
+    if exists (select 1 from public.accounts a where lower(a.email) = v_mail) then
+      r := r || to_jsonb('Un compte existe déjà avec cet e-mail.'::text);
+    end if;
+  end if;
+  return jsonb_build_object('refus', jsonb_array_length(r) > 0, 'raisons', r);
+end $function$;
+revoke all on function public.diagnostic_inscription(text, text) from public, anon;
+grant execute on function public.diagnostic_inscription(text, text) to authenticated;
+notify pgrst, 'reload schema';
