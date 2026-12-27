@@ -332,3 +332,40 @@ end $function$;
 revoke all on function public.retirer_tentative(bigint) from public, anon;
 grant execute on function public.retirer_tentative(bigint) to authenticated;
 notify pgrst, 'reload schema';
+
+-- Quand un compte d'origine est supprimé, ses inscriptions refusées, son test du piège et les e-mails / numéros retenus à cause de lui sont libérés.
+create or replace function public._liberer_origine(p_phone text) returns void
+language plpgsql security definer set search_path = public as $function$
+declare m text[];
+begin
+  if coalesce(p_phone, '') !~ '^[0-9]{8}$' then return; end if;
+  select array_agg(distinct lower(btrim(email))) into m from public.tentatives
+   where phone = p_phone and coalesce(email, '') <> '' and (motif like 'piège%' or motif = 'même numéro de téléphone');
+  m := coalesce(m, '{}') || coalesce((select array_agg(distinct lower(btrim(email))) from public.pieges where tel_suspect = p_phone and coalesce(email, '') <> ''), '{}');
+  if array_length(m, 1) is null then return; end if;
+  delete from public.numeros_vus where email = any(m);
+  delete from public.pieges where lower(email) = any(m) and not exists (select 1 from public.accounts a where lower(a.email) = any(m));
+  delete from public.tentatives where lower(btrim(coalesce(email, ''))) = any(m);
+end $function$;
+revoke all on function public._liberer_origine(text) from public, anon, authenticated;
+
+create or replace function public._trg_liberer_origine() returns trigger
+language plpgsql security definer set search_path = public as $function$
+begin
+  begin perform public._liberer_origine(old.data->>'phone'); exception when others then null; end;
+  return old;
+end $function$;
+drop trigger if exists liberer_origine on public.accounts;
+create trigger liberer_origine after delete on public.accounts for each row execute function public._trg_liberer_origine();
+
+-- Rattrapage : origines déjà supprimées (aucun compte n'a plus ce numéro).
+do $do$
+declare r record;
+begin
+  for r in select distinct phone from public.tentatives t
+            where phone ~ '^[0-9]{8}$' and (motif like 'piège%' or motif = 'même numéro de téléphone')
+              and not exists (select 1 from public.accounts a where a.data->>'phone' = t.phone)
+  loop
+    perform public._liberer_origine(r.phone);
+  end loop;
+end $do$;
