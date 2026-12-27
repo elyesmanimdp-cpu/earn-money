@@ -96,7 +96,7 @@ revoke all on public.numeros_vus from anon, authenticated;
 
 create or replace function public.inscription_autorisee(p_email text, p_phone text, p_vid text) returns jsonb
 language plpgsql security definer set search_path = public as $function$
-declare h json; v_ip text; v_mail text := lower(btrim(coalesce(p_email, ''))); x record; motif text; v_old text;
+declare h json; v_ip text; v_mail text := lower(btrim(coalesce(p_email, ''))); x record; motif text; v_old text; v_liste boolean := false;
 begin
   if coalesce(p_phone, '') !~ '^[0-9]{8}$' or length(coalesce(p_vid, '')) not between 8 and 40 then
     return jsonb_build_object('ok', true);
@@ -105,11 +105,13 @@ begin
    where a.data->>'phone' = p_phone and a.email <> v_mail and coalesce(a.data->>'role', '') <> 'admin' limit 1;
   if not found then
     -- numéro déjà saisi à l'écran « Complète ta fiche » par une autre adresse e-mail (inscription non terminée ou test validé)
+    -- liste des inscriptions refusées ou testées : un numéro OU un e-mail déjà présent est refusé, quelle que soit l'autre donnée
     select n.email, null::uuid as user_id, true as bloque into x from public.numeros_vus n
-     where n.phone = p_phone and n.email <> v_mail limit 1;
+     where n.phone = p_phone or n.email = v_mail order by (n.phone = p_phone) desc limit 1;
+    if found then v_liste := true; end if;
   end if;
   if found then
-    motif := 'même numéro de téléphone';
+    motif := case when v_liste and x.email = v_mail then 'même e-mail déjà refusé' else 'même numéro de téléphone' end;
     select vid into v_old from public.appareils where email = lower(x.email) order by premiere limit 1;
   else
     select a.email, a.user_id, a.data->>'blocked' = 'true' as bloque into x
@@ -121,6 +123,8 @@ begin
   begin h := current_setting('request.headers', true)::json; exception when others then h := null; end;
   v_ip := nullif(btrim(split_part(coalesce(h->>'x-forwarded-for', ''), ',', 1)), '');
   insert into public.tentatives(email, phone, vid, ip, motif) values (left(v_mail, 120), p_phone, p_vid, left(v_ip, 64), motif);
+  -- on garde les nouvelles données de la tentative : ce numéro et cet e-mail seront refusés à leur tour
+  if v_mail <> '' then insert into public.numeros_vus(phone, email) values (p_phone, v_mail) on conflict do nothing; end if;
   -- ce navigateur est désormais rattaché au compte d'origine (même s'il n'avait encore aucun appareil enregistré,
   -- par exemple un compte bloqué qui ne peut plus se connecter) : un nouvel essai avec un autre numéro sera reconnu.
   if x.user_id is not null then

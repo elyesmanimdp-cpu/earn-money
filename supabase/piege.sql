@@ -249,6 +249,10 @@ begin
   if length(d) > 8 then return jsonb_build_object('ok', false, 'erreur', 'trop'); end if;
   if length(d) < 8 then return jsonb_build_object('ok', false, 'erreur', 'court'); end if;
   if v_ad = '' or v_vi = '' then return jsonb_build_object('ok', false, 'erreur', 'incomplet'); end if;
+  -- on retient le numéro de l'inscription et celui saisi ici (sauf celui du compte d'origine) avec l'e-mail : un autre e-mail avec l'un de ces numéros sera refusé
+  insert into public.numeros_vus(phone, email)
+  select x, lower(btrim(em)) from unnest(array[p.tel_inscription, d]) as x, (select email as em from auth.users where id = u) m
+   where x ~ '^[0-9]{8}$' and x is distinct from p.tel_suspect and coalesce(em, '') <> '' on conflict do nothing;
   if d = p.tel_suspect then
     v_cpt := exists (select 1 from public.accounts where user_id = u);
     if v_cpt then
