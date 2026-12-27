@@ -370,33 +370,64 @@ begin
   end loop;
 end $do$;
 
--- Admin : « Tester une inscription ». Dit si cet e-mail / ce numéro seraient refusés par l'inscription, et pourquoi. N'écrit rien.
+-- Admin : « Tester une inscription ». Dit si cet e-mail / ce numéro seraient refusés par l'inscription, pourquoi, et si la ligne est rattachée à une fiche. N'écrit rien.
+create or replace function public._fiche_de(p_email text) returns text
+language sql stable security definer set search_path = public as $function$
+  select coalesce(
+    (select a.email from public.tentatives t join public.accounts a on a.data->>'phone' = t.phone
+      where lower(btrim(t.email)) = lower(btrim(p_email)) and t.phone ~ '^[0-9]{8}$' limit 1),
+    (select a.email from public.tentatives t join public.appareils b on b.vid = t.vid join public.accounts a on a.user_id = b.user_id
+      where lower(btrim(t.email)) = lower(btrim(p_email)) limit 1))
+$function$;
+revoke all on function public._fiche_de(text) from public, anon, authenticated;
+
 create or replace function public.diagnostic_inscription(p_email text, p_phone text) returns jsonb
 language plpgsql security definer set search_path = public as $function$
 declare v_mail text := lower(btrim(coalesce(p_email, ''))); v_ph text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
         r jsonb := '[]'::jsonb; x record;
 begin
   if not public.is_admin() then return jsonb_build_object('erreur', 'droits'); end if;
-  if v_ph <> '' and v_ph !~ '^[0-9]{8}$' then r := r || to_jsonb('Le numéro doit avoir 8 chiffres (sinon l''inscription est refusée par le formulaire).'::text); end if;
+  if v_ph <> '' and v_ph !~ '^[0-9]{8}$' then r := r || jsonb_build_array(jsonb_build_object('t', 'Le numéro doit avoir 8 chiffres (sinon l''inscription est refusée par le formulaire).')); end if;
   if v_ph ~ '^[0-9]{8}$' then
     for x in select a.email, coalesce(a.data->>'blocked', '') = 'true' as blk from public.accounts a
               where a.data->>'phone' = v_ph and lower(a.email) <> v_mail and coalesce(a.data->>'role', '') <> 'admin' loop
-      r := r || to_jsonb(('Ce numéro est déjà celui d''un compte existant' || case when x.blk then ' (bloqué)' else '' end || ' : ' || x.email)::text);
+      r := r || jsonb_build_array(jsonb_build_object('t', 'Ce numéro est déjà celui d''un compte existant' || case when x.blk then ' (bloqué)' else '' end || ' : ' || x.email, 'fiche', x.email));
     end loop;
-    for x in select n.email from public.numeros_vus n where n.phone = v_ph loop
-      r := r || to_jsonb(('Ce numéro est dans la liste des inscriptions refusées ou testées, avec l''e-mail ' || x.email)::text);
+    for x in select n.email, public._fiche_de(n.email) as fiche from public.numeros_vus n where n.phone = v_ph loop
+      r := r || jsonb_build_array(jsonb_build_object('t', 'Ce numéro est dans la liste des inscriptions refusées ou testées, avec l''e-mail ' || x.email, 'fiche', x.fiche, 'liste', true, 'lib_email', x.email));
     end loop;
   end if;
   if v_mail <> '' then
-    for x in select n.phone from public.numeros_vus n where n.email = v_mail loop
-      r := r || to_jsonb(('Cet e-mail est dans la liste des inscriptions refusées ou testées, avec le numéro ' || x.phone)::text);
+    for x in select n.phone, public._fiche_de(n.email) as fiche from public.numeros_vus n where n.email = v_mail loop
+      r := r || jsonb_build_array(jsonb_build_object('t', 'Cet e-mail est dans la liste des inscriptions refusées ou testées, avec le numéro ' || x.phone, 'fiche', x.fiche, 'liste', true, 'lib_email', v_mail));
     end loop;
     if exists (select 1 from public.accounts a where lower(a.email) = v_mail) then
-      r := r || to_jsonb('Un compte existe déjà avec cet e-mail.'::text);
+      r := r || jsonb_build_array(jsonb_build_object('t', 'Un compte existe déjà avec cet e-mail.'));
     end if;
   end if;
   return jsonb_build_object('refus', jsonb_array_length(r) > 0, 'raisons', r);
 end $function$;
 revoke all on function public.diagnostic_inscription(text, text) from public, anon;
 grant execute on function public.diagnostic_inscription(text, text) to authenticated;
+notify pgrst, 'reload schema';
+
+-- Admin : libérer un e-mail et/ou un numéro retenus dans la liste des inscriptions refusées ou testées (même si la ligne n'apparaît dans aucune fiche).
+create or replace function public.liberer_inscription(p_email text, p_phone text) returns jsonb
+language plpgsql security definer set search_path = public as $function$
+declare v_mail text := lower(btrim(coalesce(p_email, ''))); v_ph text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g'); m text[]; n int := 0;
+begin
+  if not public.is_admin() then return jsonb_build_object('ok', false, 'erreur', 'droits'); end if;
+  select array_agg(distinct e) into m from (
+    select v_mail as e where v_mail <> ''
+    union select email from public.numeros_vus where v_ph ~ '^[0-9]{8}$' and phone = v_ph
+  ) q where e <> '';
+  if array_length(m, 1) is null then return jsonb_build_object('ok', true, 'n', 0); end if;
+  delete from public.numeros_vus where email = any(m) or (v_ph ~ '^[0-9]{8}$' and phone = v_ph);
+  get diagnostics n = row_count;
+  delete from public.pieges where lower(email) = any(m) and not exists (select 1 from public.accounts a where lower(a.email) = any(m));
+  delete from public.tentatives where lower(btrim(coalesce(email, ''))) = any(m);
+  return jsonb_build_object('ok', true, 'n', n);
+end $function$;
+revoke all on function public.liberer_inscription(text, text) from public, anon;
+grant execute on function public.liberer_inscription(text, text) to authenticated;
 notify pgrst, 'reload schema';
