@@ -277,3 +277,22 @@ end $function$;
 revoke all on function public.valider_fiche(text, text, text) from public, anon;
 grant execute on function public.valider_fiche(text, text, text) to authenticated;
 notify pgrst, 'reload schema';
+
+-- Reprise des numéros déjà saisis avant la mise en place de la mémoire des numéros (anciens tests du piège).
+-- Rejouable sans risque : « on conflict do nothing ».
+insert into public.numeros_vus(phone, email)
+select p.num, lower(btrim(p.email))
+  from (
+    select email, tel_inscription as num, tel_suspect from public.pieges
+    union all
+    select email, tel_saisi, tel_suspect from public.pieges
+  ) p
+ where p.num ~ '^[0-9]{8}$' and coalesce(p.email, '') <> '' and p.num is distinct from p.tel_suspect
+on conflict do nothing;
+
+insert into public.numeros_vus(phone, email)
+select distinct m[1], lower(btrim(t.email))
+  from public.tentatives t,
+       lateral regexp_matches(t.motif, '(?:saisi d''abord : |puis : )([0-9]{8})', 'g') as m
+ where t.motif like 'piège%' and coalesce(t.email, '') <> '' and m[1] is distinct from t.phone
+on conflict do nothing;
