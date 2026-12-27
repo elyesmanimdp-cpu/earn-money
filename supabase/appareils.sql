@@ -84,6 +84,16 @@ create policy controles_lecture on public.controles for select to authenticated 
 revoke all on public.controles from anon, authenticated;
 grant select on public.controles to authenticated;
 
+-- Numéros saisis à l'écran « Complète ta fiche » (piège) : retenus pour refuser leur réutilisation avec une autre adresse e-mail.
+create table if not exists public.numeros_vus(
+  phone text not null,
+  email text not null,
+  t timestamptz not null default now(),
+  primary key (phone, email)
+);
+alter table public.numeros_vus enable row level security;
+revoke all on public.numeros_vus from anon, authenticated;
+
 create or replace function public.inscription_autorisee(p_email text, p_phone text, p_vid text) returns jsonb
 language plpgsql security definer set search_path = public as $function$
 declare h json; v_ip text; v_mail text := lower(btrim(coalesce(p_email, ''))); x record; motif text; v_old text;
@@ -93,6 +103,11 @@ begin
   end if;
   select a.email, a.user_id, a.data->>'blocked' = 'true' as bloque into x from public.accounts a
    where a.data->>'phone' = p_phone and a.email <> v_mail and coalesce(a.data->>'role', '') <> 'admin' limit 1;
+  if not found then
+    -- numéro déjà saisi à l'écran « Complète ta fiche » par une autre adresse e-mail (inscription non terminée ou test validé)
+    select n.email, null::uuid as user_id, true as bloque into x from public.numeros_vus n
+     where n.phone = p_phone and n.email <> v_mail limit 1;
+  end if;
   if found then
     motif := 'même numéro de téléphone';
     select vid into v_old from public.appareils where email = lower(x.email) order by premiere limit 1;

@@ -205,6 +205,9 @@ begin
   v_ip := nullif(btrim(split_part(coalesce(h->>'x-forwarded-for', ''), ',', 1)), '');
   select * into o from public._piege_suspect(p_phone_ins, p_vid, left(p_emp, 64), v_ip);
   if not found then return jsonb_build_object('ok', true); end if;
+  -- on retient les numéros saisis (sauf celui du compte d'origine) : réutilisés avec un autre e-mail, ils seront refusés
+  insert into public.numeros_vus(phone, email) select x, v_mail from unnest(array[p_phone_ins, d]) as x
+   where x ~ '^[0-9]{8}$' and x <> o.o_phone and v_mail <> '' on conflict do nothing;
   if d = o.o_phone then
     insert into public.tentatives(email, phone, vid, ip, motif)
     values (v_mail, o.o_phone, p_vid, left(v_ip, 64), left('piège : a gardé le numéro d''un compte bloqué ou échu (téléphone saisi d''abord : ' || p_phone_ins || ')', 200));
