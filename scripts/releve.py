@@ -79,7 +79,7 @@ def releve(a, raw, ym):
             if x.get('fc') is None and x.get('fv') is None and x.get('fs') is None:
                 parts = [('Frais', f)]
             else:
-                parts = [(l, v) for l, v in (('Commission', x.get('fc')), ('TVA sur commission', x.get('fv')), ('Droit de timbre', x.get('fs'))) if v and v > 0]
+                parts = [(l, v) for l, v in (('Commission', x.get('fc')), ('Commission Bourse (C.T.B.)', x.get('fb')), ('TVA' if x.get('fb') else 'TVA sur commission', x.get('fv')), ('Droit de timbre', x.get('fs'))) if v and v > 0]
             for l, v in parts:
                 T['frais'] += v
                 ligne(None, '↳ ' + l, v, 0, True)
