@@ -2795,13 +2795,13 @@ async function bindNotif(){const box=$('nfCard');if(!box)return;
   const E=$('nfEtat'),B=$('nfBtns');const btn=(id,t,cl)=>`<button class="btn small ${cl||''}" id="${id}">${t}</button>`;
   const err=x=>toast(errTxt(x));
   if(!pushOk()){E.innerHTML=/iPhone|iPad/.test(navigator.userAgent)?'Sur iPhone : ajoutez d’abord Earn Money à l’écran d’accueil (bouton Partager, puis « Sur l’écran d’accueil »), ouvrez-le depuis son icône et revenez ici.':'Ce navigateur ne permet pas les notifications. Utilisez Chrome sur Android, ou l’appli Earn Money.';return}
-  if(Notification.permission==='denied'){E.innerHTML='Les notifications sont <b>bloquées</b> pour Earn Money sur cet appareil. Autorisez-les dans les réglages du téléphone (Applications, Earn Money, Notifications) ou du navigateur, puis revenez ici.';return}
+  const btnOn=lbl=>{B.innerHTML=btn('nfOn',lbl,'primary');$('nfOn').onclick=async()=>{$('nfOn').disabled=true;try{await pushOn(t=>{E.textContent=t});toast('Notifications activées.');bindNotif()}catch(x){bindNotif();setTimeout(()=>{const e2=$('nfEtat');if(e2)e2.innerHTML+=' <span style="color:var(--down)">Dernier essai : '+esc(errTxt(x))+'</span>'},50);err(x)}}};
+  if(Notification.permission==='denied'){E.innerHTML='Les notifications sont <b>bloquées</b> pour Earn Money sur cet appareil. Touchez le bouton ci-dessous ; si rien ne s’affiche, autorisez-les dans les Paramètres du téléphone (Applications, Earn Money, Notifications), puis revenez ici.';btnOn('Autoriser les notifications');return}
   const sub=Notification.permission==='granted'?await pushSub():null;
   if(sub){E.innerHTML='✅ <b>Activées</b> sur cet appareil.';B.innerHTML=btn('nfTest','Envoyer un essai')+btn('nfOff','Désactiver sur cet appareil');
     $('nfTest').onclick=async()=>{try{(await avecDelai(swReg(),12000,'service')).showNotification('Earn Money · essai',{body:'Les notifications fonctionnent sur cet appareil.',icon:'icon-192.png',badge:'badge-96.png',tag:'essai',data:{url:'#compte'}})}catch(e){toast('Essai impossible.')}};
     $('nfOff').onclick=async()=>{await pushOff();toast('Notifications désactivées sur cet appareil.');bindNotif()}}
-  else{E.textContent='Pas encore activées sur cet appareil.';B.innerHTML=btn('nfOn','Activer les notifications','primary');
-    $('nfOn').onclick=async()=>{$('nfOn').disabled=true;try{await pushOn(t=>{E.textContent=t});toast('Notifications activées.');bindNotif()}catch(x){bindNotif();setTimeout(()=>{const e2=$('nfEtat');if(e2)e2.innerHTML+=' <span style="color:var(--down)">Dernier essai : '+esc(errTxt(x))+'</span>'},50);err(x)}}}}
+  else{E.textContent='Pas encore activées sur cet appareil.';btnOn('Activer les notifications')}}
 
 /* ---------- Mon compte ---------- */
 function pageCompte(){
