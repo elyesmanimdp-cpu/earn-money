@@ -6,7 +6,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const GARDER_JOURS = 90; // durée de conservation : 90 jours (choix d'Elyes, 24/12/2026)
 
 // ---- FUSION_DEBUT : deuxième source Tunisie Valeurs (même code dans les fonctions « seance » et « carnet ») ----
-// Pour chaque titre on garde la source dont le volume cumulé du jour est le plus élevé (donc la plus à jour).
+// Tunisie Valeurs est la source principale. Pour chaque titre on prend ilboursa seulement si Tunisie Valeurs n'a pas de cours,
+// ou si le volume cumulé du jour d'ilboursa est plus élevé que celui du dernier relevé Tunisie Valeurs (ilboursa est alors plus à jour).
 // Ligne ilboursa : [code, ouverture, haut, bas, volume, dernier] ; ligne Tval : [nom, marché, QtéA, achat, vente, QtéV, dernier, QtéE, var %, CQtéE, seuilBas, seuilHaut, veille, cmp, min, max]
 const TVAL_CODES: Record<string, string> = {"TUNINDEX": "PX1", "AMEN BANK": "AB", "ARTES": "ARTES", "ASSURANCES MAGHREBIA": "ASSMA", "ATB": "ATB", "ATL": "ATL", "ATTIJARI BANK": "TJARI", "ATTIJARI LEASING": "TJL", "BH": "BH", "BIAT": "BIAT", "BNA": "BNA", "BNA ASSURANCES": "BNASS", "BT": "BT", "CARTHAGE CEMENT": "CC", "CELLCOM": "CELL", "CIL": "CIL", "CITY CARS": "CITY", "DELICE HOLDING": "DH", "ENNAKL AUTOMOBILES": "NAKL", "ESSOUKNA": "SOKNA", "EURO-CYCLES": "ECYCL", "I.C.F.": "ICF", "LAND`OR": "LNDOR", "MAGHREBIA VIE": "AMV", "MPBS": "MPBS", "NEW BODY LINE": "NBL", "OFFICEPLAST": "PLAST", "ONE TECH HOLDING": "OTH", "POULINA G H": "PGH", "SAH LILAS": "SAH", "SAM": "SAM", "SFBT": "SFBT", "SIAME": "SIAME", "SMART TUNISIE": "SMART", "SOTETEL": "SOTET", "SOTIPAPIER": "STPAP", "SOTRAPIL": "STPIL", "SOTUMAG": "MGR", "SOTUVER": "SOTUV", "SPDIT SICAF": "SPDIT", "STA": "STA", "STAR": "STAR", "STB": "STB", "TELNET HOLDING": "TLNET", "TPR": "TPR", "TUNISIE LEASING ET FACTORING": "TLS", "UIB": "UIB", "UNIMED": "UMED", "AETECH": "AETEC", "AIR LIQUIDE TUNISIE": "AL", "ALKIMIA": "ALKIM", "ASSAD": "ASSAD", "ASTREE": "AST", "BEST LEASE": "BL", "BH ASSURANCE": "BHASS", "BH LEASING": "BHL", "CIMENTS DE BIZERTE": "SCB", "HANNIBAL LEASE": "HL", "MAGASIN GENERAL": "MAG", "MONOPRIX": "MNP", "PLACEM. DE TUNISIE": "PLTU", "SANIMED": "SMD", "SIMPAR": "SIMPA", "SIPHAT": "SIPHA", "SITS": "SITS", "SOMOCER": "SOMOC", "SOTEMAIL": "SOTEM", "STIP": "STIP", "TAWASOL GH": "TGH", "TUNINVEST-SICAR": "TINV", "TUNIS RE": "TRE", "TUNISAIR": "TAIR", "UADH": "UADH", "UBCI": "UBCI", "WIFACK INTERNATIONAL BANK": "WIFAK", "BTE (ADP)": "BTE"};
 function fusion(ib: any[], tv: any[]): { rows: any[]; n: number } {
@@ -23,7 +24,7 @@ function fusion(ib: any[], tv: any[]): { rows: any[]; n: number } {
       n++;
       return [r[0], r[1], Math.max(num(r[2]), dernier).toFixed(2), [num(r[3]), dernier].filter((x) => x > 0).reduce((a, b) => Math.min(a, b), 1e12).toFixed(2), r[4], dernier.toFixed(2)];
     }
-    if (!(dernier > 0) || !(vol > num(r[4]))) return r;
+    if (!(dernier > 0) || num(r[4]) > vol) return r;   // pas de cours Tunisie Valeurs, ou ilboursa a plus de volume : ilboursa
     const haut = Math.max(num(r[2]), num(t[15]), dernier);
     const bas = [num(r[3]), num(t[14]), dernier].filter((x) => x > 0).reduce((a, b) => Math.min(a, b), 1e12);
     n++;
