@@ -90,3 +90,10 @@ jobs:
         run: supabase functions deploy carnet --project-ref $REF --no-verify-jwt --use-api --yes
       - name: Deployer la fonction desabo (desabonnement des relances)
         run: supabase functions deploy desabo --project-ref $REF --no-verify-jwt --use-api --yes
+      - name: Alerte inscription Google (SQL)
+        run: |
+          jq -Rs '{query: .}' supabase/google.sql > qg.json
+          code=$(curl -s -o rg.txt -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @qg.json)
+          echo "google.sql HTTP $code"; cat rg.txt; echo
+          [ "$code" -lt 300 ] || exit 1
