@@ -139,6 +139,7 @@ jobs:
           cp google64cd5c63776dd237.html _site/   # verification de propriete Google Search Console
           cp favicon.ico favicon-48.png favicon-96.png icon-192.png icon-512.png apple-touch-icon.png badge-96.png _site/   # logo du site (Google, Chrome, iPhone)
           cp -r lib _site/ 2>/dev/null || true
+          mkdir -p _site/.well-known && cp .well-known/assetlinks.json _site/.well-known/   # liaison appli Android (Digital Asset Links)
           cp -r audio _site/ 2>/dev/null || true
           # generateur PDF (relevés mensuels) servi par le site lui-meme
           mkdir -p _site/lib
