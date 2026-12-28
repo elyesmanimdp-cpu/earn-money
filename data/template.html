@@ -2764,10 +2764,20 @@ const b64u8=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'
 async function pushPub(){try{const{data}=await sb.from('settings').select('value').eq('key','push_pub').maybeSingle();return(data&&data.value)||null}catch(e){return null}}
 async function pushSub(){try{const r=await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()}catch(e){return null}}
 async function pushSave(sub){const j=sub.toJSON();const{error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});if(error)throw error}
-async function pushOn(){const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error(perm==='denied'?'refus':'sans réponse');
-  const key=await pushPub();if(!key)throw new Error('serveur');const r=await navigator.serviceWorker.ready;
-  let sub=await r.pushManager.getSubscription();if(sub){try{await sub.unsubscribe()}catch(e){}}
-  sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u8(key)});await pushSave(sub);
+function errTxt(x){const m=String(x&&x.message||x);const et={autorisation:'le téléphone n’a pas affiché la demande d’autorisation',serveur:'le serveur ne répond pas',service:'le service de l’appli ne démarre pas',abonnement:'le service de notifications du téléphone ne répond pas',enregistrement:'l’enregistrement sur le serveur a échoué'};
+  if(m.startsWith('délai:'))return'Activation impossible : '+(et[m.slice(6)]||'délai dépassé')+'.';
+  return m==='refus'?'Notifications refusées : autorisez-les dans les réglages du téléphone (Applications, Earn Money, Notifications).':m==='serveur'?'Les notifications ne sont pas encore prêtes côté serveur : réessayez dans quelques minutes.':m==='sans réponse'?'Aucune autorisation donnée.':'Activation impossible : '+m.slice(0,120)}
+const avecDelai=(pr,ms,etape)=>Promise.race([pr,new Promise((_,ko)=>setTimeout(()=>ko(new Error('délai:'+etape)),ms))]);
+async function pushOn(etat){const dire=t=>{if(etat)etat(t)};
+  dire('Autorisation demandée au téléphone…');
+  let perm=Notification.permission;if(perm!=='granted')perm=await avecDelai(Notification.requestPermission(),60000,'autorisation');
+  if(perm!=='granted')throw new Error(perm==='denied'?'refus':'sans réponse');
+  dire('Préparation de l’appareil…');const key=await avecDelai(pushPub(),15000,'serveur');if(!key)throw new Error('serveur');
+  const r=await avecDelai(navigator.serviceWorker.ready,15000,'service');
+  let sub=await avecDelai(r.pushManager.getSubscription(),15000,'abonnement');if(sub){try{await sub.unsubscribe()}catch(e){}}
+  dire('Inscription auprès du service de notifications…');
+  sub=await avecDelai(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u8(key)}),30000,'abonnement');
+  dire('Enregistrement…');await avecDelai(pushSave(sub),15000,'enregistrement');
   try{r.showNotification('Earn Money',{body:'Notifications activées sur cet appareil.',icon:'icon-192.png',badge:'badge-96.png',tag:'essai',data:{url:'#compte'}})}catch(e){}}
 async function pushOff(){const sub=await pushSub();if(!sub)return;try{await sb.from('push_subs').delete().eq('endpoint',sub.endpoint)}catch(e){}try{await sub.unsubscribe()}catch(e){}}
 /* À chaque connexion : réenregistre l'abonnement de l'appareil (changement de compte, clés renouvelées). */
@@ -2781,7 +2791,7 @@ function notifCard(a){if(!sb)return'';const p=a.notif||{};return`<div class="car
 async function bindNotif(){const box=$('nfCard');if(!box)return;
   box.querySelectorAll('[data-nf]').forEach(c=>c.onchange=()=>{const x=acct();x.notif={...(x.notif||{}),[c.dataset.nf]:c.checked};saveAcct(x);toast('Choix enregistré.')});
   const E=$('nfEtat'),B=$('nfBtns');const btn=(id,t,cl)=>`<button class="btn small ${cl||''}" id="${id}">${t}</button>`;
-  const err=x=>{const m=String(x&&x.message||x);toast(m==='refus'?'Notifications refusées : autorisez-les dans les réglages du téléphone.':m==='serveur'?'Les notifications ne sont pas encore prêtes côté serveur : réessayez dans quelques minutes.':m==='sans réponse'?'Aucune autorisation donnée.':'Activation impossible pour le moment.')};
+  const err=x=>toast(errTxt(x));
   if(!pushOk()){E.innerHTML=/iPhone|iPad/.test(navigator.userAgent)?'Sur iPhone : ajoutez d’abord Earn Money à l’écran d’accueil (bouton Partager, puis « Sur l’écran d’accueil »), ouvrez-le depuis son icône et revenez ici.':'Ce navigateur ne permet pas les notifications. Utilisez Chrome sur Android, ou l’appli Earn Money.';return}
   if(Notification.permission==='denied'){E.innerHTML='Les notifications sont <b>bloquées</b> pour Earn Money sur cet appareil. Autorisez-les dans les réglages du téléphone (Applications, Earn Money, Notifications) ou du navigateur, puis revenez ici.';return}
   const sub=Notification.permission==='granted'?await pushSub():null;
@@ -2789,7 +2799,7 @@ async function bindNotif(){const box=$('nfCard');if(!box)return;
     $('nfTest').onclick=async()=>{try{(await navigator.serviceWorker.ready).showNotification('Earn Money · essai',{body:'Les notifications fonctionnent sur cet appareil.',icon:'icon-192.png',badge:'badge-96.png',tag:'essai',data:{url:'#compte'}})}catch(e){toast('Essai impossible.')}};
     $('nfOff').onclick=async()=>{await pushOff();toast('Notifications désactivées sur cet appareil.');bindNotif()}}
   else{E.textContent='Pas encore activées sur cet appareil.';B.innerHTML=btn('nfOn','Activer les notifications','primary');
-    $('nfOn').onclick=async()=>{$('nfOn').disabled=true;try{await pushOn();toast('Notifications activées.')}catch(x){err(x)}bindNotif()}}}
+    $('nfOn').onclick=async()=>{$('nfOn').disabled=true;try{await pushOn(t=>{E.textContent=t});toast('Notifications activées.');bindNotif()}catch(x){bindNotif();setTimeout(()=>{const e2=$('nfEtat');if(e2)e2.innerHTML+=' <span style="color:var(--down)">Dernier essai : '+esc(errTxt(x))+'</span>'},50);err(x)}}}}
 
 /* ---------- Mon compte ---------- */
 function pageCompte(){
