@@ -137,7 +137,7 @@ jobs:
           cp index.html data.js sw.js _site/
           cp robots.txt sitemap.xml decouvrir.html confidentialite.html manifest.webmanifest _site/   # page de presentation indexable par Google
           cp google64cd5c63776dd237.html _site/   # verification de propriete Google Search Console
-          cp favicon.ico favicon-48.png favicon-96.png icon-192.png icon-512.png apple-touch-icon.png _site/   # logo du site (Google, Chrome, iPhone)
+          cp favicon.ico favicon-48.png favicon-96.png icon-192.png icon-512.png apple-touch-icon.png badge-96.png _site/   # logo du site (Google, Chrome, iPhone)
           cp -r lib _site/ 2>/dev/null || true
           cp -r audio _site/ 2>/dev/null || true
           # generateur PDF (relevés mensuels) servi par le site lui-meme
@@ -204,6 +204,16 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: python scripts/relance.py
+
+      # Notifications sur le telephone (cloture, alertes, dividendes, fortes variations, fin d'acces). Un echec ne bloque rien.
+      - name: Notifications sur le telephone
+        if: ${{ !cancelled() && steps.save.outputs.nouvelle == '1' }}
+        continue-on-error: true
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          pip install --quiet pywebpush
+          python scripts/push.py --soir
 
       - name: Prevenir sur le telephone si la lettre ou la mise a jour a echoue
         if: ${{ always() && (failure() || steps.lettre.outcome == 'failure' || steps.relance.outcome == 'failure') }}

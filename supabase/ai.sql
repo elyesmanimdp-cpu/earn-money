@@ -180,3 +180,32 @@ notify pgrst, 'reload schema';
 -- La clé secrète du serveur (service_role) doit pouvoir modifier les comptes : jeton de désabonnement et date de relance.
 grant select, update on public.accounts to service_role;
 
+
+-- Notifications sur le téléphone (Web Push, aussi dans l'appli Android).
+-- push_subs : un abonnement par appareil ; le client n'écrit et ne lit que les siens.
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  ua text,
+  created_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+drop policy if exists push_subs_own on public.push_subs;
+create policy push_subs_own on public.push_subs for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.push_subs to authenticated;
+grant select, insert, update, delete on public.push_subs to service_role;
+
+-- push_cles : clé privée d'envoi (VAPID), créée par le serveur ; aucune règle d'accès = lisible seulement par la clé secrète du serveur.
+create table if not exists public.push_cles (id int primary key default 1, prive text not null, public text not null, created_at timestamptz not null default now());
+alter table public.push_cles enable row level security;
+grant select, insert on public.push_cles to service_role;
+
+-- push_log : une notification d'un type donné n'est envoyée qu'une fois par client et par référence (ex. date de fin d'abonnement).
+create table if not exists public.push_log (email text not null, kind text not null, ref text not null, t timestamptz not null default now(), primary key (email, kind, ref));
+alter table public.push_log enable row level security;
+grant select, insert, delete on public.push_log to service_role;
+grant select, insert, update on public.settings to service_role;
+notify pgrst, 'reload schema';
