@@ -714,7 +714,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=a66812558b"></script>
+<script src="data.js?v=159ada2121"></script>
 <script>
 
 </script>
@@ -1780,7 +1780,7 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
       const{error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname,data:{...prof,needPass:true}}});
       if(error)return err(/rate|limit|seconds/i.test(error.message)?'Trop de demandes d’e-mail pour le moment. Réessaie dans quelques minutes.':'Inscription impossible : '+error.message);
       $('authErr').innerHTML=`<span style="color:var(--up)">E-mail de validation envoyé à <b>${esc(em)}</b>. Ouvre le lien qu’il contient pour choisir ton mot de passe et finaliser ton inscription. Pense à regarder dans les courriers indésirables.</span>`;return}}
-    else{const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
+    else{const wait=t=>{$('authErr').innerHTML='<span style="color:var(--muted)">'+t+'</span>'};wait('Connexion en cours…');const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});if(!error)wait(normEmail(em)===ADMIN_EMAIL?'Chargement des comptes clients… (quelques secondes sur téléphone)':'Chargement de votre compte…');
       if(error)return err(/confirm/i.test(error.message)?'Adresse e-mail pas encore confirmée : ouvre le lien reçu par e-mail.':'Adresse e-mail ou mot de passe incorrect.');user=data.user}
     const a=await openOnline(user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;return err(accessMsg(st))}
     store.set('sb_last',em);await emWait();enter()}
