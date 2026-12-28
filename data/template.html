@@ -450,6 +450,10 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #auth .authBrand{flex-direction:column;gap:6px;align-items:center}
 #auth .brandRing{display:block;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#12705a,#06291F 62%,#041D16);padding:4px;box-shadow:0 2px 14px rgba(0,0,0,.35)}
 #auth .brandName{font-size:19px;letter-spacing:.02em}
+#auth.isSignup .auth-card{top:0}
+#auth.isSignup #toForgot{display:none}
+#auth.isSignup #googleBox{display:none!important}
+#auth.isSignup #authSocials{position:static;margin:20px 0 10px;padding:0}
 #auth #offreNote{margin-top:8px!important;padding:5px 4px!important}
 #auth .note{margin-top:8px;padding-top:8px;font-size:11px}
 .remRow{display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:100%;margin-top:14px}
@@ -467,6 +471,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 <section id="auth">
   <div class="auth-card">
     <div class="logo authBrand" role="img" aria-label="Earn Money"><span class="brandRing"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="goldA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E3A0"/><stop offset="0.5" stop-color="#D4A93E"/><stop offset="1" stop-color="#A97F22"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="none" stroke="url(#goldA)" stroke-width="2.4"/><circle cx="50" cy="50" r="39" fill="none" stroke="url(#goldA)" stroke-width="0.8" opacity="0.6"/><path d="M24 66 L40 49 L52 58 L75 31" fill="none" stroke="#F7E3A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="31" r="6" fill="url(#goldA)"/></svg></span><b class="brandName">Earn Money</b></div>
+    <h1 id="authTitle" style="text-align:center;font-size:17px;margin:2px 0 6px"></h1>
     <p id="authSub" style="white-space:nowrap;font-size:clamp(11px,3.6vw,15px)">Simulateur de formation à la Bourse de Tunis</p>
     <form id="authForm" autocomplete="on">
       <div id="nameRow" style="display:none">
@@ -1586,7 +1591,7 @@ const $=id=>document.getElementById(id);
 const EMAIL_VERIF=true;
 document.querySelectorAll('.cguLink').forEach(l=>l.onclick=e=>{e.preventDefault();$('cguTel').textContent=CONTACT_TEL;$('cguMail').textContent=CONTACT_EMAIL;$('cguModal').style.display='grid'});
 $('cguClose').onclick=()=>{$('cguModal').style.display='none'};
-function setMode(s){signup=s;$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('cguLine').style.display=s?'':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').innerHTML=s?'Créer un compte':'';
+function setMode(s){signup=s;$('auth').classList.toggle('isSignup',!!s);$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('cguLine').style.display=s?'':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').innerHTML=s?'Créer un compte':'';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('googleTxt').textContent=s?'S’inscrire avec Google':'Continuer avec Google';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
