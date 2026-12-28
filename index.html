@@ -599,6 +599,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
         <a href="https://www.facebook.com/profile.php?id=61598177997260" target="_blank" rel="noopener noreferrer" aria-label="Facebook Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.9.4-1.7 1.8-1.7h1.6V3.9c-.3 0-1.3-.2-2.4-.2-2.5 0-4.1 1.5-4.1 4.2v2.6H7.6v3.3h2.8V22h3.1z"/></svg></a>
         <a href="https://www.instagram.com/earnmoney.tn/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a>
         <a href="https://www.tiktok.com/@earnmoney.tn" target="_blank" rel="noopener noreferrer" aria-label="TikTok Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.3 2.3 1.7 3.8 4 4v3.1c-1.4 0-2.8-.4-4-1.2v6.2c0 3.2-2.4 5.9-5.8 5.9A5.8 5.8 0 0 1 5 14.9c0-3.5 3-6.2 6.5-5.8v3.2c-1.7-.4-3.3.8-3.3 2.6 0 1.5 1.2 2.7 2.7 2.7 1.7 0 2.7-1.2 2.7-2.8V3h3z"/></svg></a>
+        <a href="https://www.linkedin.com/company/earnmoney-tn/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4z"/></svg></a>
       </div>
     </div>
     <div id="offreNote" style="font-size:clamp(10px,3.3vw,13px);white-space:nowrap;text-align:center;margin:12px 0 0;padding:8px 4px;border-radius:12px;background:linear-gradient(135deg,rgba(201,162,39,.22),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.18);color:var(--ink)"><b>Offre de lancement :</b> <span id="offreTxt">14 jours d’essai Pro</span><br>offerts à l’inscription, sans carte bancaire.</div>
@@ -714,7 +715,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=d9b9178d64"></script>
+<script src="data.js?v=cab90cfbd5"></script>
 <script>
 
 </script>
@@ -1359,7 +1360,7 @@ const track=(()=>{let last='',lt=0,vid=null,o0=null;
       try{const u=new URL(document.referrer);if(u.host&&u.host!==location.host)ref=(u.host+u.pathname).replace(/\/$/,'').slice(0,150)}catch(e){}
       let src=(q.get('utm_source')||'').toLowerCase().slice(0,50);
       if(!src&&ref){const h=ref.split('/')[0].replace(/^(www|m|l|lm|out)\./,'');
-        src=/facebook|fb\.com|instagram|messenger/.test(h)?'facebook / instagram':/tiktok/.test(h)?'tiktok':/google/.test(h)?'google':/(^|\.)t\.co$|twitter|(^|\.)x\.com$/.test(h)?'x / twitter':/bing|yahoo|duckduckgo/.test(h)?'autre moteur de recherche':h.slice(0,50)}
+        src=/facebook|fb\.com|instagram|messenger/.test(h)?'facebook / instagram':/tiktok/.test(h)?'tiktok':/linkedin|lnkd\.in/.test(h)?'linkedin':/google/.test(h)?'google':/(^|\.)t\.co$|twitter|(^|\.)x\.com$/.test(h)?'x / twitter':/bing|yahoo|duckduckgo/.test(h)?'autre moteur de recherche':h.slice(0,50)}
       o={ref,src:src||'direct',camp:(q.get('utm_campaign')||'').slice(0,80)};try{sessionStorage.setItem('em_src',JSON.stringify(o))}catch(e){}}
     return o0=o};
   const f=page=>{try{if(!ONLINE||!sb||(ME&&isAdmin()))return;const now=Date.now();if(page===last&&now-lt<20000)return;last=page;lt=now;const o=origin();
