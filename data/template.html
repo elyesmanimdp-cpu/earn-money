@@ -3780,9 +3780,11 @@ try{const ds=new URLSearchParams(location.search).get('desabo');if(ds){setTimeou
 /* Découvrir sans compte : page de présentation (aucune donnée client) */
 (function(){
 const q=id=>document.getElementById(id),box=q('decouv');if(!box)return;
-function open(){box.classList.add('on');box.scrollTop=0}
-function close(){box.classList.remove('on')}
-q('toDecouv').onclick=e=>{e.preventDefault();open()};q('dcClose').onclick=close;
+const web=/^https?:$/.test(location.protocol);
+function open(){box.classList.add('on');box.scrollTop=0;if(web&&location.pathname!=='/decouvrir'){try{history.pushState({dc:1},'','/decouvrir')}catch(e){}}}
+function close(fromPop){box.classList.remove('on');if(web&&!fromPop&&location.pathname==='/decouvrir'){try{history.back()}catch(e){}}}
+addEventListener('popstate',()=>{if(box.classList.contains('on')&&location.pathname!=='/decouvrir')close(true)});
+q('toDecouv').onclick=e=>{e.preventDefault();open()};q('dcClose').onclick=()=>close();
 box.querySelectorAll('.dcGo').forEach(b=>b.onclick=()=>{close();try{q('toSignup')&&q('toSignup').click()}catch(e){}});
 })();
 </script>
