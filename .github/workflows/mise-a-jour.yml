@@ -7,6 +7,18 @@ on:
         description: 'Tester seulement la lecture des cours (rien n est publie)'
         type: boolean
         default: false
+      verifier_jour:
+        description: 'Verifier la cloture d un jour (AAAA-MM-JJ) d apres le dernier releve Tunisie Valeurs (rien n est publie)'
+        type: string
+        default: ''
+      suivant:
+        description: 'Jour suivant (AAAA-MM-JJ) dont le cours de la veille sert de controle (facultatif)'
+        type: string
+        default: ''
+      appliquer:
+        description: 'Corriger l historique et publier (a ne cocher qu apres avoir lu la verification)'
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -20,6 +32,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verifier:
+    if: github.event_name == 'workflow_dispatch' && inputs.verifier_jour != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verifier la cloture d'un jour d'apres Tunisie Valeurs
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          JOUR: ${{ inputs.verifier_jour }}
+          SUIVANT: ${{ inputs.suivant }}
+          APPLIQUER: ${{ inputs.appliquer }}
+        run: |
+          ARGS="--verifier-jour $JOUR"
+          [ -n "$SUIVANT" ] && ARGS="$ARGS --suivant $SUIVANT"
+          [ "$APPLIQUER" = "true" ] && ARGS="$ARGS --appliquer"
+          python scripts/update.py $ARGS
+      - name: Enregistrer la correction
+        if: ${{ inputs.appliquer }}
+        run: |
+          git config user.name "EM mise a jour"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data
+          git diff --cached --quiet || (git commit -m "Cloture du ${{ inputs.verifier_jour }} corrigee d'apres Tunisie Valeurs" && git push)
+
   tester:
     if: github.event_name == 'workflow_dispatch' && inputs.test
     runs-on: ubuntu-latest
@@ -37,7 +76,7 @@ jobs:
         run: python scripts/sicav.py --essai
 
   publier:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.test || inputs.verifier_jour != '')) }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

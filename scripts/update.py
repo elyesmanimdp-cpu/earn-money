@@ -6,7 +6,7 @@
 
 Usage : python scripts/update.py [--build-only] [--date AAAA-MM-JJ]
 """
-import datetime as dt, html, json, os, re, sys, urllib.request
+import datetime as dt, html, json, os, re, sys, urllib.error, urllib.request
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,6 +24,58 @@ M = {'DH':'Delice Holding','LNDOR':'LAND`OR','PGH':'POULINA G H','SFBT':'SFBT','
  'ATL':'ATL','TJL':'ATTIJARI LEASING','BL':'BEST LEASE','BHL':'BH LEASING','CIL':'CIL','HL':'HANNIBAL LEASE','PLTU':'PLACEM. DE TUNISIE','SPDIT':'SPDIT SICAF','TINV':'TUNINVEST-SICAR','TLS':'TUNISIE LEASING ET FACTORING',
  'AETEC':'AETECH','TLNET':'TELNET HOLDING','SOTET':'SOTETEL','TGH':'TAWASOL GH','TAIR':'TUNISAIR','PX1':'TUNINDEX'}
 INDICES = {'TUNINDEX', 'TUNINDEX 20'}
+SB_URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co'
+
+
+# --- Clôture d'après le dernier relevé Tunisie Valeurs du jour (ilboursa reste le secours) ---
+def tval_codes():
+    """Nom Tunisie Valeurs -> mnémonique, lu dans la fonction Supabase « seance » (une seule liste à tenir à jour)."""
+    t = open(os.path.join(ROOT, 'supabase', 'functions', 'seance', 'index.ts'), encoding='utf-8').read()
+    m = re.search(r'const TVAL_CODES[^=]*=\s*(\{.*?\});', t, re.S)
+    return json.loads(m.group(1))
+
+
+def tval_jour(day):
+    """Dernier relevé Tunisie Valeurs du jour (table carnet_seance) -> {nom_application: {c, h, l, v}}.
+    Renvoie {} si la clé est absente, si la base ne répond pas ou s'il n'y a pas de relevé : on garde alors ilboursa seul."""
+    key = os.environ.get('SUPABASE_SECRET_KEY', '').strip()
+    if not key:
+        print('Tunisie Valeurs : clé Supabase absente, clôture lue sur ilboursa seul.'); return {}
+    try:
+        req = urllib.request.Request(SB_URL + f'/rest/v1/carnet_seance?jour=eq.{day}&select=rows,at&order=at.desc&limit=1',
+                                     headers={'apikey': key, 'Authorization': 'Bearer ' + key, 'User-Agent': 'EarnMoney-cloture/1.0'})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = json.loads(r.read().decode() or '[]')
+        codes = tval_codes()
+    except Exception as e:  # base injoignable, réponse illisible...
+        print('Tunisie Valeurs : relevé illisible (', str(e)[:120], '), clôture lue sur ilboursa seul.'); return {}
+    if not data:
+        print('Tunisie Valeurs : aucun relevé pour le', day, ', clôture lue sur ilboursa seul.'); return {}
+    out = {}
+    for t in data[0]['rows']:
+        mn = codes.get(t[0]); name = M.get(mn) if mn else None
+        if not name: continue
+        c, mi, ma, v = num(str(t[6])), num(str(t[14])), num(str(t[15])), num(str(t[9]))
+        if c is None or c <= 0: continue
+        out[name] = {'c': c, 'h': max(x for x in (ma, c) if x), 'l': min(x for x in (mi, c) if x), 'v': v or 0.0, 'ref': num(str(t[12]))}
+    print('Tunisie Valeurs : relevé de', data[0]['at'][:16], ',', len(out), 'valeurs.')
+    return out
+
+
+def fusion_cloture(q, tv):
+    """Tunisie Valeurs d'abord ; ilboursa seulement s'il n'y a pas de cours Tunisie Valeurs échangé, ou si son volume est plus élevé.
+    Renvoie la liste des valeurs dont la clôture vient de Tunisie Valeurs."""
+    pris = []
+    for n, t in tv.items():
+        if n in INDICES:
+            if n in q: q[n] = {**q[n], 'c': t['c'], 'h': max(q[n]['h'], t['c']), 'l': min(q[n]['l'], t['c'])}; pris.append(n)
+            continue
+        if t['v'] <= 0: continue                       # pas d'échange chez Tunisie Valeurs : on ne touche à rien
+        x = q.get(n)
+        if x and x['v'] > t['v']: continue             # ilboursa a plus de volume : il est plus à jour
+        q[n] = {'c': t['c'], 'h': t['h'], 'l': t['l'], 'v': t['v']}   # Tunisie Valeurs prime : cours, plus haut, plus bas et volume
+        pris.append(n)
+    return pris
 
 
 class Quotes(HTMLParser):
@@ -90,7 +142,7 @@ def session_rows(rows):
     return out
 
 
-def add_day(raw, day, q):
+def add_day(raw, day, q, tv=None):
     dates, st = raw['dates'], raw['stocks']
     if day in dates:
         print('Séance', day, 'déjà présente.'); return False
@@ -124,6 +176,9 @@ def add_day(raw, day, q):
     if len(rep) >= 0.9 * len(traded):  # la page montre encore la séance précédente (lecture trop tôt, jour férié)
         print('Presque toutes les transactions sont celles de la séance précédente : pas de nouvelle séance.'); return False
     if rep: print('Sans échange ce jour (dernière transaction répétée par la page) :', ', '.join(rep))
+    if tv:
+        pris = fusion_cloture(q, tv)
+        print('Clôture d\'après Tunisie Valeurs :', len(pris), 'valeurs.')
     dates.append(day)
     for name, s in st.items():
         x = q.get(name)
@@ -168,6 +223,41 @@ def build(raw):
     print('index.html reconstruit :', len(page), 'caractères ; data.js :', len(data), 'caractères, dernière séance', raw['dates'][-1])
 
 
+def verifier_jour(raw, day, appliquer):
+    dates, st = raw['dates'], raw['stocks']
+    if day not in dates: raise SystemExit(f'Le {day} n\'est pas dans l\'historique.')
+    i = dates.index(day)
+    tv = tval_jour(day)
+    if not tv: raise SystemExit('Pas de relevé Tunisie Valeurs exploitable pour ce jour.')
+    # clôture actuelle -> même forme que ilboursa, puis on applique la règle « Tunisie Valeurs d'abord »
+    q = {n: {'c': s['c'][i], 'h': s['h'][i], 'l': s['l'][i], 'v': s['v'][i]} for n, s in st.items()}
+    avant = {n: dict(x) for n, x in q.items()}
+    fusion_cloture(q, tv)
+    ch = [n for n in q if q[n] != avant.get(n)]
+    # valeurs sans échange chez Tunisie Valeurs mais dont le cours diffère du nôtre (information, rien n'est appliqué)
+    sans = [n for n, t in tv.items() if n in avant and n not in INDICES and t['v'] <= 0 and abs(t['c'] - avant[n]['c']) > 1e-9]
+    for n in sorted(sans): print(f"  sans échange chez Tunisie Valeurs : {n}: notre clôture {avant[n]['c']} / leur dernier cours {tv[n]['c']}")
+    # contrôle par le cours de la veille (référence) du relevé d'un jour suivant : --suivant AAAA-MM-JJ
+    if '--suivant' in sys.argv:
+        sv = tval_jour(sys.argv[sys.argv.index('--suivant') + 1])
+        for n in sorted(sv):
+            r = sv[n].get('ref')
+            if n in avant and n not in INDICES and r and abs(r - q[n]['c']) > 1e-9:
+                print(f"  RÉFÉRENCE : {n}: notre clôture du {day} {q[n]['c']} / cours de la veille chez Tunisie Valeurs {r}")
+    print(f'Clôture du {day} : {len(ch)} valeur(s) différente(s) de Tunisie Valeurs sur {len(tv)} lues.')
+    for n in sorted(ch):
+        a, b = avant[n], q[n]
+        print(f"  {n}: cours {a['c']} -> {b['c']} | haut {a['h']} -> {b['h']} | bas {a['l']} -> {b['l']} | volume {a['v']:g} -> {b['v']:g}")
+    if appliquer and ch:
+        for n in ch:
+            s = st[n]; s['c'][i], s['h'][i], s['l'][i], s['v'][i] = q[n]['c'], q[n]['h'], q[n]['l'], q[n]['v']
+        json.dump(raw, open(RAW, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
+        print('Historique corrigé.')
+    elif ch:
+        print('(vérification seule : rien n\'est modifié)')
+    build(raw) if appliquer else None
+
+
 def main():
     raw = json.load(open(RAW, encoding='utf-8'))
     if '--check' in sys.argv:  # test de lecture seulement, rien n'est enregistré
@@ -175,11 +265,13 @@ def main():
         for n in ('BIAT', 'SFBT', 'TUNINDEX'): print(' ', n, q.get(n))
         if len(q) < 30: raise SystemExit('Lecture insuffisante.')
         return
+    if '--verifier-jour' in sys.argv:  # compare la clôture enregistrée d'un jour au dernier relevé Tunisie Valeurs ; --appliquer corrige
+        verifier_jour(raw, sys.argv[sys.argv.index('--verifier-jour') + 1], '--appliquer' in sys.argv); return
     jour = os.path.join(ROOT, 'data', 'jour.json')
     if '--jour' in sys.argv:  # séance envoyée par la tâche programmée sur le PC
         if os.path.exists(jour):
             j = json.load(open(jour, encoding='utf-8'))
-            if add_day(raw, j['date'], session_rows(j['rows'])):
+            if add_day(raw, j['date'], session_rows(j['rows']), tval_jour(j['date'])):
                 raw['maj'] = (dt.datetime.utcnow() + dt.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')
                 json.dump(raw, open(RAW, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
             os.remove(jour)
@@ -189,7 +281,7 @@ def main():
         if '--date' in sys.argv: day = dt.date.fromisoformat(sys.argv[sys.argv.index('--date') + 1])
         if day.weekday() >= 5:
             print('Week-end : pas de séance.')
-        elif add_day(raw, day.isoformat(), session(fetch())):
+        elif add_day(raw, day.isoformat(), session(fetch()), tval_jour(day.isoformat())):
             raw['maj'] = (dt.datetime.utcnow() + dt.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')  # heure exacte de la mise à jour (Tunis)
             json.dump(raw, open(RAW, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     build(raw)
