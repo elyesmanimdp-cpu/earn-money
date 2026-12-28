@@ -131,6 +131,15 @@ tr.emFu>td{animation:emFu 1.2s ease-out} tr.emFd>td{animation:emFd 1.2s ease-out
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;place-items:center;padding:16px;z-index:10}
 .modal.on{display:grid}
 .modal .card{width:100%;max-width:420px}
+/* Questionnaire de satisfaction (étoiles dorées) */
+.avisStars{display:flex;gap:4px}.avisStars button{background:none;border:0;padding:2px;cursor:pointer;line-height:0}
+.avisStars svg{width:34px;height:34px;fill:none;stroke:#D4A93E;stroke-width:1.6;transition:transform .12s}
+.avisStars button.on svg{fill:#D4A93E}.avisStars button:hover svg{transform:scale(1.12)}
+.avisQ{margin:14px 0 4px;font-weight:600;font-size:14px}
+.avisChips{display:flex;gap:8px;flex-wrap:wrap}.avisChips button{padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+.avisChips button.on{border-color:#D4A93E;background:rgba(212,169,62,.16)}
+.modal.avisModal{z-index:60}.modal .card.avisCard{max-width:440px;max-height:92vh;overflow:auto}
+
 /* fenêtre d'ordre : légèrement transparente, pour laisser voir l'écran derrière */
 #orderModal.dirOrd{background:rgba(0,0,0,.12)}
 #orderModal.dirOrd .card{font-size:13px}
@@ -1681,7 +1690,35 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
   catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
   finally{btn.disabled=false}}
 $('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('em_theme',d?'dark':'light')}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#121614':'#0f5b4a';try{route()}catch(e){}};
-$('logout').onclick=()=>{emClear();touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
+function doLogout(){emClear();touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
+$('logout').onclick=async()=>{const r=avisRang();if(r){try{await avisGate(r)}catch(e){}}doLogout()};
+/* Questionnaire de satisfaction : à la 1re déconnexion, puis une fois après 20 connexions. Questions standards, étoiles dorées, un champ libre. */
+function avisOK(){return !!(ONLINE&&sb)}
+function avisRang(){try{const a=acct();if(!a||a.role==='admin'||a.testFiche||a.blocked||!avisOK())return 0;const n=usage(a).n,v=a.avis||{};if(!v.r1&&n>=1)return 1;if(v.r1&&!v.r20&&n-(v.n1||1)>=19)return 20}catch(e){}return 0}
+async function avisSend(row){const r=await sb.from('avis').insert(row);return !r.error}
+function avisGate(rang){return new Promise(res=>{
+  const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2 6.3 20.3l1.2-6.4L2.8 9.5l6.4-.8z" stroke-linejoin="round"/></svg>';
+  const rows=[['g','Votre satisfaction globale'],['f','Facilité d’utilisation'],['i','Qualité des informations (cours, analyses)']];
+  const box=document.createElement('div');box.className='modal on avisModal';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Votre avis');
+  box.innerHTML=`<div class="card avisCard"><h3 style="margin:0 0 4px">${rang===1?'Votre avis nous intéresse':'Encore un petit avis ?'}</h3>
+  <div class="muted" style="font-size:13px">${rang===1?'Une minute pour nous dire ce que vous pensez d’Earn Money.':'Vous êtes déjà à 20 connexions : qu’en pensez-vous aujourd’hui ?'}</div>
+  ${rows.map(([k,l])=>`<div class="avisQ">${l}</div><div class="avisStars" data-k="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} sur 5">${star}</button>`).join('')}</div>`).join('')}
+  <div class="avisQ">Recommanderiez-vous Earn Money à un ami ?</div><div class="avisChips" id="avisRec"><button type="button" data-v="oui">Oui</button><button type="button" data-v="peut-etre">Peut-être</button><button type="button" data-v="non">Non</button></div>
+  <div class="avisQ">Une idée pour nous améliorer ? <span class="muted" style="font-weight:400">(facultatif)</span></div><textarea id="avisTxt" rows="3" maxlength="600" style="width:100%;box-sizing:border-box;resize:vertical;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)" placeholder="Ce qui manque, ce qui vous a gêné, ce que vous aimeriez voir…"></textarea>
+  <div id="avisErr" class="down" style="font-size:13px;margin-top:6px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="avisLater" type="button">Plus tard</button><button class="btn primary" id="avisGo" type="button" disabled>Envoyer</button></div></div>`;
+  document.body.appendChild(box);
+  const val={g:0,f:0,i:0};let rec=null;const go=box.querySelector('#avisGo');
+  const paint=k=>box.querySelectorAll(`.avisStars[data-k="${k}"] button`).forEach(b=>b.classList.toggle('on',+b.dataset.n<=val[k]));
+  box.querySelectorAll('.avisStars').forEach(w=>w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;val[w.dataset.k]=+b.dataset.n;paint(w.dataset.k);go.disabled=!val.g}));
+  box.querySelectorAll('#avisRec button').forEach(b=>b.onclick=()=>{rec=b.dataset.v;box.querySelectorAll('#avisRec button').forEach(x=>x.classList.toggle('on',x===b))});
+  const mark=()=>{try{const a=acct();a.avis=Object.assign({},a.avis,{['r'+rang]:Date.now()},rang===1?{n1:usage(a).n}:{});saveAcct(a)}catch(e){}};
+  const close=()=>{box.remove();res()};
+  box.querySelector('#avisLater').onclick=()=>{mark();close()};
+  go.onclick=async()=>{go.disabled=true;go.textContent='Envoi…';let ok=false;try{ok=await avisSend({rang,globale:val.g,facilite:val.f||null,infos:val.i||null,recommande:rec,suggestion:(box.querySelector('#avisTxt').value||'').trim().slice(0,600)||null})}catch(e){}
+    if(ok){mark();go.textContent='Merci !';setTimeout(close,700)}else{box.querySelector('#avisErr').textContent='Envoi impossible pour le moment. Vous pouvez réessayer ou passer.';go.disabled=false;go.textContent='Envoyer'}};
+})}
+
 
 function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.innerHTML=PLANS[planOf(a)].nom+' · '+(d>0?`${d}<span class="dl"> jour${d>1?'s':''} restant${d>1?'s':''}</span><span class="ds"> j</span>`:'expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
 /* Piège de la fiche : un compte récent qui ressemble à un compte bloqué ou échu entre, mais ne voit que l'écran « Complète ta fiche ». */
@@ -2914,7 +2951,7 @@ function bindTestIns(){const go=$('tiGo');if(!go||!sb)return;go.onclick=async()=
     const ra=r.raisons||[];res.innerHTML=r.refus?`<b class="down">Inscription refusée</b><ul style="margin:6px 0 0 18px">${ra.map((x,i)=>`<li>${esc(x.t)}${x.liste?` · <span class="muted">${x.fiche?'rattaché à la fiche de '+esc(x.fiche):'non rattaché à une fiche'}</span> <button class="btn small" data-lib="${i}">Libérer</button>`:''}</li>`).join('')}</ul>`:'<b class="up">Inscription acceptée</b> : rien ne la bloque (le ticket du navigateur n’est pas testé ici).';
     res.querySelectorAll('[data-lib]').forEach(b=>b.onclick=async()=>{const x=ra[+b.dataset.lib];if(!confirm('Libérer cette entrée ?\n'+x.t+'\nElle ne sera plus refusée par la liste des inscriptions refusées.'))return;b.disabled=true;try{const y=await sb.rpc('liberer_inscription',{p_email:x.lib_email||'',p_phone:''});if(y.error||!y.data||!y.data.ok)throw y.error||new Error('refus');toast('Libéré : tu peux refaire ton essai.');go.onclick()}catch(e){b.disabled=false;toast('Impossible de libérer pour le moment.')}})}}
 function pageAdmin(){
-  setTimeout(tvalBandeau,0);setTimeout(bindTestIns,0);setTimeout(chargeSims,0);
+  setTimeout(tvalBandeau,0);setTimeout(avisAdmin,0);setTimeout(bindTestIns,0);setTimeout(chargeSims,0);
   clearInterval(adminTimer);if(ONLINE)adminTimer=setInterval(async()=>{if(!location.hash.startsWith('#admin')||document.visibilityState!=='visible'){if(!location.hash.startsWith('#admin'))clearInterval(adminTimer);return}flushSync();if(await pullAccounts())pageAdmin()},60000);
   const cs=clients(),wk=Date.now()-7*864e5;
   const n7=cs.filter(c=>c.a.createdAt&&Date.parse(c.a.createdAt)>=wk).length;
@@ -2933,6 +2970,7 @@ function pageAdmin(){
   const th=(k,l)=>`<th class="sort" data-k="${k}">${l}${aSort.k===k?(aSort.d>0?' ▲':' ▼'):''}</th>`;
   V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div><div class="toolbar" style="margin:-4px 0 12px"><a href="#scenarios" class="btn small primary" style="text-decoration:none">Scénarios de score : alertes d’achat et de vente →</a> <a href="#apprenti" class="btn small primary" style="text-decoration:none">Apprenti : le scénario qui apprend →</a> <a href="#visites" class="btn small primary" style="text-decoration:none">Visiteurs : d’où ils viennent →</a></div>
   <div id="tvalBandeau"></div>
+  <div id="avisBox"></div>
   ${(()=>{const rq=cs.filter(c=>c.a.resetReq);return rq.length?`<div class="card" style="margin-bottom:14px;border-color:var(--accent)"><h3>Demandes de mot de passe oublié (${rq.length})</h3><table><tbody>${rq.map(c=>`<tr><td>${esc(fullName(c.a))}<br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td>${fmtPhone(c.a.phone)}</td><td>demandé le ${fdt(c.a.resetReq)}</td><td style="text-align:right"><button class="btn small primary" data-acc="pw" data-em="${esc(c.e)}">Créer un mot de passe provisoire</button></td></tr>`).join('')}</tbody></table><div class="muted" style="font-size:12px;margin-top:6px">Vérifie l'identité du client, par exemple en l'appelant à son numéro, avant de lui communiquer le mot de passe provisoire.</div></div>`:''})()}
   ${(()=>{const P=(typeof DATA!=='undefined'&&DATA.purge)||null;return`<div class="card muted" style="margin-bottom:14px;font-size:13px">Inscriptions non validées : chaque nuit, les adresses qui n’ont jamais ouvert leur lien de validation depuis 24 h sont effacées de Supabase. ${P&&P.maj?`Dernier nettoyage : ${esc(fdt(P.maj))}, ${P.dernier} adresse(s) effacée(s) · ${P.total} au total.`:'Premier nettoyage cette nuit.'}</div>`})()}
   ${ONLINE?`<div class="card" style="margin-bottom:14px"><h3>Tester une inscription</h3><div class="muted" style="font-size:13px;margin-bottom:8px">Tape un e-mail et un numéro : on te dit si l’inscription serait refusée, et pourquoi. Rien n’est créé ni enregistré.</div>
@@ -3032,8 +3070,31 @@ async function chargeAppareil(em){const box=$('appInfo');if(!box||!ONLINE||!sb)r
       ${cons.length?`<div style="margin-top:10px"><b style="font-size:13px">Dernières connexions</b>${cons.map(c=>`<div style="font-size:13px;padding:2px 0"><span class="muted">${fdt(c.t)}</span> · IP <b>${esc(c.ip||'?')}</b>${c.vid?` · <span class="muted">ticket ${esc(c.vid.slice(0,8))}</span>`:''}</div>`).join('')}<div class="muted" style="font-size:12px">${new Set(cons.map(c=>c.ip)).size} adresse(s) IP différente(s) sur ces ${cons.length} connexions.</div></div>`:''}
       ${liés.length?`<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(214,69,69,.10)"><b>⚠ Autres comptes qui lui ressemblent :</b>${liés.map(x=>{const sc=x.score||0,niv=sc>=70?['très probable','down']:sc>=40?['probable','down']:['possible','muted'];return`<div style="font-size:13px;padding:3px 0"><b class="num ${niv[1]}">${sc} %</b> <span class="${niv[1]}">${niv[0]}</span> · <a href="#client/${encodeURIComponent(x.email)}">${esc(x.email)}</a><br><span class="muted">${esc(x.motif)}</span></div>`}).join('')}<div class="muted" style="font-size:12px;margin-top:4px">Le score est un indice, pas une preuve : deux proches peuvent partager un téléphone ou une connexion. À toi de décider.</div></div>`:'<div class="muted" style="font-size:13px;margin-top:8px">Aucun autre compte ne lui ressemble.</div>'}</div>`}
   catch(x){box.innerHTML=`<div class="card muted" style="margin-bottom:14px;font-size:13px">Appareil et connexion : indisponible pour le moment (${esc(x.message||x)}).</div>`}}
+
+/* Avis des clients (questionnaire de satisfaction) : alerte et résumé côté administrateur, réponses sur la fiche du client. */
+const avisEtoiles=n=>n?`<span style="color:#D4A93E;letter-spacing:1px" title="${n} sur 5">${'★'.repeat(n)}<span style="opacity:.3">${'★'.repeat(5-n)}</span></span>`:'<span class="muted">–</span>';
+const avisRecTxt={oui:'Oui','peut-etre':'Peut-être',non:'Non'};
+function avisBloc(r){return`<div style="padding:8px 0;border-top:1px solid var(--line);font-size:13px"><div class="muted" style="font-size:12px">${fdt(r.t)} · ${r.rang===20?'après 20 connexions':'1re déconnexion'}</div>
+  <div>Globale ${avisEtoiles(r.globale)} · Facilité ${avisEtoiles(r.facilite)} · Informations ${avisEtoiles(r.infos)}</div>
+  <div>Recommande : <b>${esc(avisRecTxt[r.recommande]||'–')}</b></div>
+  ${r.suggestion?`<div style="margin-top:4px;padding:6px 8px;border-radius:8px;background:rgba(212,169,62,.12)">💡 ${esc(r.suggestion)}${r.lu?'':' <span class="pill" style="margin-left:6px">Nouvelle</span>'}</div>`:''}</div>`}
+async function avisClient(em){const box=$('avisInfo');if(!box||!ONLINE||!sb)return;
+  try{const r=await sb.from('avis').select('*').eq('email',em).order('t',{ascending:false});if(r.error)throw r.error;const L=r.data||[];
+    box.innerHTML=`<div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Questionnaire de satisfaction ${L.length?'<span class="pill up">✓ rempli</span>':'<span class="pill">pas encore rempli</span>'}</h3>${L.map(avisBloc).join('')||'<div class="muted" style="font-size:13px">Le questionnaire s’affichera à sa prochaine déconnexion.</div>'}</div>`;
+    if(L.some(x=>x.suggestion&&!x.lu))sb.from('avis').update({lu:true}).eq('email',em).eq('lu',false).then(()=>{})}
+  catch(x){box.innerHTML=''}}
+async function avisAdmin(){const box=$('avisBox');if(!box||!ONLINE||!sb)return;
+  try{const r=await sb.from('avis').select('*').order('t',{ascending:false}).limit(500);if(r.error)throw r.error;const L=r.data||[];if(!L.length){box.innerHTML='';return}
+    const moy=k=>{const v=L.map(x=>x[k]).filter(Boolean);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1).replace('.',','):'–'};
+    const oui=L.filter(x=>x.recommande==='oui').length,nrec=L.filter(x=>x.recommande).length;
+    const nv=L.filter(x=>x.suggestion&&!x.lu);const U=users();const nom=em=>{const a=U[em];return a?fullName(a):(em||'Client')};
+    box.innerHTML=`<div class="card" style="margin-bottom:14px;${nv.length?'border-color:#D4A93E':''}"><h3 style="margin-top:0">★ Avis des clients <span class="muted" style="font-weight:400;font-size:13px">· ${L.length} réponse(s) · globale ${moy('globale')}/5 · facilité ${moy('facilite')}/5 · informations ${moy('infos')}/5${nrec?` · ${Math.round(oui/nrec*100)} % recommandent`:''}</span></h3>
+      ${nv.length?`<div style="font-weight:600;margin:6px 0">💡 ${nv.length} nouvelle${nv.length>1?'s':''} suggestion${nv.length>1?'s':''}</div>${nv.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line);font-size:13px"><a href="#client/${encodeURIComponent(x.email||'')}"><b>${esc(nom(x.email))}</b></a> <span class="muted">· ${fdt(x.t)}</span> ${avisEtoiles(x.globale)}<div style="margin-top:3px">${esc(x.suggestion)}</div><button class="btn small" data-lu="${x.id}" style="margin-top:6px">Marquer comme lu</button></div>`).join('')}`:'<div class="muted" style="font-size:13px">Aucune nouvelle suggestion. Les réponses de chaque client sont sur sa fiche.</div>'}</div>`;
+    new Set(nv.map(x=>x.email)).forEach(em=>{const td=document.querySelector(`tr[data-client="${CSS.escape(em||'')}"] td`);if(td&&!td.querySelector('.avisPill'))td.insertAdjacentHTML('beforeend',' <span class="pill avisPill" style="background:rgba(212,169,62,.2)" title="Nouvelle suggestion">💡</span>')});
+    box.onclick=async ev=>{const b=ev.target.closest&&ev.target.closest('[data-lu]');if(!b)return;b.disabled=true;await sb.from('avis').update({lu:true}).eq('id',+b.dataset.lu);avisAdmin()}}
+  catch(x){box.innerHTML=''}}
 function pageClient(em){
-  setTimeout(()=>chargeAppareil(em),0);
+  setTimeout(()=>chargeAppareil(em),0);setTimeout(()=>avisClient(em),0);
   const a=users()[em];if(!a){location.hash='#admin';return}ensureExpiry(a);const t=totals(a),us=usage(a);
   V().innerHTML=`<div class="toolbar"><a href="#admin" class="btn small" style="text-decoration:none">← Retour à la liste</a>${ONLINE&&a.role!=='admin'?' <button class="btn small" id="emFix">Corriger l\'e-mail</button>':''}</div>
   <h2>${esc(fullName(a))}</h2><div class="sub">${esc(em)} · inscrit le ${fdt(a.createdAt)}${a.src?` · <b>source : ${esc(a.src)}</b>${a.camp?` · campagne « ${esc(a.camp)} »`:''}${a.ref?` · <span class="muted">${esc(a.ref)}</span>`:''}`:''}</div>
@@ -3042,6 +3103,7 @@ function pageClient(em){
     <div><b>Statut :</b> ${onlinePill(a)} &nbsp; <b>Accès :</b> ${accBadge(a)} <span class="muted" style="font-size:13px">${a.expires?`jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`:''}${a.blocked?' · bloqué manuellement':''}</span></div>
     <div>${accButtons(em,a)}</div></div>
   <div id="appInfo"></div>
+  <div id="avisInfo"></div>
   ${a.role==='admin'?'':`<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Capital de départ :</b> <span class="num">${dt(a.capital||CAPITAL_INITIAL)}</span>
     <label style="margin:0 0 0 0;flex-basis:100%;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="pnAllow"${a.panier?' checked':''}> <b>Panier d’investissement</b> <span class="muted" style="font-size:12px">(bouton qui propose et achète un panier à partir des alertes d’achat)</span></label>
     <input type="number" id="capNew" min="1000" step="1000" placeholder="Nouveau capital (DT)" style="width:190px;padding:6px 8px"> <button class="btn small primary" id="capSet">Modifier le capital</button>
@@ -3576,7 +3638,7 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
   T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${one}</span><span style="padding-left:16px">${one}</span>`;void T.offsetWidth;
   const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}
 function route(){if(!ME)return;migrateStamp();migrateFee();migrateFeeMin();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
-  {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);$('logout').click();$('authErr').textContent=m;return}}
+  {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);doLogout();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
   track(page);

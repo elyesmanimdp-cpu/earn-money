@@ -61,6 +61,13 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @qv.json)
           echo "visites.sql HTTP $code"; cat rv.txt; echo
           [ "$code" -lt 300 ] || exit 1
+      - name: Avis des clients (SQL)
+        run: |
+          jq -Rs '{query: .}' supabase/avis.sql > qav.json
+          code=$(curl -s -o rav.txt -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @qav.json)
+          echo "avis.sql HTTP $code"; cat rav.txt; echo
+          [ "$code" -lt 300 ] || exit 1
       - name: Cle Gemini
         if: env.GEMINI_API_KEY != ''
         run: supabase secrets set GEMINI_API_KEY="$GEMINI_API_KEY" --project-ref $REF --yes
