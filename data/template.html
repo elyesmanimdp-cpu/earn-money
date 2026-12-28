@@ -438,10 +438,10 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 .slogA .t1,.slogB .t2{color:#1fe3a0}.slogA .t2,.slogB .t1{color:var(--ink)}
 #auth .logo-mark{background:linear-gradient(135deg,#2cf0ae,#0fb37e)!important;box-shadow:0 2px 8px rgba(31,227,160,.35)!important}
 #auth #authBtn{background:linear-gradient(110deg,#F7E3A0,#D4A93E 55%,#A97F22) no-repeat left center/0% 100%,radial-gradient(circle at 50% 30%,#12705a,#06291F 85%);transition:box-shadow .2s ease,transform .1s ease;color:#F7E3A0;border:1px solid #12705a;box-shadow:none}
-#auth #googleBtn{background:linear-gradient(110deg,#F7E3A0,#D4A93E 55%,#A97F22) no-repeat left center/0% 100%,#06291F;transition:box-shadow .2s ease,transform .1s ease;color:#F7E3A0;border:1px solid rgba(212,169,56,.55);box-shadow:none;font-weight:600}#auth #googleBtn:hover{background:#0a3a2c;border-color:#D4A938}
+#auth #googleBtn{background:linear-gradient(110deg,#F7E3A0,#D4A93E 55%,#A97F22) no-repeat left center/0% 100%,#06291F;transition:box-shadow .2s ease,transform .1s ease;color:#F7E3A0;border:1px solid rgba(212,169,56,.55);box-shadow:none;font-weight:600}#auth #googleBtn:not(.goldOn):hover{background-color:#0a3a2c;border-color:#D4A938}
 #auth #authBtn:hover{filter:brightness(1.06)}#auth #authBtn:active{transform:scale(.98)}
 #auth .auth-card{background:transparent;border:0;box-shadow:none;padding:0 4px;max-width:250px;margin-left:auto;margin-right:auto;position:relative;top:-56px}
-#auth .auth-card label{font-size:12px}#auth .auth-card input:not([type=checkbox]){padding:6px 9px;font-size:13px}#auth #fEmail::placeholder{font-size:11px;color:var(--muted);opacity:.75}#auth .remRow,#auth .remRow *{font-size:11.5px!important}#auth .remRow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}#auth .remRow input[type=checkbox]{margin:0 6px 0 0}#auth .btn.block{max-width:190px!important;font-size:13px!important;padding:5px 10px!important}#auth .switch{font-size:12px!important}
+#auth .auth-card label{font-size:12px}#auth .auth-card input:not([type=checkbox]){padding:6px 9px;font-size:13px}#auth .auth-card input::placeholder{font-size:13px;color:var(--muted);opacity:.8}#auth .remRow,#auth .remRow *{font-size:11.5px!important}#auth .remRow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}#auth .remRow input[type=checkbox]{margin:0 6px 0 0}#auth .btn.block{max-width:190px!important;font-size:13px!important;padding:5px 10px!important}#auth .switch{font-size:12px!important}
 #auth .credBox{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
 #auth #forgot{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 #auth #authSub,#auth #authNote,#auth #offreNote,#auth #authSocials .muted,#auth .logo-sub{display:none!important}
@@ -464,7 +464,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #auth .brandRing{display:block;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#12705a,#06291F 62%,#041D16);padding:4px;box-shadow:0 2px 14px rgba(0,0,0,.35)}
 #auth .brandName{font-size:19px;letter-spacing:.02em}
 #auth.isSignup .auth-card{top:0}#auth.isSignup .logo{margin-bottom:0}#auth.isSignup #authTitle{margin:0 0 4px!important}
-#auth.isSignup #toForgot{display:none}
+#auth.isSignup #toForgot{display:none}#auth.isSignup .remRow{display:none}#auth:not(.isSignup) .credBox label{display:none}#auth:not(.isSignup) #passRow{margin-top:10px}#auth .remRow{margin-top:16px!important}#auth .switch{margin-top:12px!important}
 #auth #cguLine{display:none!important}
 #auth.isSignup #googleBox{display:none!important}
 #auth.isSignup #authSocials{position:static;margin:20px 0 10px;padding:0}
@@ -504,9 +504,9 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       </div>
 <div class="credBox">
       <label for="fEmail">Adresse e-mail</label>
-      <input id="fEmail" type="email" required autocomplete="email">
+      <input id="fEmail" type="email" required autocomplete="email" placeholder="Adresse e-mail">
       <div id="passRow"><label for="fPass">Mot de passe</label>
-      <input id="fPass" type="password" required autocomplete="current-password"></div>
+      <input id="fPass" type="password" required autocomplete="current-password" placeholder="Mot de passe"></div>
       </div>
 <div id="signChecks" style="display:none">
         <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fNews" checked style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture chaque jour de Bourse</label>
@@ -514,7 +514,6 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 </div>
       <div class="muted" id="cguLine" style="display:none;font-size:12px;margin-top:8px"><a href="#" class="cguLink">Conditions d’utilisation et données personnelles</a></div>
       <div id="signNote" class="muted" style="display:none;font-size:13px;margin-top:10px">Tu recevras un e-mail pour finaliser ton inscription.</div>
-      <div class="remRow"><label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap;margin:0;min-width:0"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label><button type="button" id="toForgot" style="background:none;border:0;color:var(--brand);cursor:pointer;font-size:13px;padding:0;white-space:nowrap;min-width:0">Mot de passe oublié ?</button></div>
       <div class="err" id="authErr"></div>
       <button class="btn primary block" type="submit" id="authBtn">Se connecter</button>
     </form>
@@ -529,6 +528,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <div style="display:flex;gap:10px"><button type="button" class="btn" id="rCancel" style="flex:1">Retour</button><button type="button" class="btn primary" id="rOk" style="flex:1">Envoyer le lien</button></div>
       <div class="note" id="forgotNote">Version d'essai : l'envoi d'e-mails sera actif avec la mise en ligne. En attendant, ta demande est transmise à l'administrateur, qui te communiquera un mot de passe provisoire. Contact : +216 23 868 993.</div>
     </div>
+      <div class="remRow"><label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap;margin:0;min-width:0"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label><button type="button" id="toForgot" style="background:none;border:0;color:var(--brand);cursor:pointer;font-size:13px;padding:0;white-space:nowrap;min-width:0">Mot de passe oublié ?</button></div>
     <div class="switch" id="authSwitch">Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button></div>
     <div class="socials" id="authSocials" aria-label="Nos réseaux sociaux">
       <div class="muted" style="font-size:12px">Suis-nous</div>
@@ -1610,7 +1610,7 @@ const $=id=>document.getElementById(id);
 const EMAIL_VERIF=true;
 document.querySelectorAll('.cguLink').forEach(l=>l.onclick=e=>{e.preventDefault();$('cguTel').textContent=CONTACT_TEL;$('cguMail').textContent=CONTACT_EMAIL;$('cguModal').style.display='grid'});
 $('cguClose').onclick=()=>{$('cguModal').style.display='none'};
-function setMode(s){signup=s;$('auth').classList.toggle('isSignup',!!s);$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro';$('offreLine').textContent='Offre de lancement : '+PERIODE_JOURS+' jours d’essai Pro';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('signChecks').style.display=s?'block':'none';$('cguLine').style.display=s?'':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').innerHTML=s?'Créer un compte':'';
+function setMode(s){signup=s;$('auth').classList.toggle('isSignup',!!s);$('fEmail').placeholder=s?'':'Adresse e-mail';$('fPass').placeholder=s?'':'Mot de passe';$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro';$('offreLine').textContent='Offre de lancement : '+PERIODE_JOURS+' jours d’essai Pro';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('signChecks').style.display=s?'block':'none';$('cguLine').style.display=s?'':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').innerHTML=s?'Créer un compte':'';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('googleTxt').textContent=s?'S’inscrire avec Google':'Continuer avec Google';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
