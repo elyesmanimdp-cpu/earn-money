@@ -1628,6 +1628,9 @@ cling(d){try{const c=this.c;if(!c)return;const t=c.currentTime+(d||0),g=c.create
 /* a l'ouverture : animation seule. Au clic sur Se connecter ou Google : l'animation se rejoue (2x plus vite) avec le cling, au moment du point dore */
 function emGold(b){try{if(!b)return;b.classList.add('goldOn');clearTimeout(b._gt);b._gt=setTimeout(()=>b.classList.remove('goldOn'),8000)}catch(e){}}
 /* erreur : le bouton redevient vert, petite secousse et vibration (sur telephone) */
+function emClear(){try{['authBtn','googleBtn'].forEach(i=>{const b=$(i);if(b){clearTimeout(b._gt);b.classList.remove('goldOn','shake')}})}catch(e){}}
+/* retour sur la page (bouton Retour depuis Google, onglet qui revient) : le bouton redevient vert */
+addEventListener('pageshow',emClear);document.addEventListener('visibilitychange',()=>{if(!document.hidden)emClear()});
 function emFail(){try{let hit=0;['authBtn','googleBtn'].forEach(i=>{const b=$(i);if(b&&b.classList.contains('goldOn')){hit=1;b.classList.remove('goldOn');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),450)}});if(hit&&navigator.vibrate)navigator.vibrate([60,40,60])}catch(e){}}
 try{new MutationObserver(()=>{if($('authErr').textContent.trim())emFail()}).observe($('authErr'),{childList:true,characterData:true,subtree:true})}catch(e){}
 let emT0=0;const emWait=()=>new Promise(r=>setTimeout(r,emT0?Math.max(0,1250-(Date.now()-emT0)):0));
@@ -1675,11 +1678,11 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
   catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
   finally{btn.disabled=false}}
 $('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('em_theme',d?'dark':'light')}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#121614':'#0f5b4a';try{route()}catch(e){}};
-$('logout').onclick=()=>{touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
+$('logout').onclick=()=>{emClear();touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 
 function showDays(){const a=acct(),el=$('uDays');if(!a||a.role==='admin'){el.style.display='none';return}const d=daysLeft(a);el.style.display='';el.className='pill '+(d<=5?'down':'');el.innerHTML=PLANS[planOf(a)].nom+' · '+(d>0?`${d}<span class="dl"> jour${d>1?'s':''} restant${d>1?'s':''}</span><span class="ds"> j</span>`:'expiré');el.title=`Accès jusqu'au ${new Date(a.expires).toLocaleDateString('fr-FR')}`}
 /* Piège de la fiche : un compte récent qui ressemble à un compte bloqué ou échu entre, mais ne voit que l'écran « Complète ta fiche ». */
-function enter(){const a=acct();if(ONLINE&&sb&&a&&a.alerteRess&&a.role!=='admin'&&!a.testFiche&&!a.blocked){$('auth').style.display='none';ficheGate().then(ok=>{if(ok)enter0()});return}enter0()}
+function enter(){emClear();const a=acct();if(ONLINE&&sb&&a&&a.alerteRess&&a.role!=='admin'&&!a.testFiche&&!a.blocked){$('auth').style.display='none';ficheGate().then(ok=>{if(ok)enter0()});return}enter0()}
 async function ficheGate(){let d=null;try{const r=await sb.rpc('fiche_a_valider');d=r&&r.data}catch(e){}
   if(!d||!d.actif)return true;showFicheVerif(d.tel);return false}
 /* AVANT le choix du mot de passe (juste après le lien de l'e-mail) : même piège, sans compte. Un suspect ne choisit pas de mot de passe. */
