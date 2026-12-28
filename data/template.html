@@ -449,6 +449,13 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #auth #authSocials{position:fixed;left:0;right:0;bottom:calc(38px + env(safe-area-inset-bottom));margin:0;padding:0;border:0}
 #auth .logo-mark{width:44px!important;height:44px!important;border-radius:12px!important}#auth .logo-mark svg{width:28px;height:28px}#auth .logo b{font-size:23px}
 #auth .authBrand{flex-direction:column;gap:6px;align-items:center}
+/* logo anime a l'ouverture : cercle, fleche de gauche a droite, puis point dore (une seule fois) */
+#auth .aRing{stroke-dasharray:1;stroke-dashoffset:1;animation:emDraw 1s ease-out .1s forwards}
+#auth .aArrow{stroke-dasharray:1;stroke-dashoffset:1;animation:emDraw 1.1s cubic-bezier(.3,.6,.3,1) .7s forwards}
+#auth .aDot{opacity:0;transform-box:fill-box;transform-origin:center;animation:emPop .5s cubic-bezier(.2,1.6,.4,1) 1.7s forwards}
+@keyframes emDraw{to{stroke-dashoffset:0}}
+@keyframes emPop{0%{opacity:0;transform:scale(.2)}100%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#auth .aRing,#auth .aArrow{animation:none;stroke-dashoffset:0}#auth .aDot{animation:none;opacity:1}}
 #auth .brandRing{display:block;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#12705a,#06291F 62%,#041D16);padding:4px;box-shadow:0 2px 14px rgba(0,0,0,.35)}
 #auth .brandName{font-size:19px;letter-spacing:.02em}
 #auth.isSignup .auth-card{top:0}#auth.isSignup .logo{margin-bottom:0}#auth.isSignup #authTitle{margin:0 0 4px!important}
@@ -472,7 +479,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 <!-- ===== Connexion ===== -->
 <section id="auth">
   <div class="auth-card">
-    <div class="logo authBrand" role="img" aria-label="Earn Money"><span class="brandRing"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="goldA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E3A0"/><stop offset="0.5" stop-color="#D4A93E"/><stop offset="1" stop-color="#A97F22"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="none" stroke="url(#goldA)" stroke-width="2.4"/><circle cx="50" cy="50" r="39" fill="none" stroke="url(#goldA)" stroke-width="0.8" opacity="0.6"/><path d="M24 66 L40 49 L52 58 L75 31" fill="none" stroke="#F7E3A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="31" r="6" fill="url(#goldA)"/></svg></span><b class="brandName">Earn Money</b></div>
+    <div class="logo authBrand" role="img" aria-label="Earn Money"><span class="brandRing"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="goldA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E3A0"/><stop offset="0.5" stop-color="#D4A93E"/><stop offset="1" stop-color="#A97F22"/></linearGradient></defs><circle class="aRing" pathLength="1" cx="50" cy="50" r="46" fill="none" stroke="url(#goldA)" stroke-width="2.4"/><circle cx="50" cy="50" r="39" fill="none" stroke="url(#goldA)" stroke-width="0.8" opacity="0.6"/><path class="aArrow" pathLength="1" d="M24 66 L40 49 L52 58 L75 31" fill="none" stroke="#F7E3A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle class="aDot" cx="75" cy="31" r="6" fill="url(#goldA)"/></svg></span><b class="brandName">Earn Money</b></div>
     <h1 id="authTitle" style="text-align:center;font-size:17px;margin:2px 0 6px"></h1>
     <p id="authSub" style="white-space:nowrap;font-size:clamp(11px,3.6vw,15px)">Simulateur de formation à la Bourse de Tunis</p>
     <form id="authForm" autocomplete="on">
@@ -1610,7 +1617,10 @@ $('rOk').onclick=async()=>{const em=$('rEmail').value.trim().toLowerCase();if(!/
     if(error&&/rate|limit|seconds/i.test(error.message||'')){$('rErr').textContent='Trop de demandes. Réessaie dans quelques minutes.';return}}
   else{const u=users();if(u[em]&&u[em].role!=='admin'){u[em].resetReq=new Date().toISOString();saveUsers(u)}}
   $('rDone').innerHTML=`Si un compte existe pour <b>${esc(em)}</b>, un e-mail contenant un lien de réinitialisation va lui être envoyé. Ouvre ce lien pour choisir ton nouveau mot de passe.${ONLINE?' Pense à regarder dans les courriers indésirables.':'<br><span class="muted" style="font-size:12px">Version d\'essai : la demande a été transmise à l\'administrateur.</span>'}`;$('rDone').style.display='block';$('rOk').style.display='none'};
-$('authForm').onsubmit=async e=>{e.preventDefault();if(ONLINE)return onlineSubmit();await seedAdmin();const em=$('fEmail').value.trim().toLowerCase(),pw=$('fPass').value;
+/* petit « cling » de piece, joue seulement apres un geste (appui sur Se connecter), tres doux */
+const emSnd={c:null,prime(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!this.c)this.c=new A();if(this.c.state==='suspended')this.c.resume()}catch(e){}},
+cling(){try{const c=this.c;if(!c)return;const t=c.currentTime,g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.07,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.7);g.connect(c.destination);[[1318.5,0],[1975.5,0.07]].forEach(([f,d])=>{const o=c.createOscillator();o.type='sine';o.frequency.value=f;const h=c.createGain();h.gain.value=d?0.6:1;o.connect(h);h.connect(g);o.start(t+d);o.stop(t+0.75)})}catch(e){}}};
+$('authForm').onsubmit=async e=>{e.preventDefault();emSnd.prime();if(ONLINE)return onlineSubmit();await seedAdmin();const em=$('fEmail').value.trim().toLowerCase(),pw=$('fPass').value;
   const u=users();const err=m=>{$('authErr').textContent=m};
   const h=await hash(pw);
   if(signup){const fi=$('fFirst').value.trim(),la=$('fLast').value.trim(),ph=normPhone($('fPhone').value),ad=$('fAddr').value.trim(),ci=$('fCity').value.trim();
@@ -1623,7 +1633,7 @@ $('authForm').onsubmit=async e=>{e.preventDefault();if(ONLINE)return onlineSubmi
       pass:h,createdAt:new Date().toISOString(),expires:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'pro',trialPro:true,feeRate:FEE_DEFAUT,feeDef:1};saveUsers(u)}
   else{if(!u[em]||u[em].pass!==h){$('authErr').textContent='Adresse e-mail ou mot de passe incorrect.';return}
     ensureExpiry(u[em]);const st=accessState(u[em]);if(!st.ok){saveUsers(u);$('authErr').textContent=accessMsg(st);return}}
-  ME=em;try{sessionStorage.setItem('sb_me',em)}catch(e){}store.set('sb_last',em);store.set('sb_remember',$('fRemember').checked?em:null);enter()};
+  ME=em;try{sessionStorage.setItem('sb_me',em)}catch(e){}store.set('sb_last',em);store.set('sb_remember',$('fRemember').checked?em:null);emSnd.cling();enter()};
 async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)return err('Connexion au serveur impossible. Vérifie ta connexion Internet puis recharge la page.');
   const em=normEmail($('fEmail').value),pw=$('fPass').value;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return err('Indique une adresse e-mail valide.');
   const btn=$('authBtn');btn.disabled=true;err('');store.set('sb_keep',signup?true:$('fRemember').checked);
@@ -1649,7 +1659,7 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
     else{const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
       if(error)return err(/confirm/i.test(error.message)?'Adresse e-mail pas encore confirmée : ouvre le lien reçu par e-mail.':'Adresse e-mail ou mot de passe incorrect.');user=data.user}
     const a=await openOnline(user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;return err(accessMsg(st))}
-    store.set('sb_last',em);enter()}
+    store.set('sb_last',em);emSnd.cling();enter()}
   catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
   finally{btn.disabled=false}}
 $('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('em_theme',d?'dark':'light')}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#121614':'#0f5b4a';try{route()}catch(e){}};
