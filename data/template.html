@@ -469,6 +469,8 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #auth.isSignup #googleBox{display:none!important}
 #auth.isSignup #authSocials{position:static;margin:20px 0 10px;padding:0}
 #auth #offreNote{margin-top:8px!important;padding:5px 4px!important}
+#auth .offreLine{text-align:center;font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink);margin:0 0 2px}html.dark #auth .offreLine{color:#fff}#auth.isSignup .offreLine{display:none}
+#auth #authSocials{flex-direction:column;align-items:center;gap:6px}
 #auth .note{margin-top:8px;padding-top:8px;font-size:11px}
 .remRow{display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:100%;margin-top:14px}
 .socials{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:nowrap}
@@ -502,7 +504,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       </div>
 <div class="credBox">
       <label for="fEmail">Adresse e-mail</label>
-      <input id="fEmail" type="email" required autocomplete="email" placeholder="Offre de lancement : 14 jours d’essai Pro">
+      <input id="fEmail" type="email" required autocomplete="email">
       <div id="passRow"><label for="fPass">Mot de passe</label>
       <input id="fPass" type="password" required autocomplete="current-password"></div>
       </div>
@@ -530,6 +532,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
     <div class="switch" id="authSwitch">Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button></div>
     <div class="socials" id="authSocials" aria-label="Nos réseaux sociaux">
       <div class="muted" style="font-size:12px">Suis-nous</div>
+      <div class="offreLine" id="offreLine">Offre de lancement : 14 jours d’essai Pro</div>
       <div class="socRow">
         <a href="https://www.facebook.com/profile.php?id=61598177997260" target="_blank" rel="noopener noreferrer" aria-label="Facebook Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.9.4-1.7 1.8-1.7h1.6V3.9c-.3 0-1.3-.2-2.4-.2-2.5 0-4.1 1.5-4.1 4.2v2.6H7.6v3.3h2.8V22h3.1z"/></svg></a>
         <a href="https://www.instagram.com/earnmoney.tn/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a>
@@ -1607,7 +1610,7 @@ const $=id=>document.getElementById(id);
 const EMAIL_VERIF=true;
 document.querySelectorAll('.cguLink').forEach(l=>l.onclick=e=>{e.preventDefault();$('cguTel').textContent=CONTACT_TEL;$('cguMail').textContent=CONTACT_EMAIL;$('cguModal').style.display='grid'});
 $('cguClose').onclick=()=>{$('cguModal').style.display='none'};
-function setMode(s){signup=s;$('auth').classList.toggle('isSignup',!!s);$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('signChecks').style.display=s?'block':'none';$('cguLine').style.display=s?'':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').innerHTML=s?'Créer un compte':'';
+function setMode(s){signup=s;$('auth').classList.toggle('isSignup',!!s);$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro';$('offreLine').textContent='Offre de lancement : '+PERIODE_JOURS+' jours d’essai Pro';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('signChecks').style.display=s?'block':'none';$('cguLine').style.display=s?'':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').innerHTML=s?'Créer un compte':'';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('googleTxt').textContent=s?'S’inscrire avec Google':'Continuer avec Google';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
@@ -3594,7 +3597,7 @@ async function initOnline(){
   $('authNote').textContent='Chaque nouveau compte reçoit un capital fictif de 40 000 DT pour s\'entraîner, avec les vrais cours de la Bourse de Tunis.';
   $('forgotNote').textContent='Tu vas recevoir un e-mail avec un lien pour choisir un nouveau mot de passe. Besoin d\'aide : '+CONTACT_TEL+'.';
   const last=store.get('sb_last','');if(last)$('fEmail').value=last;
-  if(sb){$('googleBox').style.display='block';$('googleBtn').onclick=()=>{emReplay(0);emGold($('googleBtn'));googleSignIn()}}
+  if(sb){$('googleBox').style.display='block';$('googleBtn').onclick=()=>{const b=$('googleBtn');if(b._busy)return;b._busy=1;emReplay(0.77);emGold(b);setTimeout(()=>{b._busy=0;googleSignIn()},1250)}}
   if(!sb){$('authErr').textContent='Connexion au serveur impossible. Vérifie ta connexion Internet puis recharge la page.';return}
   const recov=/type=recovery/.test(location.hash);
   let rcShown=false;const rc=()=>{if(rcShown)return;rcShown=true;showRecovery()};
