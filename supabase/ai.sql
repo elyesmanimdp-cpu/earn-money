@@ -53,6 +53,17 @@ notify pgrst, 'reload schema';
 
 -- Nouvelles inscriptions : abonnement Pro d'essai pendant 14 jours (avant : 30 jours, et Standard au tout début).
 -- « panier » (panier d'investissement) : seul l'administrateur peut l'activer.
+-- Empreintes (md5, illisibles) de l'e-mail et du téléphone des comptes supprimés : une réinscription n'a pas de nouvel essai gratuit.
+create table if not exists public.deleted_ids (h text primary key, kind text not null, created_at timestamptz not null default now());
+alter table public.deleted_ids enable row level security;
+revoke all on public.deleted_ids from anon, authenticated;
+create or replace function public.em_empreinte(v text) returns text language sql immutable as $$ select md5('earnmoney:' || lower(trim(v))) $$;
+-- lu par le déclencheur d'inscription (qui tourne avec les droits du nouvel inscrit) : fonction à droits élevés, ne renvoie que vrai/faux
+create or replace function public.deja_supprime(p_email text, p_phone text) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.deleted_ids z where z.h = public.em_empreinte(p_email)
+                 or (coalesce(p_phone, '') <> '' and z.h = public.em_empreinte(p_phone))) $$;
+revoke all on function public.deja_supprime(text, text) from public, anon;
+grant execute on function public.deja_supprime(text, text) to authenticated;
 create or replace function public.protect_account() returns trigger language plpgsql as $function$
 begin
   new.updated_at := now();
@@ -64,6 +75,12 @@ begin
     new.data := (new.data - 'blocked' - 'role' - 'expires' - 'plan' - 'panier' - 'essaiRefuse' - 'motifRefus' - 'enAttente')
       || jsonb_build_object('role', 'client', 'plan', 'pro', 'trialPro', true,
            'expires', to_char((now() + interval '14 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+    -- e-mail ou téléphone d'un compte déjà supprimé : pas de nouvel essai gratuit
+    if public.deja_supprime(new.email, new.data->>'phone') then
+      new.data := new.data || jsonb_build_object('plan', 'standard', 'trialPro', false, 'essaiRefuse', true,
+           'motifRefus', 'compte supprimé auparavant avec le même e-mail ou téléphone',
+           'expires', to_char((now() - interval '1 minute') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+    end if;
     -- même numéro de téléphone qu'un autre compte : l'essai gratuit est déjà consommé, pas de nouveaux 14 jours
     if coalesce(new.data->>'phone', '') <> '' and exists (
          select 1 from public.accounts x
@@ -142,6 +159,10 @@ begin
   if uid is null then
     select id into uid from auth.users where lower(email) = lower(p_email);
   end if;
+  insert into public.deleted_ids(h, kind) values (public.em_empreinte(p_email), 'email') on conflict do nothing;
+  if coalesce(d->>'phone', '') <> '' then
+    insert into public.deleted_ids(h, kind) values (public.em_empreinte(d->>'phone'), 'phone') on conflict do nothing;
+  end if;
   if uid is not null then
     delete from public.ai_usage where user_id = uid;
     delete from public.ai_chats where user_id = uid;
@@ -158,3 +179,4 @@ notify pgrst, 'reload schema';
 
 -- La clé secrète du serveur (service_role) doit pouvoir modifier les comptes : jeton de désabonnement et date de relance.
 grant select, update on public.accounts to service_role;
+
