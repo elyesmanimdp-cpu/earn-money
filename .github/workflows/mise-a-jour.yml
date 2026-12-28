@@ -135,7 +135,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html data.js sw.js _site/
-          cp robots.txt sitemap.xml _site/
+          cp robots.txt sitemap.xml decouvrir.html _site/   # page de presentation indexable par Google
           cp google64cd5c63776dd237.html _site/   # verification de propriete Google Search Console
           cp favicon.ico favicon-48.png favicon-96.png icon-192.png icon-512.png apple-touch-icon.png _site/   # logo du site (Google, Chrome, iPhone)
           cp -r lib _site/ 2>/dev/null || true
