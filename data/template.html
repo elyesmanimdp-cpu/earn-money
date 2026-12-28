@@ -487,6 +487,57 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 .socRow{display:flex;justify-content:center;flex-wrap:nowrap;gap:8px}
 .socRow a{display:inline-flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:13px}
 .socRow a:hover{border-color:var(--brand);color:var(--brand)}
+
+#decouv,html.dark #decouv{--bg:#f4f5f2;--panel:#ffffff;--ink:#1b1f1c;--muted:#68706a;--line:#e2e5df;--brand:#0f5b4a;--brand-ink:#ffffff;--accent:#c8962e;--up:#16794a;--down:#c0392b;--soft:#eef1ec;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.04);color-scheme:light}
+#decouv{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);overflow-y:auto;display:none;-webkit-overflow-scrolling:touch}
+#decouv.on{display:block}
+#decouv .dc{max-width:720px;margin:0 auto;padding:14px 16px 40px}
+#decouv .dcTop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#decouv h2{font-size:20px;margin:26px 0 8px}
+#decouv .dcHero{text-align:center;padding:18px 6px 6px}
+#decouv .dcHero h1{font-size:clamp(22px,6.4vw,30px);line-height:1.2;margin:0 0 10px}
+#decouv .dcHero p{color:var(--muted);margin:0 0 14px}
+#decouv .dcGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+#decouv .dcStep>b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--brand);color:var(--brand-ink);margin-bottom:6px}
+#decouv .dcCta{display:block;width:100%;max-width:340px;margin:10px auto 0}
+#decouv table{width:100%;border-collapse:collapse;font-size:13px}
+#decouv th,#decouv td{padding:7px 2px;text-align:right;border-bottom:1px solid var(--line)}
+#decouv th:first-child,#decouv td:first-child{text-align:left}
+#decouv .up{color:var(--up)}#decouv .dn{color:var(--down)}
+#decouv .dcTag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
+#decouv .dcBtns{display:flex;gap:4px;justify-content:flex-end}
+#decouv .dcBtns button{padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;cursor:pointer}
+#decouv .dcBtns button.b{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+#decouv .dcSum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+#decouv .dcSum div{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--muted)}
+#decouv .dcSum b{display:block;font-size:17px;color:var(--ink)}
+#decouv details{border-bottom:1px solid var(--line);padding:9px 0}#decouv summary{cursor:pointer;font-weight:600}
+#decouv details p{margin:6px 0 0;color:var(--muted)}
+#decouv .dcFoot{font-size:12px;color:var(--muted);text-align:center;margin-top:22px}
+#auth .offreDec{text-align:center;margin:0 0 6px}#auth .offreDec button{background:none;border:0;color:#8F6A18;cursor:pointer;font-weight:700;font-size:13px;padding:2px 4px;text-decoration:underline;text-underline-offset:3px}html.dark #auth .offreDec button{color:#E8C766}#auth.isSignup .offreDec{display:none}
+
+#decouv .btn.primary,#decouv .dcBtns button.b{background:radial-gradient(circle at 50% 30%,#12705a,#06291F 85%);color:#F7E3A0;border:1px solid #12705a}
+#decouv .btn.primary:hover,#decouv .dcBtns button.b:hover{filter:brightness(1.08)}
+#decouv .dcStep>b:first-child{background:radial-gradient(circle at 50% 30%,#12705a,#06291F 85%);color:#F7E3A0;border:1px solid #D4A93E}
+#decouv .dcBrand{display:flex;align-items:center;gap:8px}
+#decouv .dcRing{display:block;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#12705a,#06291F 62%,#041D16);padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#decouv .dcHero .dcRing{width:68px;height:68px;padding:4px;margin:0 auto 10px}
+#decouv h2{display:flex;align-items:center;gap:10px}
+#decouv h2::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,#D4A93E,transparent)}
+#decouv .card{border-color:rgba(212,169,56,.35)}
+#decouv .dcTag{background:linear-gradient(110deg,#F7E3A0,#D4A93E 55%,#A97F22);color:#06291F;border:0}
+#decouv .dcSum div{border:1px solid rgba(212,169,56,.3)}
+#decouv .dcSum b{color:var(--ink)}
+#decouv th{color:#A97F22}
+#decouv summary::marker{color:#D4A93E}
+#decouv .dcHero h1 .gold{background:linear-gradient(110deg,#C9A227,#D4A93E 45%,#8F6A18);-webkit-background-clip:text;background-clip:text;color:transparent}
+#decouv .dcHero .aRing{stroke-dasharray:1;stroke-dashoffset:1;animation:emDraw 1s ease-out .1s forwards}
+#decouv .dcHero .aArrow{stroke-dasharray:1;stroke-dashoffset:1;animation:emDraw 1.1s cubic-bezier(.3,.6,.3,1) .7s forwards}
+#decouv .dcHero .aDot{opacity:0;transform-box:fill-box;transform-origin:center;animation:emPop .5s cubic-bezier(.2,1.6,.4,1) 1.7s forwards}
+#decouv .dcHero .aFlash{opacity:0;transform-box:fill-box;transform-origin:center;animation:emFlash .75s ease-out 1.7s forwards}
+@media (prefers-reduced-motion:reduce){#decouv .dcHero .aRing,#decouv .dcHero .aArrow{animation:none;stroke-dashoffset:0}#decouv .dcHero .aDot{animation:none;opacity:1}#decouv .dcHero .aFlash{animation:none}}
+@media (max-width:340px){#decouv .dcBtns button{padding:5px 5px;font-size:11.5px}#decouv .dc{padding:12px 10px 32px}#decouv .card{padding:10px}}
+#decouv .dcPrix b{color:#A97F22}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
 </head>
@@ -542,6 +593,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
     <div class="socials" id="authSocials" aria-label="Nos réseaux sociaux">
       <div class="muted" style="font-size:12px">Suis-nous</div>
       <div class="offreLine" id="offreLine">Offre de lancement : 14 jours d’essai Pro</div>
+      <div class="offreDec"><button type="button" id="toDecouv">Découvrir avant de s’inscrire</button></div>
       <div class="socRow">
         <a href="https://www.facebook.com/profile.php?id=61598177997260" target="_blank" rel="noopener noreferrer" aria-label="Facebook Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.9.4-1.7 1.8-1.7h1.6V3.9c-.3 0-1.3-.2-2.4-.2-2.5 0-4.1 1.5-4.1 4.2v2.6H7.6v3.3h2.8V22h3.1z"/></svg></a>
         <a href="https://www.instagram.com/earnmoney.tn/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Earn Money"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a>
@@ -552,6 +604,49 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
     <div class="note" id="authNote">Version d'essai : les comptes sont enregistrés uniquement dans ce navigateur, sur cet ordinateur. Chaque nouveau compte reçoit un capital fictif de 40 000 DT.</div>
     <datalist id="villes"><option value="Tunis"><option value="Ariana"><option value="Ben Arous"><option value="La Manouba"><option value="Nabeul"><option value="Zaghouan"><option value="Bizerte"><option value="Béja"><option value="Jendouba"><option value="Le Kef"><option value="Siliana"><option value="Sousse"><option value="Monastir"><option value="Mahdia"><option value="Sfax"><option value="Kairouan"><option value="Kasserine"><option value="Sidi Bouzid"><option value="Gabès"><option value="Médenine"><option value="Tataouine"><option value="Gafsa"><option value="Tozeur"><option value="Kébili"><option value="La Marsa"><option value="Carthage"><option value="Hammamet"><option value="Djerba"></datalist>
   </div>
+</section>
+
+
+<!-- ===== Découvrir (sans compte) ===== -->
+<section id="decouv" aria-label="Découvrir Earn Money">
+ <div class="dc">
+  <div class="dcTop"><span class="dcBrand"><span class="dcRing"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="goldD1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E3A0"/><stop offset="0.5" stop-color="#D4A93E"/><stop offset="1" stop-color="#A97F22"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="none" stroke="url(#goldD1)" stroke-width="2.4"/><circle cx="50" cy="50" r="39" fill="none" stroke="url(#goldD1)" stroke-width="0.8" opacity="0.6"/><path d="M24 66 L40 49 L52 58 L75 31" fill="none" stroke="#F7E3A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="31" r="6" fill="url(#goldD1)"/></svg></span><b style="letter-spacing:.02em">Earn Money</b></span><button type="button" class="btn" id="dcClose">← Retour</button></div>
+  <div class="dcHero">
+   <span class="dcRing"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="goldD2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E3A0"/><stop offset="0.5" stop-color="#D4A93E"/><stop offset="1" stop-color="#A97F22"/></linearGradient></defs><circle class="aRing" pathLength="1" cx="50" cy="50" r="46" fill="none" stroke="url(#goldD2)" stroke-width="2.4"/><circle cx="50" cy="50" r="39" fill="none" stroke="url(#goldD2)" stroke-width="0.8" opacity="0.6"/><path class="aArrow" pathLength="1" d="M24 66 L40 49 L52 58 L75 31" fill="none" stroke="#F7E3A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle class="aFlash" cx="75" cy="31" r="6" fill="#FFF3C4"/><circle class="aDot" cx="75" cy="31" r="6" fill="url(#goldD2)"/></svg></span>
+   <h1>Apprenez la Bourse de Tunis avec <span class="gold">40 000 DT fictifs</span></h1>
+   <p>Un simulateur de formation : vous achetez et vendez comme en vrai, sans risquer un dinar.</p>
+   <button type="button" class="btn primary dcCta dcGo">Commencer gratuitement</button>
+   <div class="muted" style="font-size:13px;margin-top:8px">14 jours Pro offerts · sans carte bancaire</div>
+  </div>
+  <h2>Comment ça marche</h2>
+  <div class="dcGrid">
+   <div class="card dcStep"><b>1</b><div><b style="background:none;color:inherit;display:block;width:auto;height:auto;text-align:left;margin:0">Je m’inscris</b>En une minute, gratuitement. Vous recevez 40 000 DT fictifs.</div></div>
+   <div class="card dcStep"><b>2</b><div><b style="background:none;color:inherit;display:block;width:auto;height:auto;text-align:left;margin:0">J’achète et je vends</b>Sur les vrais cours de la Bourse de Tunis.</div></div>
+   <div class="card dcStep"><b>3</b><div><b style="background:none;color:inherit;display:block;width:auto;height:auto;text-align:left;margin:0">Je suis ma progression</b>Votre portefeuille, vos gains et vos pertes, en clair.</div></div>
+  </div>
+  <h2>Les rubriques de l’application</h2>
+  <div class="dcGrid">
+   <div class="card"><b>Marché</b><div class="muted">Toutes les valeurs cotées, avec leurs cours, volumes et variations, mis à jour chaque jour de Bourse.</div></div>
+   <div class="card"><b>Analyse</b><div class="muted">Graphique, indicateurs expliqués ligne par ligne, et une conclusion : Achat, Conserver ou Vente.</div></div>
+   <div class="card"><b>Portefeuille</b><div class="muted">Achetez et vendez avec votre capital fictif, suivez vos gains, vos pertes et vos dividendes.</div></div>
+   <div class="card"><b>Mon labo</b><div class="muted">Testez vos propres stratégies sur l’historique des cours.</div></div>
+   <div class="card"><b>Apprendre</b><div class="muted">Des leçons simples pour comprendre les indicateurs et la Bourse.</div></div>
+   <div class="card"><b>Alertes et lettre de clôture</b><div class="muted">Soyez prévenu sur vos titres et recevez le résumé de la séance chaque jour.</div></div>
+   <div class="card"><b>Bourse en direct <span class="dcTag">Pro</span></b><div class="muted">Les cours pendant la séance, mis à jour plusieurs fois par heure.</div></div>
+   <div class="card"><b>Assistant IA <span class="dcTag">Pro</span></b><div class="muted">Posez vos questions, à l’écrit ou à la voix, sur vos titres et votre portefeuille.</div></div>
+  </div>
+  <h2>Les offres</h2>
+  <div class="card"><b>14 jours Pro offerts</b> à l’inscription, sans carte bancaire.
+   <table class="dcPrix" style="margin-top:8px"><tr><td>Standard</td><td><b>20 DT</b> / mois</td></tr><tr><td>Pro</td><td><b>30 DT</b> / mois</td></tr></table>
+   <div class="muted" style="font-size:13px;margin-top:6px">Remises : 5 % pour 3 mois, 10 % pour 6 mois, 15 % pour 1 an.</div></div>
+  <h2>Questions fréquentes</h2>
+  <details><summary>Est-ce gratuit ?</summary><p>L’inscription est gratuite et vous commencez avec 14 jours Pro offerts, sans carte bancaire.</p></details>
+  <details><summary>Est-ce de l’argent réel ?</summary><p>Non. Les 40 000 DT sont fictifs : vous ne pouvez rien perdre.</p></details>
+  <details><summary>Les cours sont-ils réels ?</summary><p>Oui, ils viennent de la Bourse de Tunis. Seul le mini-marché ci-dessus est une démonstration.</p></details>
+  <details><summary>Puis-je arrêter quand je veux ?</summary><p>Oui, à tout moment. Écrivez-nous à contact@earnmoney.tn pour toute question.</p></details>
+  <button type="button" class="btn primary dcCta dcGo" style="margin-top:22px">Commencer gratuitement</button>
+  <div class="dcFoot">Simulateur de formation, pas un conseil en investissement · contact@earnmoney.tn</div>
+ </div>
 </section>
 
 <!-- ===== Application ===== -->
@@ -3680,6 +3775,16 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   if(me&&users()[me]){ME=me;enter()}else if(last)$('fPass').focus()})();
 /* retour du lien « Ne plus recevoir ces messages » (mail de relance) */
 try{const ds=new URLSearchParams(location.search).get('desabo');if(ds){setTimeout(()=>toast(ds==='ok'?'C’est noté : vous ne recevrez plus nos messages de relance.':'Ce lien de désabonnement n’est plus valide. Écrivez-nous et nous vous retirerons de la liste.'),900);history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
+</script>
+<script>
+/* Découvrir sans compte : page de présentation (aucune donnée client) */
+(function(){
+const q=id=>document.getElementById(id),box=q('decouv');if(!box)return;
+function open(){box.classList.add('on');box.scrollTop=0}
+function close(){box.classList.remove('on')}
+q('toDecouv').onclick=open;q('dcClose').onclick=close;
+box.querySelectorAll('.dcGo').forEach(b=>b.onclick=()=>{close();try{q('toSignup')&&q('toSignup').click()}catch(e){}});
+})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
