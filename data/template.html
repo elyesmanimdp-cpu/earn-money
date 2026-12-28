@@ -452,6 +452,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #auth .brandName{font-size:19px;letter-spacing:.02em}
 #auth.isSignup .auth-card{top:0}
 #auth.isSignup #toForgot{display:none}
+#auth #cguLine{display:none!important}
 #auth.isSignup #googleBox{display:none!important}
 #auth.isSignup #authSocials{position:static;margin:20px 0 10px;padding:0}
 #auth #offreNote{margin-top:8px!important;padding:5px 4px!important}
@@ -485,8 +486,6 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
         <input id="fAddr" type="text" autocomplete="street-address" placeholder="Rue, numéro">
         <label for="fCity">Ville</label>
         <input id="fCity" type="text" list="villes" autocomplete="address-level2" placeholder="ex. Tunis">
-        <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fNews" checked style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture chaque jour de bourse vers 16 h (récap de la séance et de mes actions)</label>
-        <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:10px;cursor:pointer"><input type="checkbox" id="fCgu" style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> <span>J’ai lu et j’accepte les <a href="#" class="cguLink">conditions d’utilisation</a>.</span></label>
       </div>
 <div class="credBox">
       <label for="fEmail">Adresse e-mail</label>
@@ -494,8 +493,12 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <div id="passRow"><label for="fPass">Mot de passe</label>
       <input id="fPass" type="password" required autocomplete="current-password"></div>
       </div>
+<div id="signChecks" style="display:none">
+        <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:14px;cursor:pointer"><input type="checkbox" id="fNews" checked style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> Recevoir la lettre de clôture chaque jour de Bourse</label>
+        <label style="display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px;margin-top:10px;cursor:pointer"><input type="checkbox" id="fCgu" style="width:16px;height:16px;margin-top:2px;accent-color:var(--brand)"> <span>J’ai lu et j’accepte les <a href="#" class="cguLink">conditions d’utilisation et la politique des données personnelles</a>.</span></label>
+</div>
       <div class="muted" id="cguLine" style="display:none;font-size:12px;margin-top:8px"><a href="#" class="cguLink">Conditions d’utilisation et données personnelles</a></div>
-      <div id="signNote" class="muted" style="display:none;font-size:13px;margin-top:10px">Tu vas recevoir un e-mail de validation avec un lien pour choisir ton mot de passe et finaliser ton inscription.</div>
+      <div id="signNote" class="muted" style="display:none;font-size:13px;margin-top:10px">Tu recevras un e-mail pour finaliser ton inscription.</div>
       <div class="remRow"><label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap;margin:0;min-width:0"><input type="checkbox" id="fRemember" checked style="width:16px;height:16px;accent-color:var(--brand)"> Rester connecté</label><button type="button" id="toForgot" style="background:none;border:0;color:var(--brand);cursor:pointer;font-size:13px;padding:0;white-space:nowrap;min-width:0">Mot de passe oublié ?</button></div>
       <div class="err" id="authErr"></div>
       <button class="btn primary block" type="submit" id="authBtn">Se connecter</button>
@@ -1591,7 +1594,7 @@ const $=id=>document.getElementById(id);
 const EMAIL_VERIF=true;
 document.querySelectorAll('.cguLink').forEach(l=>l.onclick=e=>{e.preventDefault();$('cguTel').textContent=CONTACT_TEL;$('cguMail').textContent=CONTACT_EMAIL;$('cguModal').style.display='grid'});
 $('cguClose').onclick=()=>{$('cguModal').style.display='none'};
-function setMode(s){signup=s;$('auth').classList.toggle('isSignup',!!s);$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('cguLine').style.display=s?'':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').innerHTML=s?'Créer un compte':'';
+function setMode(s){signup=s;$('auth').classList.toggle('isSignup',!!s);$('offreTxt').textContent=PERIODE_JOURS+' jours d’essai Pro';{const np=s&&ONLINE&&EMAIL_VERIF;$('passRow').style.display=np?'none':'';$('fPass').required=!np;$('signNote').style.display=np?'':'none'}$('nameRow').style.display=s?'block':'none';$('signChecks').style.display=s?'block':'none';$('cguLine').style.display=s?'':'none';$('fRemember').parentElement.style.display=s?'none':'flex';$('authTitle').innerHTML=s?'Créer un compte':'';
   $('authBtn').textContent=s?'Créer mon compte':'Se connecter';$('fPass').autocomplete=s?'new-password':'current-password';
   $('googleTxt').textContent=s?'S’inscrire avec Google':'Continuer avec Google';
   $('authSwitch').innerHTML=s?'Déjà inscrit ? <button type="button" id="toLogin">Se connecter</button>':'Pas encore de compte ? <button type="button" id="toSignup">Créer un compte</button>';
