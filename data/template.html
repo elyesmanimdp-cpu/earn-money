@@ -437,8 +437,8 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #authTitle:empty{display:none}
 .slogA .t1,.slogB .t2{color:#1fe3a0}.slogA .t2,.slogB .t1{color:var(--ink)}
 #auth .logo-mark{background:linear-gradient(135deg,#2cf0ae,#0fb37e)!important;box-shadow:0 2px 8px rgba(31,227,160,.35)!important}
-#auth #authBtn{background:linear-gradient(110deg,#F7E3A0,#D4A93E 55%,#A97F22) no-repeat left center/0% 100%,radial-gradient(circle at 50% 30%,#12705a,#06291F 85%);transition:background-size .45s ease,color .3s ease;color:#F7E3A0;border:1px solid #12705a;box-shadow:none}
-#auth #googleBtn{background:linear-gradient(110deg,#F7E3A0,#D4A93E 55%,#A97F22) no-repeat left center/0% 100%,#06291F;transition:background-size .45s ease,color .3s ease;color:#F7E3A0;border:1px solid rgba(212,169,56,.55);box-shadow:none;font-weight:600}#auth #googleBtn:hover{background:#0a3a2c;border-color:#D4A938}
+#auth #authBtn{background:linear-gradient(110deg,#F7E3A0,#D4A93E 55%,#A97F22) no-repeat left center/0% 100%,radial-gradient(circle at 50% 30%,#12705a,#06291F 85%);transition:box-shadow .2s ease,transform .1s ease;color:#F7E3A0;border:1px solid #12705a;box-shadow:none}
+#auth #googleBtn{background:linear-gradient(110deg,#F7E3A0,#D4A93E 55%,#A97F22) no-repeat left center/0% 100%,#06291F;transition:box-shadow .2s ease,transform .1s ease;color:#F7E3A0;border:1px solid rgba(212,169,56,.55);box-shadow:none;font-weight:600}#auth #googleBtn:hover{background:#0a3a2c;border-color:#D4A938}
 #auth #authBtn:hover{filter:brightness(1.06)}#auth #authBtn:active{transform:scale(.98)}
 #auth .auth-card{background:transparent;border:0;box-shadow:none;padding:0 4px;max-width:250px;margin-left:auto;margin-right:auto;position:relative;top:-56px}
 #auth .auth-card label{font-size:12px}#auth .auth-card input:not([type=checkbox]){padding:6px 9px;font-size:13px}#auth #fEmail::placeholder{font-size:11px;color:var(--muted);opacity:.75}#auth .remRow,#auth .remRow *{font-size:11.5px!important}#auth .remRow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}#auth .remRow input[type=checkbox]{margin:0 6px 0 0}#auth .btn.block{max-width:190px!important;font-size:13px!important;padding:5px 10px!important}#auth .switch{font-size:12px!important}
@@ -449,7 +449,9 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 #auth #authSocials{position:fixed;left:0;right:0;bottom:calc(38px + env(safe-area-inset-bottom));margin:0;padding:0;border:0}
 #auth .logo-mark{width:44px!important;height:44px!important;border-radius:12px!important}#auth .logo-mark svg{width:28px;height:28px}#auth .logo b{font-size:23px}
 #auth .authBrand{flex-direction:column;gap:6px;align-items:center}
-#auth #authBtn.goldOn,#auth #googleBtn.goldOn{background-size:100% 100%,auto;color:#06291F;border-color:#D4A93E}
+#auth #authBtn.goldOn,#auth #googleBtn.goldOn{background-size:100% 100%,auto;color:#06291F;border-color:#F7E3A0;transform:scale(.97);box-shadow:0 0 0 2px rgba(247,227,160,.35),0 0 18px 4px rgba(212,169,56,.65),0 0 36px 10px rgba(212,169,56,.3)}
+#auth #authBtn.shake,#auth #googleBtn.shake{animation:emShake .42s ease}
+@keyframes emShake{0%,100%{transform:translateX(0)}15%{transform:translateX(-8px)}35%{transform:translateX(7px)}55%{transform:translateX(-5px)}75%{transform:translateX(3px)}}
 /* logo anime a l'ouverture : cercle, fleche de gauche a droite, puis point dore (une seule fois) */
 #auth .aRing{stroke-dasharray:1;stroke-dashoffset:1;animation:emDraw 1s ease-out .1s forwards}
 #auth .aArrow{stroke-dasharray:1;stroke-dashoffset:1;animation:emDraw 1.1s cubic-bezier(.3,.6,.3,1) .7s forwards}
@@ -1624,8 +1626,12 @@ $('rOk').onclick=async()=>{const em=$('rEmail').value.trim().toLowerCase();if(!/
 const emSnd={c:null,prime(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!this.c)this.c=new A();if(this.c.state==='suspended')this.c.resume()}catch(e){}},
 cling(d){try{const c=this.c;if(!c)return;const t=c.currentTime+(d||0),g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.07,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.7);g.connect(c.destination);[[1318.5,0],[1975.5,0.07]].forEach(([f,d])=>{const o=c.createOscillator();o.type='sine';o.frequency.value=f;const h=c.createGain();h.gain.value=d?0.6:1;o.connect(h);h.connect(g);o.start(t+d);o.stop(t+0.75)})}catch(e){}}};
 /* a l'ouverture : animation seule. Au clic sur Se connecter ou Google : l'animation se rejoue (2x plus vite) avec le cling, au moment du point dore */
-function emGold(b){try{if(!b)return;b.classList.add('goldOn');setTimeout(()=>b.classList.remove('goldOn'),2200)}catch(e){}}
-function emReplay(d){try{emSnd.prime();document.querySelectorAll('#auth .brandRing svg *').forEach(el=>{(el.getAnimations?el.getAnimations():[]).forEach(a=>{a.cancel();a.playbackRate=2.2;a.play()})});emSnd.cling(d)}catch(e){}}
+function emGold(b){try{if(!b)return;b.classList.add('goldOn');clearTimeout(b._gt);b._gt=setTimeout(()=>b.classList.remove('goldOn'),8000)}catch(e){}}
+/* erreur : le bouton redevient vert, petite secousse et vibration (sur telephone) */
+function emFail(){try{let hit=0;['authBtn','googleBtn'].forEach(i=>{const b=$(i);if(b&&b.classList.contains('goldOn')){hit=1;b.classList.remove('goldOn');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),450)}});if(hit&&navigator.vibrate)navigator.vibrate([60,40,60])}catch(e){}}
+try{new MutationObserver(()=>{if($('authErr').textContent.trim())emFail()}).observe($('authErr'),{childList:true,characterData:true,subtree:true})}catch(e){}
+let emT0=0;const emWait=()=>new Promise(r=>setTimeout(r,emT0?Math.max(0,1250-(Date.now()-emT0)):0));
+function emReplay(d){try{emT0=Date.now();emSnd.prime();document.querySelectorAll('#auth .brandRing svg *').forEach(el=>{(el.getAnimations?el.getAnimations():[]).forEach(a=>{a.cancel();a.playbackRate=2.2;a.play()})});emSnd.cling(d)}catch(e){}}
 $('authForm').onsubmit=async e=>{e.preventDefault();if(!signup){emReplay(0.77);emGold($('authBtn'))}else emSnd.prime();if(ONLINE)return onlineSubmit();await seedAdmin();const em=$('fEmail').value.trim().toLowerCase(),pw=$('fPass').value;
   const u=users();const err=m=>{$('authErr').textContent=m};
   const h=await hash(pw);
@@ -1639,7 +1645,7 @@ $('authForm').onsubmit=async e=>{e.preventDefault();if(!signup){emReplay(0.77);e
       pass:h,createdAt:new Date().toISOString(),expires:new Date(Date.now()+PERIODE_JOURS*DAY).toISOString(),created:D[LAST],cash:CAPITAL_INITIAL,tx:[],sessions:[],plan:'pro',trialPro:true,feeRate:FEE_DEFAUT,feeDef:1};saveUsers(u)}
   else{if(!u[em]||u[em].pass!==h){$('authErr').textContent='Adresse e-mail ou mot de passe incorrect.';return}
     ensureExpiry(u[em]);const st=accessState(u[em]);if(!st.ok){saveUsers(u);$('authErr').textContent=accessMsg(st);return}}
-  ME=em;try{sessionStorage.setItem('sb_me',em)}catch(e){}store.set('sb_last',em);store.set('sb_remember',$('fRemember').checked?em:null);enter()};
+  ME=em;try{sessionStorage.setItem('sb_me',em)}catch(e){}store.set('sb_last',em);store.set('sb_remember',$('fRemember').checked?em:null);await emWait();enter()};
 async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)return err('Connexion au serveur impossible. Vérifie ta connexion Internet puis recharge la page.');
   const em=normEmail($('fEmail').value),pw=$('fPass').value;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return err('Indique une adresse e-mail valide.');
   const btn=$('authBtn');btn.disabled=true;err('');store.set('sb_keep',signup?true:$('fRemember').checked);
@@ -1665,7 +1671,7 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
     else{const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
       if(error)return err(/confirm/i.test(error.message)?'Adresse e-mail pas encore confirmée : ouvre le lien reçu par e-mail.':'Adresse e-mail ou mot de passe incorrect.');user=data.user}
     const a=await openOnline(user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;return err(accessMsg(st))}
-    store.set('sb_last',em);enter()}
+    store.set('sb_last',em);await emWait();enter()}
   catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
   finally{btn.disabled=false}}
 $('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('em_theme',d?'dark':'light')}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#121614':'#0f5b4a';try{route()}catch(e){}};
