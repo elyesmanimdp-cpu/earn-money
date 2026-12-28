@@ -1871,12 +1871,13 @@ const CTB_DEFAUT=0.15;
 const ctbOf=a=>a.ctb==null?CTB_DEFAUT:Math.max(0,+a.ctb||0);
 const feeMinOf=a=>a.feeMin==null?FEE_MIN_DEFAUT:Math.max(0,+a.feeMin||0);
 function feeParts(a,amt,withStamp=true){const r=+a.feeRate||0,t=(a.vat==null?TVA_DEFAUT:+a.vat)/100,c=amt>0&&r>0?+Math.max(amt*r/100,feeMinOf(a)).toFixed(3):+(amt*r/100).toFixed(3),
-  b=amt>0?+(amt*ctbOf(a)/100).toFixed(3):0,v=+(+(c*t).toFixed(3)+ +(b*t).toFixed(3)).toFixed(3),s=withStamp?(+a.stamp||0):0;return{c,b,v,s,f:+(c+b+v+s).toFixed(3)}}
+  b=amt>0?+(amt*ctbOf(a)/100).toFixed(3):0,v=+((c+b)*t).toFixed(3),s=withStamp?(+a.stamp||0):0;return{c,b,v,s,f:+(c+b+v+s).toFixed(3)}}
 function stampDue(a,d=D[LAST]){return !(a.tx||[]).some(t=>t.d===d)}
 function feeOf(a,amt,q){return q?feeParts(a,amt,stampDue(a)).f:0}
 /* recalcule commission, TVA et timbre (un timbre par jour d'opérations) sur tout l'historique ; renvoie l'écart total de frais */
-function refees(x){let d=0;const seen=new Set();x.tx.forEach(o=>{const fp=feeParts(x,o.q*o.p,!seen.has(o.d));seen.add(o.d);d+=fp.f-(o.f||0);Object.assign(o,{f:fp.f,fc:fp.c,fb:fp.b,fv:fp.v,fs:fp.s})});
-  if(x.pfImported){x.capital=+((x.capital||CAPITAL_INITIAL)+d).toFixed(3)}else{x.cash=+(x.cash-d).toFixed(3)}return d}
+function refees(x){let d=0,dAfter=0;const seen=new Set(),nImp=x.pfImported?ADMIN_PF.length:0;x.tx.forEach((o,k)=>{const fp=feeParts(x,o.q*o.p,!seen.has(o.d));seen.add(o.d);d+=fp.f-(o.f||0);if(k>=nImp)dAfter+=fp.f-(o.f||0);Object.assign(o,{f:fp.f,fc:fp.c,fb:fp.b,fv:fp.v,fs:fp.s})});
+  /* portefeuille importé : les opérations d'avant l'import changent le capital de départ, celles passées depuis changent les liquidités */
+  if(x.pfImported){x.capital=+((x.capital||CAPITAL_INITIAL)+d-dAfter).toFixed(3);x.cash=+(x.cash-dAfter).toFixed(3)}else{x.cash=+(x.cash-d).toFixed(3)}return d}
 /* comptes existants : passage du timbre « par ordre » au timbre « par jour d'opérations » (une seule fois) */
 /* Dividendes : le jour du détachement, chaque client qui détenait l'action la veille reçoit le dividende net
    (montant par action × titres détenus, moins la retenue à la source de 10 %) dans ses liquidités. */
@@ -1969,7 +1970,16 @@ const FEE_DEFAUT=0.8; /* courtage de Tunisie Valeurs, compte libre : 0,80 % HT p
 function migrateFee(){const x=acct();if(!x||x.feeDef)return;if(x.feeRate==null||+x.feeRate===0)x.feeRate=FEE_DEFAUT;x.feeDef=1;saveAcct(x)}
 function migrateFeeMin(){const x=acct();if(!x||x.feeMinDef)return;x.feeMinDef=1;if((x.tx||[]).length&&(+x.feeRate||0)>0)refees(x);saveAcct(x)}
 /* 28/12/2026 : ajout de la C.T.B. et minimum de commission à 0,250 DT, frais des opérations passées recalculés */
-function migrateCtb(){const x=acct();if(!x||x.ctbDef)return;x.ctbDef=1;if(+x.feeMin===0.258)delete x.feeMin;if((x.tx||[]).length)refees(x);saveAcct(x)}
+/* correctif du 28/12/2026 pour le portefeuille importé de l'admin : la première migration C.T.B. avait mis l'écart des frais
+   des opérations passées depuis l'import dans le capital au lieu des liquidités */
+function migrateCtbCash(){const x=acct();if(!x||!x.ctbDef||x.ctbCash)return;x.ctbCash=1;
+  if(!x.pfImported){if((x.tx||[]).length)refees(x);saveAcct(x);return}
+  const t=(x.vat==null?TVA_DEFAUT:+x.vat)/100,r=+x.feeRate||0,seen=new Set();let d=0;
+  x.tx.forEach((o,k)=>{const first=!seen.has(o.d);seen.add(o.d);const amt=o.q*o.p,fp=feeParts(x,amt,first);
+    if(k>=ADMIN_PF.length){const c=amt>0&&r>0?+Math.max(amt*r/100,0.258).toFixed(3):0,old=+(c+ +(c*t).toFixed(3)+(first?(+x.stamp||0):0)).toFixed(3);d+=fp.f-old}
+    Object.assign(o,{f:fp.f,fc:fp.c,fb:fp.b,fv:fp.v,fs:fp.s})});
+  x.cash=+(x.cash-d).toFixed(3);x.capital=+((x.capital||CAPITAL_INITIAL)+(x.cash-expectedCash(x))).toFixed(3);saveAcct(x)}
+function migrateCtb(){const x=acct();if(!x||x.ctbDef)return;x.ctbDef=1;x.ctbCash=1;if(+x.feeMin===0.258)delete x.feeMin;if((x.tx||[]).length)refees(x);saveAcct(x)}
 function migrateStamp(){const x=acct();if(!x||x.stampDay)return;x.stampDay=1;if((x.tx||[]).length&&(+x.stamp||0)>0)refees(x);saveAcct(x)}
 
 let OD=null;
@@ -3739,7 +3749,7 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
   const one=items.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><span class="nbS">${esc(x.s||'')}${x.d?' · '+nbAgo(x.d):''}</span><span class="nbD">◆</span>`).join('');
   T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${one}</span><span style="padding-left:16px">${one}</span>`;void T.offsetWidth;
   const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}
-function route(){if(!ME)return;migrateStamp();migrateFee();migrateFeeMin();migrateCtb();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
+function route(){if(!ME)return;migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);doLogout();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
