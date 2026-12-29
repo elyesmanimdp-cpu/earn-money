@@ -24,7 +24,7 @@ jobs:
           curl -sL -o /tmp/piper.tgz https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz && tar -xzf /tmp/piper.tgz -C /tmp
           curl -sL -o /tmp/fr_FR-tom-medium.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx
           curl -sL -o /tmp/fr_FR-tom-medium.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx.json
-      - run: python scripts/robot/voix_essai.py
+      - run: python scripts/robot/voix_essai.py; ls -la voix /tmp/piper 2>&1 | head -30
       - name: Enregistrer les essais
         run: |
           git config user.name "EM mise a jour"

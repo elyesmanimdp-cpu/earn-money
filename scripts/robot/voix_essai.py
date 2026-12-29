@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Essais de voix pour l'Apprenti : même phrase, plusieurs voix. Les fichiers vont dans voix/ pour que l'admin choisisse."""
-import asyncio, os, subprocess, sys
+import asyncio, os, subprocess, sys, traceback
+LOG = []
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'voix'); os.makedirs(OUT, exist_ok=True)
 TXT = ("Salut ! Moi, c'est l'Apprenti. Je vis dans l'application Earn Money. "
@@ -28,11 +29,13 @@ for nom, fab, filtre in essais:
     try:
         tmp = f'/tmp/{nom}.mp3'; fab(tmp); mp3(tmp, os.path.join(OUT, f'Apprenti voix {nom}.mp3'), filtre); print('ok', nom)
     except Exception as e:
-        print('raté', nom, e, file=sys.stderr)
+        LOG.append(f'raté {nom} : {traceback.format_exc()[-800:]}')
 # voix hors ligne (piper), au cas où le service en ligne ne répondrait plus un jour
 try:
     w = '/tmp/tom.wav'
     subprocess.run(f'echo "{TXT}" | /tmp/piper/piper --model /tmp/fr_FR-tom-medium.onnx --output_file {w}', shell=True, check=True)
     mp3(w, os.path.join(OUT, 'Apprenti voix 5 - Tom hors ligne petit robot.mp3'), ROBOT); print('ok piper')
 except Exception as e:
-    print('raté piper', e, file=sys.stderr)
+    LOG.append(f'raté piper : {traceback.format_exc()[-800:]}')
+
+open(os.path.join(OUT, 'journal.txt'), 'w').write('\n\n'.join(LOG) or 'tout est bon')
