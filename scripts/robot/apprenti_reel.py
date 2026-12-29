@@ -72,6 +72,13 @@ def date_fr(d):
     return f'{JOURS[d.weekday()]} {d.day}{"er" if d.day == 1 else ""} {MOIS[d.month - 1]}'
 
 # ---------- scénario ----------
+def compte_scene(na, nv, k):
+    """Annonce du nombre total de prédictions du jour, puis des k plus fortes montrées dans la story."""
+    n = na + nv
+    det = ' et '.join(x for x in ((f"{na} à l'achat" if na else ''), (f"{nv} à la vente" if nv else '')) if x)
+    dit = f"Aujourd'hui, j'ai {n} prédiction{'s' if n > 1 else ''} : {det}. " + (f"Voici les {k} plus fortes !" if k < n else ("Les voici !" if n > 1 else "La voici !"))
+    return {'dit': dit, 'vis': 'compte', 'n': n, 'na': na, 'nv': nv, 'k': k}
+
 def scenario(E, aujourd_hui):
     j = E['journal'][-1]; picks = j.get('app') or []
     achats = sorted([p for p in picks if p['s'] == 'A'], key=lambda p: -p['sc'])
@@ -94,6 +101,8 @@ def scenario(E, aujourd_hui):
             if best: t += f" Ma meilleure prédiction : {nom_dit(best[0])}."
             if worst: t += f" Et je me suis trompé sur {nom_dit(worst[0])}."
             S.append({'dit': t, 'vis': 'semaine', 'ok': ok, 'n': ok + ko})
+    if choix:
+        S.append(compte_scene(len(achats), len(ventes), len(choix)))
     if taux is not None:
         p = round(taux * 100)
         S.append({'dit': f"Depuis le {depuis.day} {MOIS[depuis.month - 1]}, j'ai eu raison {p} fois sur 100. " + ("Je progresse !" if taux >= .5 else "J'apprends de mes erreurs."),
@@ -112,7 +121,8 @@ def scenario(E, aujourd_hui):
             "Une excellente journée à vous ! Apprenez, entraînez-vous, et amusez-vous bien !",
             "Bonne journée ! Moi, je retourne à mes calculs. On se retrouve ce soir !"]
     fin = FINS[aujourd_hui.toordinal() % len(FINS)]
-    S.append({'dit': "Ce soir, on verra si j'avais raison ! Suivez-moi sur Earn Money. À ce soir ! " + fin, 'vis': 'fin', 'fete': False})
+    reste = "Toutes mes autres prédictions sont dans l'application Earn Money. " if len(picks) > len(choix) else ''
+    S.append({'dit': reste + "Ce soir, on verra si j'avais raison ! À ce soir ! " + fin, 'vis': 'fin', 'fete': False, 'reste': bool(reste)})
     return S
 
 # ---------- voix (avec le moment de chaque mot, pour les sous-titres) ----------
@@ -223,6 +233,14 @@ def visuel(img, sc, k, t):
         if v == 'taux' and sc.get('fete') and k > 1.3:
             for j in range(8):
                 q = (k * .8 + j * .125) % 1; d.ellipse([140 + j * 110 - 8, 300 + q * 500 - 8, 140 + j * 110 + 8, 300 + q * 500 + 8], fill=[GOLD, GREEN, TEAL][j % 3])
+    elif v == 'compte':
+        a = ease(k / .5); g = ease((k - .3) / .9)
+        ctext(d, 400, 'Aujourd’hui', F('Bold', 48), (180, 220, 205, int(255 * a)))
+        ctext(d, 470, f"{int(round(sc['n'] * g))} prédiction{'s' if sc['n'] > 1 else ''}", F('ExtraBold', 96), WHITE + (int(255 * a),))
+        y = 610
+        if sc['na']: ctext(d, y, f"▲ {sc['na']} à l’achat", F('Bold', 46), GREEN + (int(255 * a),)); y += 64
+        if sc['nv']: ctext(d, y, f"▼ {sc['nv']} à la vente", F('Bold', 46), RED + (int(255 * a),)); y += 64
+        if sc['k'] < sc['n'] and k > 1.2: ctext(d, y + 20, f"Les {sc['k']} plus fortes ↓", F('ExtraBold', 50), GOLD)
     elif v == 'prudence':
         ctext(d, 470, 'Règle de prudence', F('ExtraBold', 60), GOLD); ctext(d, 570, 'TUNINDEX à plus de 2 % sous sa MM 50', F('Bold', 40), WHITE)
         ctext(d, 650, 'Pas d’achat aujourd’hui', F('ExtraBold', 52), (255, 120, 120))
@@ -237,6 +255,7 @@ def visuel(img, sc, k, t):
     elif v == 'rien':
         ctext(d, 520, 'Pas de signal clair', F('ExtraBold', 60), GOLD)
     elif v == 'fin' and k > .6:
+        if sc.get('reste'): ctext(d, 340, 'Toutes les prédictions', F('Bold', 44), GOLD); ctext(d, 392, 'dans l’application', F('Bold', 44), GOLD)
         ctext(d, 450, 'Ce soir à 18 h 30 :', F('Bold', 48), WHITE); ctext(d, 520, 'le bilan', F('ExtraBold', 60), WHITE)
         sc_ = 1 + .05 * math.sin(t * 6); fz = F('ExtraBold', int(60 * sc_)); tw = d.textlength('earnmoney.tn', font=fz)
         d.rounded_rectangle([W / 2 - tw / 2 - 60, 640, W / 2 + tw / 2 + 60, 760], radius=60, fill=GOLD); d.text(((W - tw) / 2, 665), 'earnmoney.tn', font=fz, fill=(10, 40, 30))
@@ -264,6 +283,17 @@ def fabriquer(E, sortie, voix='fr-FR-HenriNeural', avec_voix=True, aujourd_hui=N
         if total() > MAXDUR: s['pause'] = .5
     while total() > MAXDUR and sum(1 for s in S if s['vis'] == 'carte') > 3:
         S.remove([s for s in S if s['vis'] == 'carte'][-1])
+    kc = sum(1 for s in S if s['vis'] == 'carte')
+    for i, sc in enumerate(S):
+        if sc['vis'] == 'compte' and sc['k'] != kc:
+            nsc = compte_scene(sc['na'], sc['nv'], kc); nsc['pause'] = sc['pause']; words = nsc['dit'].split()
+            if avec_voix:
+                a, mots = voix_scene(i, nsc['dit'], voix); dur = len(a) / SR
+                if len(mots) < len(words) * .6: mots = [(dur * j / len(words), w) for j, w in enumerate(words)]
+                nsc['audio'], nsc['mots'] = a, [m[0] for m in mots][:len(words)] + [dur] * max(0, len(words) - len(mots))
+            else:
+                dur = len(words) / 2.4; nsc['audio'] = np.zeros(int(dur * SR), np.float32); nsc['mots'] = [j / 2.4 for j in range(len(words))]
+            nsc['vdur'] = dur; S[i] = nsc
     for s in S:
         s['t0'] = t; s['t1'] = t + s['vdur'] + s['pause'] + .3; t = s['t1']
     DUR = min(MAXDUR + .9, t + .6); N = int(DUR * FPS)
