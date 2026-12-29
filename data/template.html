@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com; connect-src 'self' https://ddlpozknvfrmnzvoloqv.supabase.co wss://ddlpozknvfrmnzvoloqv.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* ancienne adresse github.io : renvoi vers earnmoney.tn en gardant la page et le lien de validation */try{if(/\.github\.io$/.test(location.hostname)){location.replace('https://earnmoney.tn/'+location.search+location.hash)}}catch(e){}</script>
+<meta name="theme-color" content="#000000">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Earn Money : simulateur de Bourse de Tunis (BVMT)</title>
 <meta name="description" content="Simulateur de la Bourse de Tunis : 40 000 DT de capital virtuel pour apprendre à investir avec les vrais cours de la BVMT, sans aucun risque.">
@@ -1786,7 +1787,7 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
     store.set('sb_last',em);await emWait();enter()}
   catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
   finally{btn.disabled=false}}
-$('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('em_theme',d?'dark':'light')}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#121614':'#0f5b4a';try{route()}catch(e){}};
+$('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('em_theme',d?'dark':'light')}catch(e){}try{route()}catch(e){}};
 function doLogout(){emClear();touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
 $('logout').onclick=async()=>{const r=avisRang();if(r){try{await avisGate(r)}catch(e){}}doLogout()};
 /* Questionnaire de satisfaction : à la 1re déconnexion, puis une fois après 20 connexions. Questions standards, étoiles dorées, un champ libre. */
