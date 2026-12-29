@@ -1,4 +1,4 @@
 fr-FR-HenriNeural
-# voix de l'Apprenti (edge-tts)
-# relance 2
-# relance 3
++55Hz
++15%
+# voix 16 « petit garçon » choisie le 29/12/2026 : voix, hauteur, vitesse

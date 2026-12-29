@@ -79,7 +79,7 @@ def scenario(E, aujourd_hui):
     choix = (achats[:2] + ventes)[:5]
     cum = E.get('cum', {}); taux = (cum.get('app') or {}).get('taux')
     depuis = dt.date.fromisoformat(E.get('depuis', j['d']))
-    S = [{'dit': f"Bonjour ! C'est l'Apprenti. Voici mes prédictions pour aujourd'hui, {date_fr(aujourd_hui)}.", 'vis': 'intro'}]
+    S = [{'dit': f"Bonjour tout le monde ! C'est l'Apprenti ! Voici mes prédictions pour aujourd'hui, {date_fr(aujourd_hui)} !", 'vis': 'intro'}]
     if aujourd_hui.weekday() == 0:                        # lundi : bilan de la semaine passée
         sem = [e for e in E['journal'] if e.get('res') and (aujourd_hui - dt.date.fromisoformat(e['d'])).days <= 9]
         ok = sum(e['res']['app'][c]['ok'] for e in sem for c in 'AV'); ko = sum(e['res']['app'][c]['ko'] for e in sem for c in 'AV')
@@ -106,16 +106,17 @@ def scenario(E, aujourd_hui):
                   'vis': 'carte', 'nom': p['n'], 'cote': cote, 'why': raisons(p.get('why'), cote)})
     if not choix:
         S.append({'dit': "Aujourd'hui, aucune action ne me donne un signal assez clair. Je préfère ne rien prédire.", 'vis': 'rien'})
-    S.append({'dit': "Ce soir, on verra si j'avais raison. Suivez-moi sur Earn Money !", 'vis': 'fin'})
+    S.append({'dit': "Ce soir, on verra si j'avais raison ! Suivez-moi sur Earn Money. À ce soir !", 'vis': 'fin'})
     return S
 
 # ---------- voix (avec le moment de chaque mot, pour les sous-titres) ----------
+PITCH, RATE = '+0Hz', '-5%'
 async def _tts(texte, voix, mp3):
     import edge_tts
     try:
-        c = edge_tts.Communicate(texte, voix, rate='-5%', boundary='WordBoundary')
+        c = edge_tts.Communicate(texte, voix, rate=RATE, pitch=PITCH, boundary='WordBoundary')
     except TypeError:
-        c = edge_tts.Communicate(texte, voix, rate='-5%')
+        c = edge_tts.Communicate(texte, voix, rate=RATE, pitch=PITCH)
     mots = []
     with open(mp3, 'wb') as f:
         async for ch in c.stream():
@@ -182,17 +183,19 @@ def wrap(text, font, maxw, d):
     lines.append(cur); return lines
 
 def subtitles(img, words, cur):
-    if cur < 0: return
+    if cur < -1: return
+    cur = max(cur, 0) if cur >= 0 else -1
     f = F('ExtraBold', 58); d = ImageDraw.Draw(img); lines, ln = [], []
     for i, w in enumerate(words):
         if ln and d.textlength(' '.join([words[j] for j in ln] + [w]), font=f) > 920: lines.append(ln); ln = []
         ln.append(i)
     lines.append(ln)
-    blk = next(b for b in [lines[i:i + 2] for i in range(0, len(lines), 2)] if any(cur in l for l in b))
+    blk = next(b for b in [lines[i:i + 2] for i in range(0, len(lines), 2)] if any(max(cur, 0) in l for l in b))
     for li, l in enumerate(blk):
         x = (W - d.textlength(' '.join(words[j] for j in l), font=f)) / 2; y = 1560 + li * 82
         for j in l:
-            if j <= cur: d.text((x, y), words[j], font=f, fill=GOLD if j == cur else WHITE, stroke_width=6, stroke_fill=(0, 0, 0))
+            col = GOLD if j == cur else WHITE if j < cur else (150, 160, 156)
+            d.text((x, y), words[j], font=f, fill=col, stroke_width=6, stroke_fill=(0, 0, 0))
             x += d.textlength(words[j] + ' ', font=f)
 
 def ctext(d, y, s, f, fill):
@@ -315,5 +318,6 @@ if __name__ == '__main__':
     a = sys.argv; arg = lambda k, d=None: a[a.index(k) + 1] if k in a else d
     E = json.load(open(os.path.join(ROOT, 'data', 'apprenti.json'), encoding='utf-8'))
     jour = dt.date.fromisoformat(arg('--jour')) if arg('--jour') else None
+    PITCH, RATE = arg('--pitch', PITCH), arg('--rate', RATE)
     r = fabriquer(E, arg('--sortie', '/tmp/apprenti_story.mp4'), arg('--voix', 'fr-FR-HenriNeural'), '--sans-voix' not in a, jour)
     print(json.dumps(r, ensure_ascii=False, indent=1))
