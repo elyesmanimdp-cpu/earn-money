@@ -79,7 +79,7 @@ def scenario(E, aujourd_hui):
     choix = (achats[:2] + ventes)[:5]
     cum = E.get('cum', {}); taux = (cum.get('app') or {}).get('taux')
     depuis = dt.date.fromisoformat(E.get('depuis', j['d']))
-    S = [{'dit': f"Bonjour tout le monde ! C'est l'Apprenti ! Voici mes prédictions pour aujourd'hui, {date_fr(aujourd_hui)} !", 'vis': 'intro'}]
+    S = [{'dit': f"Bonjour tout le monde ! Voici mes prédictions pour aujourd'hui, {date_fr(aujourd_hui)} !", 'vis': 'intro'}]
     if aujourd_hui.weekday() == 0:                        # lundi : bilan de la semaine passée
         sem = [e for e in E['journal'] if e.get('res') and (aujourd_hui - dt.date.fromisoformat(e['d'])).days <= 9]
         ok = sum(e['res']['app'][c]['ok'] for e in sem for c in 'AV'); ko = sum(e['res']['app'][c]['ko'] for e in sem for c in 'AV')
