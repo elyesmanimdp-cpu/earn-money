@@ -10,10 +10,13 @@ sys.path.insert(0, ICI); import apprenti_reel as R
 
 a = sys.argv; arg = lambda k, d=None: a[a.index(k) + 1] if k in a else d
 OUT = arg('--sortie', os.path.join(RACINE, 'apercu', 'bilan.mp4'))
-W, H, FPS, DUR = 1080, 1920, 30, 30
+W, H, FPS = 1080, 1920, 30
 T_ALERTE_FIN = 17.8
-T_NOUR, T_CTA = 22.2, 24.62
-FREEZE, XF, VOIX_D = 0.58, 0.35, 1.08
+T_NOUR = 22.2                      # fin des informations : Nour lève les yeux et dit au revoir
+PAROLE = 247 / 30                  # durée de la prise où elle parle (8,2 s)
+T_CTA = T_NOUR + PAROLE            # logo de fin
+DUR = round(T_CTA + 6.0, 2)        # 6 s de logo, avec la voix « Earn Money… » par-dessus
+VOIX_LOGO = 0.9                    # la voix de Nour démarre pendant le tracé du logo
 
 # ---------- données du jour ----------
 raw = json.load(open(os.path.join(RACINE, 'data', 'raw.json'), encoding='utf-8'))
@@ -152,7 +155,7 @@ def lower_third(img, text, a=1.0, slide=1.0):
 def _load(path):
     raw_ = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
     fs = W * H * 3; return [Image.frombytes('RGB', (W, H), raw_[k:k + fs]) for k in range(0, len(raw_) - fs + 1, fs)]
-NOUR = _load(os.path.join(B, 'nour_fin.mp4'))   # séquence « Earn Money », déjà recadrée comme la partie muette
+# Nour : une seule piste verticale (prise muette prolongée, puis prise où elle parle), déjà posée dans le studio
 
 class Muette:
     """Lit la prise muette de Nour image par image (sans tout charger en mémoire)."""
@@ -165,7 +168,7 @@ class Muette:
             if len(b) < W * H * 3: break
             self.img = Image.frombytes('RGB', (W, H), b); self.k += 1
         return self.img
-MU = Muette(os.path.join(B, 'nour_muette.mp4')); SIL_N = 700
+MU = Muette(os.path.join(B, 'nour_track.mp4')); SIL_N = 913
 def still_at(t):
     return MU.at(min(SIL_N - 1, int(t * FPS))).copy()
 
@@ -250,11 +253,8 @@ def frame(n):
         lower_third(img, lab, 1.0, (t - 0.3) / 0.7)
         return img
     if t < T_CTA:
-        k = t - T_NOUR
-        idx = 0 if k < FREEZE else min(len(NOUR) - 1, int((k - FREEZE) * FPS))
-        img = NOUR[idx].copy()
-        if k < XF: img = Image.blend(still_at(T_NOUR - 1 / FPS), img, ease(k / XF))   # fondu court : on ne voit pas le passage
-        lower_third(img, 'L’Apprenti · résultat du matin', 1, 1)
+        img = still_at(t)
+        lower_third(img, 'À demain pour une nouvelle séance', 1, 1)
         return img
     k = t - T_CTA
     ov = base.copy()
@@ -270,19 +270,19 @@ def frame(n):
         center(od, 1078, 'earnmoney.tn', F('Bold', 64), (255, 255, 255))
         center(od, 1235, "14 jours d'essai gratuit", F('Medium', 48), WHITE)
     center(od, 1560, 'Simulateur de formation, pas un conseil en investissement', F('Regular', 28), GREY)
-    return layer_alpha(NOUR[-1], ov, ease(k / 0.4))
+    return layer_alpha(still_at(t), ov, ease(k / 0.4))
 
 
 
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 FOND = os.path.join(RACINE, 'audio', 'fond-actualites.mp3')
 cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-       '-i', FOND, '-i', os.path.join(B, 'nour_voice.wav'), '-i', os.path.join(B, 'cling.wav'),
-       '-filter_complex', f"[1:a]atrim=0:{DUR},volume='if(between(t,{T_NOUR-0.2},{T_NOUR+VOIX_D+4.3}),0.22,0.9)':eval=frame,afade=t=in:d=0.8,afade=t=out:st={DUR-1.5}:d=1.5[m];[2:a]adelay={int((T_NOUR+VOIX_D)*1000)}|{int((T_NOUR+VOIX_D)*1000)},volume=1.6[v];[3:a]adelay={int((T_CTA+1.7)*1000)}|{int((T_CTA+1.7)*1000)}[c];[m][v][c]amix=inputs=3:duration=first:normalize=0[a]",
+       '-i', FOND, '-i', os.path.join(B, 'nour_aurevoir.wav'), '-i', os.path.join(B, 'nour_voice.wav'), '-i', os.path.join(B, 'cling.wav'),
+       '-filter_complex', f"[1:a]atrim=0:{DUR},volume='if(between(t,{T_NOUR+1.5},{T_CTA+VOIX_LOGO+4.3}),0.22,0.9)':eval=frame,afade=t=in:d=0.8,afade=t=out:st={DUR-1.5}:d=1.5[m];[2:a]adelay={int(T_NOUR*1000)}|{int(T_NOUR*1000)},volume=1.5[p];[3:a]adelay={int((T_CTA+VOIX_LOGO)*1000)}|{int((T_CTA+VOIX_LOGO)*1000)},volume=1.6[v];[4:a]adelay={int((T_CTA+1.7)*1000)}|{int((T_CTA+1.7)*1000)}[c];[m][p][v][c]amix=inputs=4:duration=first:normalize=0[a]",
        '-map', '0:v', '-map', '[a]', '-t', str(DUR),
        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', OUT]
 p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-for n in range(FPS * DUR):
+for n in range(int(FPS * DUR)):
     p.stdin.write(frame(n).tobytes())
 p.stdin.close(); p.wait()
 try: MU.p.kill()

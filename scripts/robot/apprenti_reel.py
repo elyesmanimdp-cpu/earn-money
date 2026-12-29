@@ -105,8 +105,18 @@ def scenario(E, aujourd_hui):
         S.append(compte_scene(len(achats), len(ventes), len(choix)))
     if taux is not None:
         p = round(taux * 100)
-        S.append({'dit': f"Depuis le {depuis.day} {MOIS[depuis.month - 1]}, j'ai eu raison {p} fois sur 100. " + ("Je progresse !" if taux >= .5 else "J'apprends de mes erreurs."),
-                  'vis': 'taux', 'p': p, 'fete': taux >= .5})
+        # comparaison avec la veille : on ne dit « je progresse » que si le taux a vraiment monté
+        R = [e for e in E['journal'] if e.get('res')]
+        okv = sum(e['res']['app'][c]['ok'] for e in R[:-1] for c in 'AV'); kov = sum(e['res']['app'][c]['ko'] for e in R[:-1] for c in 'AV')
+        hier = round(100 * okv / (okv + kov)) if okv + kov else None
+        if hier is None or hier == p:
+            suite, fete = ("Je reste régulier !" if p >= 50 else "J'apprends de mes erreurs."), False
+        elif p > hier:
+            suite, fete = f"Hier, j'étais à {hier}. Je progresse !", True
+        else:
+            suite, fete = f"Hier, j'étais à {hier}. Petit recul, mais j'apprends de mes erreurs !", False
+        S.append({'dit': f"Depuis le {depuis.day} {MOIS[depuis.month - 1]}, j'ai eu raison {p} fois sur 100. " + suite,
+                  'vis': 'taux', 'p': p, 'hier': hier, 'fete': fete})
     if not achats and not (E.get('marche') or {}).get('au_dessus', True):
         S.append({'dit': "Pas de prédiction d'achat aujourd'hui : tout le marché est en baisse, alors je reste prudent.", 'vis': 'prudence'})
     for i, p in enumerate(choix):
@@ -230,6 +240,8 @@ def visuel(img, sc, k, t):
         d.arc([W / 2 - r, cy - r, W / 2 + r, cy + r], -90, -90 + 360 * p / 100 * g, fill=GREEN if p >= 50 else GOLD, width=26)
         ctext(d, cy - 50, f'{int(p * g)} %' if v == 'taux' else f'{int(sc["ok"] * g)} / {sc["n"]}', F('ExtraBold', 80), WHITE)
         ctext(d, cy + 190, 'de prédictions justes' if v == 'taux' else 'la semaine dernière', F('Bold', 40), (180, 220, 205))
+        if v == 'taux' and sc.get('hier') is not None and sc['hier'] != sc['p'] and k > 1.4:
+            up = sc['p'] > sc['hier']; ctext(d, cy + 250, f"{'▲' if up else '▼'} hier : {sc['hier']} %", F('Bold', 40), GREEN if up else (255, 120, 120))
         if v == 'taux' and sc.get('fete') and k > 1.3:
             for j in range(8):
                 q = (k * .8 + j * .125) % 1; d.ellipse([140 + j * 110 - 8, 300 + q * 500 - 8, 140 + j * 110 + 8, 300 + q * 500 + 8], fill=[GOLD, GREEN, TEAL][j % 3])
