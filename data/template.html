@@ -927,6 +927,8 @@ function liveApply(snap){
     if(LIVE_DAY)return false;
     D.push(snap.jour);for(const n in DATA.stocks){const s=DATA.stocks[n];let pc=null;for(let k=s.c.length-1;k>=0&&pc==null;k--)pc=s.c[k];s.c.push(pc);s.h.push(pc);s.l.push(pc);s.v.push(0)}
     const surDernier=pfIdx===LAST;N=D.length;LAST=N-1;LIVE_DAY=snap.jour;if(surDernier)pfIdx=LAST}
+  /* veille différente chez Tunisie Valeurs : la clôture précédente prend leur référence, pour une variation comme la leur */
+  if(snap.refs)for(const n in snap.refs){const s=DATA.stocks[n],q=+snap.refs[n];if(s&&q>0){const j=lastIdx(s.c,LASTC);if(j>=0)s.c[j]=q}}
   for(const n in by){const s=DATA.stocks[n],r=by[n],h=livePn(r[2]),l=livePn(r[3]),v=livePn(r[4]),c=livePn(r[5]);
     if(c>0){s.c[LAST]=c;s.h[LAST]=h>0?Math.max(h,c):c;s.l[LAST]=l>0?Math.min(l,c):c;s.v[LAST]=v>0?v:0;
       /* pas d'échange aujourd'hui (ilBoursa répète une ancienne transaction) : cours = clôture de la veille, comme Tunisie Valeurs */
@@ -937,7 +939,9 @@ async function liveFetch(){
   let snap=window.LIVE_FAKE_SNAP||null;
   if(!snap){if(typeof sb==='undefined'||!sb)return;
     const a=await sb.from('cours_seance').select('jour,at,rows').order('at',{ascending:false}).limit(1);
-    if(a.error||!a.data||!a.data.length)return;snap=a.data[0]}
+    if(a.error||!a.data||!a.data.length)return;snap=a.data[0];
+    /* références de Tunisie Valeurs quand elles diffèrent de notre clôture (augmentation de capital, séance manquée...) : rangées par la veille GitHub */
+    try{const r=await sb.from('settings').select('value').eq('key','refs_tval').maybeSingle();const v=r&&r.data&&r.data.value;if(v&&v.jour===snap.jour)snap.refs=v.refs||{}}catch(e){}}
   const sig=snap.jour+'|'+snap.at;if(sig===liveLast)return;
   if(!liveApply(snap))return;liveLast=sig;liveRefresh()}
 /* Petit flash quand le cours d'une valeur change à une mise à jour (vert = hausse, rouge = baisse).

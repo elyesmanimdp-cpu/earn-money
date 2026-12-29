@@ -1,5 +1,8 @@
 """Earn Money (EM) - veille : previent sur le telephone (application ntfy) quand quelque chose cloche.
 
+ 2. Référence différente : le « cours de la veille » de Tunisie Valeurs ne correspond pas à notre dernière clôture (séance manquée,
+    augmentation de capital, attribution gratuite, dividende...). Une alerte par valeur et par jour ; les références de Tunisie Valeurs
+    sont rangées dans settings (clé refs_tval) pour que l'application calcule la variation de la séance comme Tunisie Valeurs.
  1. Silence des releves Tunisie Valeurs pendant la seance (serveur eteint, Firefox ferme, script bloque) : aucun releve depuis plus de 6 minutes.
  (L'alerte « nouvel inscrit » n'est plus ici : elle part tout de suite depuis la base Supabase, par un déclencheur sur la création de compte.)
 Secrets : SUPABASE_SECRET_KEY, NTFY_TOPIC. L'etat (alerte deja envoyee ou non) est garde dans la table settings pour ne pas repeter le message.
@@ -99,6 +102,61 @@ def veille_silence(t):
         ecrire('veille_silence', {'alerte': False, 'at': datetime.now(timezone.utc).isoformat()})
 
 
+def fr(x):
+    return f'{x:,.3f}'.replace(',', ' ').replace('.', ',')
+
+
+def num(x):
+    try:
+        v = float(str(x if x is not None else '').replace(' ', '').replace('\u00a0', '').replace(',', '.'))
+        return v if v == v else 0.0
+    except ValueError:
+        return 0.0
+
+
+def ecarts(tv_rows, raw):
+    """Valeurs dont le cours de la veille (Tunisie Valeurs, colonne 12) diffère de notre dernière clôture : {nom: (veille, clôture)}."""
+    out = {}
+    for t in tv_rows or []:
+        if not isinstance(t, list) or len(t) < 13 or t[1] == 'Indice':
+            continue
+        nom, veille = t[0], num(t[12])
+        s = raw['stocks'].get(nom)
+        if not s or veille <= 0:
+            continue
+        c = next((x for x in reversed(s['c']) if x), None)
+        if c and abs(veille - c) >= 0.005 and abs(veille - c) / c > 0.004:
+            out[nom] = (round(veille, 3), round(c, 3))
+    return out
+
+
+def veille_refs(t):
+    if not en_seance(t) or t.hour * 60 + t.minute < 9 * 60 + 5:
+        return
+    r = sb('GET', '/rest/v1/carnet_seance?select=jour,rows&order=at.desc&limit=1')
+    if not r or r[0]['jour'] != t.date().isoformat():
+        print('Références : pas de relevé Tunisie Valeurs aujourd\'hui.')
+        return
+    raw = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'raw.json'), encoding='utf-8'))
+    e = ecarts(r[0]['rows'], raw)
+    etat = reglage('refs_tval') or {}
+    if etat.get('jour') != r[0]['jour']:
+        etat = {'jour': r[0]['jour'], 'refs': {}, 'signales': []}
+    nouveaux = [n for n in e if n not in etat['signales']]
+    etat['refs'] = {n: v[0] for n, v in e.items()}
+    print('Références différentes :', e or 'aucune')
+    if nouveaux:
+        lignes = [f'{n} : veille Tunisie Valeurs {fr(e[n][0])} DT, notre clôture {fr(e[n][1])} DT' for n in nouveaux]
+        prevenir('Earn Money : référence différente', '\n'.join(lignes) + "\nL'appli prend la référence de Tunisie Valeurs pendant la séance. Historique à corriger.", True)
+        etat['signales'] = etat['signales'] + nouveaux
+    if nouveaux or etat['refs'] != (reglage('refs_tval') or {}).get('refs'):
+        ecrire('refs_tval', etat)
+
+
 if __name__ == '__main__':
     t = tunis()
     veille_silence(t)
+    try:
+        veille_refs(t)
+    except SystemExit as e:
+        print('Références :', e)
