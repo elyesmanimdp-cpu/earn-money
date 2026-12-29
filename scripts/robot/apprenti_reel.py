@@ -106,7 +106,13 @@ def scenario(E, aujourd_hui):
                   'vis': 'carte', 'nom': p['n'], 'cote': cote, 'why': raisons(p.get('why'), cote)})
     if not choix:
         S.append({'dit': "Aujourd'hui, aucune action ne me donne un signal assez clair. Je préfère ne rien prédire.", 'vis': 'rien'})
-    S.append({'dit': "Ce soir, on verra si j'avais raison ! Suivez-moi sur Earn Money. À ce soir !", 'vis': 'fin'})
+    FINS = ["Passez une super journée, pleine de bonnes nouvelles !",
+            "Je vous souhaite une journée pleine de sourires et de belles réussites !",
+            "Belle journée à tous, et gardez le sourire, même quand la Bourse fait la tête !",
+            "Une excellente journée à vous ! Apprenez, entraînez-vous, et amusez-vous bien !",
+            "Bonne journée ! Moi, je retourne à mes calculs. On se retrouve ce soir !"]
+    fin = FINS[aujourd_hui.toordinal() % len(FINS)]
+    S.append({'dit': "Ce soir, on verra si j'avais raison ! Suivez-moi sur Earn Money. À ce soir ! " + fin, 'vis': 'fin', 'fete': False})
     return S
 
 # ---------- voix (avec le moment de chaque mot, pour les sous-titres) ----------
