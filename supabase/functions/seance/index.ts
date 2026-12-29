@@ -21,7 +21,10 @@ function fusion(ib: any[], tv: any[]): { rows: any[]; n: number } {
       n++;
       return [r[0], r[1], Math.max(num(r[2]), dernier).toFixed(2), [num(r[3]), dernier].filter((x) => x > 0).reduce((a, b) => Math.min(a, b), 1e12).toFixed(2), r[4], dernier.toFixed(2)];
     }
-    if (!(dernier > 0) || num(r[4]) > vol) return r;   // pas de cours Tunisie Valeurs, ou ilboursa a plus de volume : ilboursa
+    // Tunisie Valeurs d'abord (dernier vrai échange). ilboursa seulement si Tunisie Valeurs n'a pas de cours, ou s'il a
+    // plus de volume ET le même cours (ilboursa peut afficher un prix-seuil quand la valeur est réservée : 29/12/2026, MPBS 10,60 au lieu de 10,50).
+    if (!(dernier > 0)) return r;
+    if (num(r[4]) > vol && Math.abs(num(r[5]) - dernier) < 0.0005) return r;
     const haut = Math.max(num(r[2]), num(t[15]), dernier);
     const bas = [num(r[3]), num(t[14]), dernier].filter((x) => x > 0).reduce((a, b) => Math.min(a, b), 1e12);
     n++;
