@@ -1,0 +1,65 @@
+name: Robot - stories du jour (essai par e-mail)
+
+# Chaque jour de bourse, fabrique les deux stories validées et les envoie par e-mail à l'administrateur.
+# Rien n'est publié sur les réseaux pour l'instant : la publication Facebook / Instagram sera branchée ici plus tard.
+#   - vers 7 h 45 (heure de Tunis) : story de l'Apprenti (prédictions du jour)
+#   - vers 18 h 15 (heure de Tunis) : bilan de la séance avec Nour (cours de clôture et résultat de l'Apprenti)
+on:
+  schedule:
+    - cron: '43 6 * * 1-5'
+    - cron: '13 17 * * 1-5'
+  push:
+    branches: [main]
+    paths: ['scripts/robot/bilan_reel.py', 'scripts/robot/envoi_email.py', '.github/workflows/robot-stories.yml']
+  workflow_dispatch:
+    inputs:
+      quoi:
+        description: 'apprenti, bilan ou les-deux'
+        default: 'les-deux'
+
+permissions:
+  contents: read
+
+jobs:
+  stories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get install -y -qq ffmpeg > /dev/null && pip install --quiet edge-tts numpy pillow
+      - name: Choisir la story
+        id: q
+        run: |
+          Q="${{ github.event.inputs.quoi }}"
+          if [ "${{ github.event_name }}" = "push" ]; then Q=les-deux; fi
+          if [ -z "$Q" ]; then
+            if [ "${{ github.event.schedule }}" = "43 6 * * 1-5" ]; then Q=apprenti; else Q=bilan; fi
+          fi
+          echo "quoi=$Q" >> "$GITHUB_OUTPUT"
+          mkdir -p sortie
+      - name: Story de l'Apprenti
+        if: steps.q.outputs.quoi == 'apprenti' || steps.q.outputs.quoi == 'les-deux'
+        run: python scripts/robot/apprenti_reel.py --voix "$(sed -n 1p scripts/robot/voix.txt)" --pitch "$(sed -n 2p scripts/robot/voix.txt)" --rate "$(sed -n 3p scripts/robot/voix.txt)" --sortie "sortie/Apprenti story du jour.mp4"
+      - name: Bilan de la séance avec Nour
+        if: steps.q.outputs.quoi == 'bilan' || steps.q.outputs.quoi == 'les-deux'
+        run: |
+          JOUR=$(TZ=Africa/Tunis date +%F)
+          if [ "${{ github.event_name }}" != "schedule" ]; then JOUR=""; fi
+          python scripts/robot/bilan_reel.py ${JOUR:+--jour $JOUR} --sortie "sortie/Earn Money bilan du jour.mp4" || [ $? -eq 3 ]
+      - name: Envoyer par e-mail
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+        run: |
+          shopt -s nullglob
+          F=(sortie/*.mp4)
+          python scripts/robot/envoi_email.py "Earn Money Robot : story du $(TZ=Africa/Tunis date '+%d/%m/%Y') (${{ steps.q.outputs.quoi }})" "${F[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stories
+          path: sortie/
+          if-no-files-found: ignore
