@@ -21,10 +21,14 @@ async def edge(voice, dst, pitch='+0Hz', rate='+0%'):
 
 ROBOT = 'asetrate=44100*1.18,aresample=44100,atempo=0.85,aecho=0.8:0.5:6:0.35'
 essais = [
-    ('1 - Henri naturel', lambda f: asyncio.run(edge('fr-FR-HenriNeural', f, rate='-5%')), None),
-    ('2 - Henri petit robot', lambda f: asyncio.run(edge('fr-FR-HenriNeural', f, pitch='+30Hz', rate='-5%')), 'aecho=0.8:0.5:6:0.35'),
-    ('3 - Remy', lambda f: asyncio.run(edge('fr-FR-RemyMultilingualNeural', f, rate='-5%')), None),
-    ('4 - Remy petit robot', lambda f: asyncio.run(edge('fr-FR-RemyMultilingualNeural', f, rate='-5%')), ROBOT),
+    ('6 - Eloise voix d enfant', lambda f: asyncio.run(edge('fr-FR-EloiseNeural', f, rate='-5%')), None),
+    ('7 - Antoine accent canadien', lambda f: asyncio.run(edge('fr-CA-AntoineNeural', f, rate='-5%')), None),
+    ('8 - Jean accent canadien', lambda f: asyncio.run(edge('fr-CA-JeanNeural', f, rate='-5%')), None),
+    ('9 - Thierry accent canadien', lambda f: asyncio.run(edge('fr-CA-ThierryNeural', f, rate='-5%')), None),
+    ('10 - Gerard accent belge', lambda f: asyncio.run(edge('fr-BE-GerardNeural', f, rate='-5%')), None),
+    ('11 - Fabrice accent suisse', lambda f: asyncio.run(edge('fr-CH-FabriceNeural', f, rate='-5%')), None),
+    ('12 - Henri jeune et rapide', lambda f: asyncio.run(edge('fr-FR-HenriNeural', f, pitch='+15Hz', rate='+5%')), None),
+    ('13 - Eloise petit robot', lambda f: asyncio.run(edge('fr-FR-EloiseNeural', f, rate='-5%')), 'aecho=0.8:0.5:6:0.35,vibrato=f=6:d=0.15'),
 ]
 for nom, fab, filtre in essais:
     try:
@@ -32,11 +36,4 @@ for nom, fab, filtre in essais:
     except Exception as e:
         LOG.append(f'raté {nom} : {traceback.format_exc()[-800:]}')
 # voix hors ligne (piper), au cas où le service en ligne ne répondrait plus un jour
-try:
-    w = '/tmp/tom.wav'
-    subprocess.run(f'echo "{TXT}" | /tmp/piper/piper --model /tmp/fr_FR-tom-medium.onnx --output_file {w}', shell=True, check=True)
-    mp3(w, os.path.join(OUT, 'Apprenti voix 5 - Tom hors ligne petit robot.mp3'), ROBOT); print('ok piper')
-except Exception as e:
-    LOG.append(f'raté piper : {traceback.format_exc()[-800:]}')
-
 open(os.path.join(OUT, 'journal.txt'), 'w').write('\n\n'.join(LOG) or 'tout est bon')
