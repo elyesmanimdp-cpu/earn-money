@@ -71,7 +71,7 @@ def prevenir(titre, texte, urgent=False):
         print('NTFY_TOPIC absent : pas de notification (' + titre + ')')
         return
     req = urllib.request.Request('https://ntfy.sh/' + sujet, data=texte.encode('utf-8'), method='POST',
-                                 headers={'Title': titre, 'Priority': 'high' if urgent else 'default', 'Tags': 'warning' if urgent else 'white_check_mark', 'User-Agent': UA})
+                                 headers={'Title': '=?UTF-8?B?' + __import__('base64').b64encode(titre.encode('utf-8')).decode() + '?=', 'Priority': 'high' if urgent else 'default', 'Tags': 'warning' if urgent else 'white_check_mark', 'User-Agent': UA})
     try:
         urllib.request.urlopen(req, timeout=30).read()
         print('Notification envoyée :', titre)
@@ -130,6 +130,28 @@ def ecarts(tv_rows, raw):
     return out
 
 
+def corriger(raw, refs):
+    """Met la dernière clôture de chaque valeur à la référence officielle (Tunisie Valeurs), puis enregistre data/raw.json sur GitHub.
+    Cause habituelle de l'écart : notre clôture est le dernier échange lu sur ilboursa, alors que la référence officielle de la Bourse
+    bouge aussi sans échange (réservation à la hausse ou à la baisse, clôture fixée au fixing, opération sur le capital)."""
+    import subprocess
+    racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for n, v in refs.items():
+        s = raw['stocks'][n]; i = max(k for k, x in enumerate(s['c']) if x)
+        s['c'][i] = v
+        if not s['v'][i]:
+            s['h'][i] = s['l'][i] = v
+        else:
+            s['h'][i] = max(s['h'][i] or v, v); s['l'][i] = min(s['l'][i] or v, v)
+    json.dump(raw, open(os.path.join(racine, 'data', 'raw.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    cmd = ('git config user.name "EM veille" && git config user.email "actions@users.noreply.github.com" && git add data/raw.json && '
+           'git commit -q -m "Reference officielle : ' + ', '.join(refs) + '" && '
+           'for i in 1 2 3; do git pull -q --rebase -X theirs && git push -q && exit 0; sleep 5; done; exit 1')
+    r = subprocess.run(cmd, shell=True, cwd=racine)
+    print('Correction de l\'historique :', 'faite' if r.returncode == 0 else 'échouée')
+    return r.returncode == 0
+
+
 def veille_refs(t):
     if not en_seance(t) or t.hour * 60 + t.minute < 9 * 60 + 5:
         return
@@ -146,8 +168,11 @@ def veille_refs(t):
     etat['refs'] = {n: v[0] for n, v in e.items()}
     print('Références différentes :', e or 'aucune')
     if nouveaux:
-        lignes = [f'{n} : veille Tunisie Valeurs {fr(e[n][0])} DT, notre clôture {fr(e[n][1])} DT' for n in nouveaux]
-        prevenir('Earn Money : référence différente', '\n'.join(lignes) + "\nL'appli prend la référence de Tunisie Valeurs pendant la séance. Historique à corriger.", True)
+        corr = corriger(raw, {n: e[n][0] for n in nouveaux})
+        lignes = [f'{n} : veille Tunisie Valeurs {fr(e[n][0])} DT, notre clôture {fr(e[n][1])} DT' + (' (écart de plus de 10 % : vérifier une opération sur le capital)' if abs(e[n][0] / e[n][1] - 1) > 0.10 else '') for n in nouveaux]
+        fin = ("\nDernière clôture corrigée automatiquement avec la référence officielle." if corr else
+               "\nL'appli prend la référence de Tunisie Valeurs pendant la séance ; la correction automatique de l'historique a échoué.")
+        prevenir('Earn Money : référence différente', '\n'.join(lignes) + fin, True)
         etat['signales'] = etat['signales'] + nouveaux
     if nouveaux or etat['refs'] != (reglage('refs_tval') or {}).get('refs'):
         ecrire('refs_tval', etat)

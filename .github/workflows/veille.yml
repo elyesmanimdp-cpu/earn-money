@@ -12,6 +12,9 @@ concurrency:
   group: veille
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   veille:
     runs-on: ubuntu-latest
