@@ -2743,6 +2743,7 @@ function pagePortefeuille(){
   V().querySelectorAll('[data-news]').forEach(b=>b.onclick=()=>openNews(b.dataset.news));
   V().querySelectorAll('[data-fichestock]').forEach(b=>b.onclick=()=>ficheOfStock(acct(),b.dataset.fichestock));
   $('hStmt').onclick=e=>{const b=e.target.closest('[data-fiche]');if(!b)return;const a2=acct(),k=+b.dataset.fiche,x=a2.tx[k];if(x)openFiche(`Fiche mémo · ${x.s==='A'?'achat':'vente'} ${x.n}`,[[x,k]],true)};
+  if($('scOk'))sicavBind();
   if($('pnBtn'))$('pnBtn').onclick=openPanier;$('diagBtn').onclick=()=>{$('diagBody').innerHTML=diagHTML(acct());$('diagBox').style.display='';$('diagBox').scrollIntoView({behavior:'smooth',block:'start'})};$('diagClose').onclick=()=>$('diagBox').style.display='none';
   $('hStmt').innerHTML=statementHTML(a,hFilter);if($('msOpen'))$('msOpen').onclick=()=>downloadMonthStmt($('msMonth').value);$('hFilter').onchange=e=>{hFilter=e.target.value;$('hStmt').innerHTML=statementHTML(acct(),hFilter)};
   $('hMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{hMode=b.dataset.m;$('hMode').querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));$('hStmt').innerHTML=statementHTML(acct(),hFilter)});
