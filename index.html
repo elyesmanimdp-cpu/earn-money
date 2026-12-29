@@ -701,6 +701,11 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
     </div>
   </div>
 </div>
+<div class="modal" id="nfAskModal"><div class="card" style="max-width:440px;width:100%;text-align:center"><div style="font-size:40px;line-height:1">🔔</div><h3 style="margin:8px 0 6px">Ne ratez plus rien</h3>
+<p class="muted" style="margin:0 0 6px">Activez les notifications sur ce téléphone pour recevoir vos alertes d’achat et de vente, la lettre de clôture et les fortes variations des actions de votre portefeuille.</p>
+<p class="muted" style="font-size:12px;margin:0 0 14px">Vous pourrez les couper à tout moment dans Mon compte.</p>
+<div id="nfAskEtat" class="muted" style="font-size:13px;min-height:18px;margin-bottom:8px"></div>
+<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn primary" id="nfAskOn">Activer les notifications</button><button class="btn" id="nfAskLater">Plus tard</button></div></div></div>
 <div class="modal" id="cguModal"><div class="card" style="max-width:640px;width:100%;max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">Conditions d’utilisation</h3><button class="btn small" id="cguClose">Fermer</button></div>
 <div style="margin-top:10px;font-size:14px;line-height:1.55">
 <p><b>1. Un simulateur de formation.</b> Earn Money est un simulateur de la Bourse de Tunis. Le capital de 40 000 DT est fictif : aucun ordre réel n’est passé et aucun gain réel n’est possible. Le service ne constitue pas un conseil en investissement.</p>
@@ -716,7 +721,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=83d066dc04"></script>
+<script src="data.js?v=f6fb3471a1"></script>
 <script>
 
 </script>
@@ -1861,7 +1866,7 @@ function showFicheVerif(tel,preUser){const a=preUser?(preUser.user_metadata||{})
       $('authErr').textContent=`Ce numéro de téléphone est déjà utilisé par un autre compte qui a été bloqué ou qui a déjà bénéficié de l’essai gratuit. Ton compte est bloqué. Pour continuer, merci de nous contacter au ${CONTACT_TEL}.`;return}
     if(preUser){const em=normEmail(preUser.email),pend=store.get('sb_pending',{})||{};pend[em]={...(pend[em]||{}),phone:normPhone(q('#fvPhone').value),address:q('#fvAddr').value.trim(),city:q('#fvCity').value.trim()};store.set('sb_pending',pend);box.remove();return finaliserApresTest(preUser)}
     try{await pullAccounts()}catch(e){}box.remove();enter0()}}
-function enter0(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display='';showDays();importAdminPF();startSession();loadScoreCfg();liveStart();setTimeout(pushResync,4000);if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
+function enter0(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display='';showDays();importAdminPF();startSession();loadScoreCfg();liveStart();setTimeout(pushResync,4000);setTimeout(nfAsk,2500);if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
 
 /* =========================================================
    Portefeuille
@@ -2791,6 +2796,11 @@ async function pushOn(etat){const dire=t=>{if(etat)etat(t)};
   dire('Enregistrement…');await avecDelai(pushSave(sub),15000,'enregistrement');
   try{r.showNotification('Earn Money',{body:'Notifications activées sur cet appareil.',icon:'icon-192.png',badge:'badge-96.png',tag:'essai',data:{url:'#compte'}})}catch(e){}}
 async function pushOff(){const sub=await pushSub();if(!sub)return;try{await sb.from('push_subs').delete().eq('endpoint',sub.endpoint)}catch(e){}try{await sub.unsubscribe()}catch(e){}}
+/* À la connexion (anciens et nouveaux inscrits) : propose d'activer les notifications tant que le téléphone ne les a ni autorisées ni bloquées ; « Plus tard » repousse de 3 jours. */
+function nfAsk(){try{if(!pushOk()||Notification.permission!=='default'||!ME)return;const k='nf_ask_'+ME,last=+(localStorage.getItem(k)||0);if(Date.now()-last<3*864e5)return;
+  const M=$('nfAskModal');if(!M)return;M.style.display='grid';$('nfAskEtat').textContent='';
+  $('nfAskLater').onclick=()=>{localStorage.setItem(k,Date.now());M.style.display='none'};
+  $('nfAskOn').onclick=async()=>{$('nfAskOn').disabled=true;try{await pushOn(t=>{$('nfAskEtat').textContent=t});M.style.display='none';toast('Notifications activées.')}catch(x){localStorage.setItem(k,Date.now());$('nfAskEtat').textContent=errTxt(x)}finally{$('nfAskOn').disabled=false}}}catch(e){console.warn(e)}}
 /* À chaque connexion : réenregistre l'abonnement de l'appareil (changement de compte, clés renouvelées). */
 async function pushResync(){if(!pushOk()||Notification.permission!=='granted'||!ME)return;try{const sub=await pushSub();if(!sub)return;const key=await pushPub();if(!key)return;
   const cur=sub.options&&sub.options.applicationServerKey;const same=cur&&btoa(String.fromCharCode(...new Uint8Array(cur))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')===key;
