@@ -1,0 +1,30 @@
+name: Robot - apercu de la story de l'Apprenti
+
+# Fabrique la story du matin avec les vraies predictions et la voix choisie (scripts/robot/voix.txt),
+# et la range dans apercu/ pour la regarder avant toute publication. Rien n'est publie.
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/robot/voix.txt', 'scripts/robot/apprenti_reel.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apercu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get install -y -qq ffmpeg > /dev/null && pip install --quiet edge-tts numpy pillow
+      - name: Fabriquer la story
+        run: python scripts/robot/apprenti_reel.py --voix "$(head -1 scripts/robot/voix.txt)" --sortie "apercu/Apprenti story du jour.mp4"
+      - name: Enregistrer l'apercu
+        run: |
+          git config user.name "EM mise a jour"
+          git config user.email "actions@users.noreply.github.com"
+          git add apercu
+          git diff --cached --quiet || (git commit -m "Apercu de la story de l'Apprenti [skip ci]" && for i in 1 2 3; do git push && break; sleep 5; git pull --rebase -X theirs; done)
