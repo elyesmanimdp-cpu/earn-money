@@ -1,1 +1,2 @@
 fr-FR-HenriNeural
+# voix de l'Apprenti (edge-tts)
