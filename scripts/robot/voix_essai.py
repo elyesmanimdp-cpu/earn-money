@@ -4,9 +4,8 @@ import asyncio, os, subprocess, sys, traceback
 LOG = []
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'voix'); os.makedirs(OUT, exist_ok=True)
-TXT = (  # essai 2
-"Salut ! Moi, c'est l'Apprenti. Je vis dans l'application Earn Money. "
-       "Chaque soir, je calcule les statistiques de la Bourse de Tunis. Voici mes prédictions pour aujourd'hui !")
+TXT = ("Salut tout le monde ! Moi, c'est l'Apprenti ! Je vis dans l'application Earn Money ! "
+       "Chaque soir, je calcule les statistiques de la Bourse de Tunis. Et voici mes prédictions pour aujourd'hui ! C'est parti !")
 
 
 def mp3(src, dst, filtre=None):
@@ -21,14 +20,12 @@ async def edge(voice, dst, pitch='+0Hz', rate='+0%'):
 
 ROBOT = 'asetrate=44100*1.18,aresample=44100,atempo=0.85,aecho=0.8:0.5:6:0.35'
 essais = [
-    ('6 - Eloise voix d enfant', lambda f: asyncio.run(edge('fr-FR-EloiseNeural', f, rate='-5%')), None),
-    ('7 - Antoine accent canadien', lambda f: asyncio.run(edge('fr-CA-AntoineNeural', f, rate='-5%')), None),
-    ('8 - Jean accent canadien', lambda f: asyncio.run(edge('fr-CA-JeanNeural', f, rate='-5%')), None),
-    ('9 - Thierry accent canadien', lambda f: asyncio.run(edge('fr-CA-ThierryNeural', f, rate='-5%')), None),
-    ('10 - Gerard accent belge', lambda f: asyncio.run(edge('fr-BE-GerardNeural', f, rate='-5%')), None),
-    ('11 - Fabrice accent suisse', lambda f: asyncio.run(edge('fr-CH-FabriceNeural', f, rate='-5%')), None),
-    ('12 - Henri jeune et rapide', lambda f: asyncio.run(edge('fr-FR-HenriNeural', f, pitch='+15Hz', rate='+5%')), None),
-    ('13 - Eloise petit robot', lambda f: asyncio.run(edge('fr-FR-EloiseNeural', f, rate='-5%')), 'aecho=0.8:0.5:6:0.35,vibrato=f=6:d=0.15'),
+    ('14 - Eloise pleine d energie', lambda f: asyncio.run(edge('fr-FR-EloiseNeural', f, pitch='+15Hz', rate='+12%')), None),
+    ('15 - Eloise tres enthousiaste', lambda f: asyncio.run(edge('fr-FR-EloiseNeural', f, pitch='+30Hz', rate='+18%')), None),
+    ('16 - Petit garcon Henri', lambda f: asyncio.run(edge('fr-FR-HenriNeural', f, pitch='+55Hz', rate='+15%')), None),
+    ('17 - Petit garcon Remy', lambda f: asyncio.run(edge('fr-FR-RemyMultilingualNeural', f, pitch='+50Hz', rate='+12%')), None),
+    ('18 - Vivienne jeune et joyeuse', lambda f: asyncio.run(edge('fr-FR-VivienneMultilingualNeural', f, pitch='+35Hz', rate='+12%')), None),
+    ('19 - Petit garcon robot', lambda f: asyncio.run(edge('fr-FR-HenriNeural', f, pitch='+55Hz', rate='+15%')), 'aecho=0.8:0.5:6:0.3'),
 ]
 for nom, fab, filtre in essais:
     try:
