@@ -1,8 +1,26 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "tn.earnmoney.app",
-        "sha256_cert_fingerprints": ["17:F3:69:A2:E8:D9:7E:D2:6F:57:A4:3B:0E:84:2D:24:24:CD:26:38:75:4A:EB:2B:4E:8E:E8:09:F1:13:6E:53"]
-      }
-    }]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tn.earnmoney.app",
+      "sha256_cert_fingerprints": [
+        "17:F3:69:A2:E8:D9:7E:D2:6F:57:A4:3B:0E:84:2D:24:24:CD:26:38:75:4A:EB:2B:4E:8E:E8:09:F1:13:6E:53"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tn.earnmoney.twa",
+      "sha256_cert_fingerprints": [
+        "17:F3:69:A2:E8:D9:7E:D2:6F:57:A4:3B:0E:84:2D:24:24:CD:26:38:75:4A:EB:2B:4E:8E:E8:09:F1:13:6E:53"
+      ]
+    }
+  }
+]
