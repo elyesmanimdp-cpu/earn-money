@@ -4,7 +4,8 @@ import asyncio, os, subprocess, sys, traceback
 LOG = []
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'voix'); os.makedirs(OUT, exist_ok=True)
-TXT = ("Salut ! Moi, c'est l'Apprenti. Je vis dans l'application Earn Money. "
+TXT = (  # essai 2
+"Salut ! Moi, c'est l'Apprenti. Je vis dans l'application Earn Money. "
        "Chaque soir, je calcule les statistiques de la Bourse de Tunis. Voici mes prédictions pour aujourd'hui !")
 
 
