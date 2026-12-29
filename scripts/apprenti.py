@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scénario « apprenant » (page admin « Apprenti ») : il suit LE MÊME SCORE QUE L'APPLICATION.
 
-Les 20 mesures du score, leurs poids, les seuils d'achat / de vente, le filtre de marché (pas d'achat quand le TUNINDEX est sous sa MM 50)
+Les 20 mesures du score, leurs poids, les seuils d'achat / de vente, le filtre de marché (pas d'achat quand le TUNINDEX est sous sa MM 50 ; testé lui aussi : achats bloqués suivis à part)
 et la règle des titres peu liquides sont relevés avec le code même de l'application (scripts/mesures.js, qui ouvre index.html).
 
 Chaque soir, après l'ajout de la séance du jour à data/raw.json, ce script :
@@ -102,6 +102,21 @@ def alertes(w, jour, reg):
             continue
         out.append({'n': n, 's': 'A' if cote > 0 else 'V', 'sc': round(s, 2), 'c': x['c'], 'il': x['il'], 'u': x['u'], 'why': pourquoi(w, x['u'], cote)})
     out.sort(key=lambda q: (q['s'], -abs(q['sc'])))
+    return out
+
+
+def bloquees(w, jour, reg):
+    """Alertes d'achat que le filtre de marché a empêchées (score suffisant, mais TUNINDEX sous sa MM 50) : suivies à part pour juger le filtre."""
+    if not reg['filtre'] or jour['mkt']:
+        return []
+    out = []
+    for n, x in jour['rows'].items():
+        if x['il'] >= 2 or x['c'] is None:
+            continue
+        s = score(w, x['u'])
+        if s >= reg['achat']:
+            out.append({'n': n, 's': 'A', 'sc': round(s, 2), 'c': x['c'], 'il': x['il'], 'u': x['u'], 'why': pourquoi(w, x['u'], 1)})
+    out.sort(key=lambda q: -q['sc'])
     return out
 
 
@@ -206,11 +221,16 @@ def apprendre(app, jour, raw, t, t2, off):
 # ---------- cumuls, bilan des mesures, propositions ----------
 def cumul(journal):
     c = {'jours': 0, 'off': {x: {'ok': 0, 'ko': 0, 'st': 0, 'n': 0, 'som': 0.0} for x in 'AV'}, 'app': {x: {'ok': 0, 'ko': 0, 'st': 0, 'n': 0, 'som': 0.0} for x in 'AV'},
-         'mkt': {'moy': 0.0, 'bouge': 0, 'monte': 0}}
+         'mkt': {'moy': 0.0, 'bouge': 0, 'monte': 0}, 'bloq': {'ok': 0, 'ko': 0, 'st': 0, 'n': 0, 'jours': 0}}
     for e in journal:
         if not e.get('res'):
             continue
         c['jours'] += 1
+        rb = e['res'].get('bloq')
+        if rb:
+            c['bloq']['jours'] += 1
+            for q in ('ok', 'ko', 'st', 'n'):
+                c['bloq'][q] += rb['A'][q]
         for m in ('off', 'app'):
             for x in 'AV':
                 r = e['res'][m][x]
@@ -226,6 +246,7 @@ def cumul(journal):
             del a['som']
         ok = c[m]['A']['ok'] + c[m]['V']['ok']; ko = c[m]['A']['ko'] + c[m]['V']['ko']
         c[m]['taux'] = round(ok / (ok + ko), 4) if ok + ko else None
+    bq = c['bloq']; bq['taux'] = round(bq['ok'] / (bq['ok'] + bq['ko']), 4) if bq['ok'] + bq['ko'] else None
     b = c['mkt']
     b['taux_hausse'] = round(b['monte'] / b['bouge'], 4) if b['bouge'] else None      # repère pour les achats
     b['taux_baisse'] = round(1 - b['monte'] / b['bouge'], 4) if b['bouge'] else None  # repère pour les ventes
@@ -357,7 +378,24 @@ def propositions(app, off, cum, journal, bil):
             out.append(f"Mesure inutile ? « {b['nom']} » : avec elle, {b['tp']*100:.0f} % de réussite ({b['n']} alertes) ; sans elle, {b['ts']*100:.0f} % ({b['ns']} alertes) : aucune différence. On peut la mettre à 0 sans rien perdre.")
     if not sup:
         out.append('Aucune mesure à supprimer pour le moment.' if cum['jours'] >= MIN_JOURS else f'Mesures : pas de suggestion de suppression avant {MIN_JOURS} jours évalués et {MIN_ALERTES} alertes par mesure (aujourd’hui {cum["jours"]} jour(s)). Chaque mesure est suivie dans le tableau « Bilan de chaque mesure ».')
-    # 3. ce que l'apprenant a déjà changé
+    # 3. le filtre de marché est testé lui aussi (il n'est jamais changé tout seul)
+    bq = cum.get('bloq') or {}; nb = bq.get('ok', 0) + bq.get('ko', 0); tb = bq.get('taux')
+    pa = cum['off']['A'].get('taux'); th = cum['mkt'].get('taux_hausse')
+    if not nb:
+        out.append('Filtre de marché (pas d’achat quand le TUNINDEX est sous sa MM 50) : l’Apprenti le teste aussi. Il suit les achats que le filtre bloque, pour voir s’ils auraient réussi ; aucun n’a encore été évalué.')
+    elif nb < MIN_ALERTES or bq.get('jours', 0) < MIN_JOURS:
+        out.append(f'Filtre de marché : en observation. Sur {nb} achat(s) bloqué(s) par le filtre et déjà évalué(s), {tb*100:.0f} % auraient réussi'
+                   + (f' (contre {th*100:.0f} % des valeurs qui montent en moyenne)' if th is not None else '') + f'. Pas de conclusion avant {MIN_ALERTES} achats bloqués sur {MIN_JOURS} jours.')
+    else:
+        ref = max(x for x in (pa, th, 0.5) if x is not None)
+        if tb - ref >= ECART_MIN:
+            out.append(f'À DÉCIDER (filtre de marché) : sur {nb} achats bloqués par le filtre, {tb*100:.0f} % auraient réussi, mieux que la référence ({ref*100:.0f} %). '
+                       'Le filtre semble faire rater de bonnes occasions : tu peux demander à Claude de l’assouplir (par exemple MM 20 au lieu de MM 50) ou de le retirer.')
+        elif (th or 0.5) - tb >= ECART_MIN:
+            out.append(f'Filtre de marché utile : sur {nb} achats bloqués, seulement {tb*100:.0f} % auraient réussi (référence {(th or 0.5)*100:.0f} %). On le garde.')
+        else:
+            out.append(f'Filtre de marché : sur {nb} achats bloqués, {tb*100:.0f} % auraient réussi, proche de la référence. Pas de raison de le changer pour le moment.')
+    # 4. ce que l'apprenant a déjà changé
     diff = sorted(((app['w'][k] - off['w'][k], k) for k in range(NF)), key=lambda q: -abs(q[0]))
     chg = [(d, k) for d, k in diff if abs(d) >= 0.1][:3]
     if chg:
@@ -368,7 +406,7 @@ def propositions(app, off, cum, journal, bil):
             out.append('L’apprenant a presque éteint : ' + ', '.join('« ' + NOMS[CLES[k]] + ' »' for k in eteintes) + ' (poids tombé à 20 % ou moins de celui de l’application).')
     else:
         out.append('L’apprenant n’a pas encore changé de façon notable par rapport au score de l’application.')
-    # 4. adopter ou non
+    # 5. adopter ou non
     j = cum['jours']; a, o = cum['app'].get('taux'), cum['off'].get('taux')
     if j < MIN_JOURS or a is None or o is None:
         out.append(f'Pas de recommandation d’adoption : {j} jour(s) évalué(s) sur {MIN_JOURS} nécessaires. Un seul jour ne prouve rien.')
@@ -390,7 +428,7 @@ def methode(reg):
             'Une alerte d’achat est « réussie » si la valeur monte à la séance suivante, une alerte de vente si elle baisse ; « stable » si le cours ne change pas (non comptée). '
             'Deux modèles tournent côte à côte : l’« officiel », avec les poids de l’application, et l’« apprenant », qui part des mêmes poids et en change un peu chaque soir '
             'avec les vrais résultats, en restant rappelé vers l’officiel pour ne pas dériver. Il suit aussi chaque mesure séparément pour repérer celles qui ne servent à rien '
-            'ou qui font échouer les alertes. Rien n’est changé sans ta décision.')
+            'ou qui font échouer les alertes, et il teste le filtre de marché : il note les achats que le filtre bloque et regarde s’ils auraient réussi. Rien n’est changé sans ta décision.')
 
 
 def rejeu(raw, M, reg, annee='2026'):
@@ -447,12 +485,19 @@ def main():
     if E:
         E = migrer(E)
     attente = [e['d'] for e in (E['journal'] if E else []) if not e.get('res') and e['d'] in d and d.index(e['d']) + 1 <= L]
+    attente += [e['d'] for e in (E['journal'] if E else []) if 'bloq' not in e and e['d'] in d]      # rattrapage : achats bloqués des jours passés
     deja = E and any(e['d'] == d[L] for e in E['journal'])
     dates = sorted(set(attente + ([] if deja else [d[L]]) + [d[L]]))
     M = mesures(dates, fich); reg = reglage(M)
     if E is None:
         E = {'version': 2, 'depuis': d[L], 'app': {'w': list(reg['w']), 'n': 0}, 'journal': [], 'rejeu': None}
     app = E['app']; seuils = (reg['achat'], reg['vente'])
+    for e in E['journal']:                       # rattrapage des achats bloqués (jours notés avant ce suivi)
+        if 'bloq' not in e and e['d'] in M['jours']:
+            e['bloq'] = bloquees(reg['w'], M['jours'][e['d']], reg)
+            t = d.index(e['d']) if e['d'] in d else None
+            if e.get('res') and t is not None and t + 1 <= L:
+                jr = M['jours'][e['d']]; e['res']['bloq'] = resultat(raw, e['bloq'], t, t + 1, marche(raw, jr, t, t + 1)['moy'], seuils, reg['w'])
     # 1-2. évaluer les alertes en attente puis faire apprendre l'apprenant
     for e in E['journal']:
         if e.get('res'):
@@ -462,12 +507,14 @@ def main():
             continue
         t2 = t + 1; jour = M['jours'][e['d']]; mk = marche(raw, jour, t, t2)
         e['res'] = {'d': d[t2], 'off': resultat(raw, e['off'], t, t2, mk['moy'], seuils, reg['w']), 'app': resultat(raw, e['app'], t, t2, mk['moy'], seuils, app['w']), 'mkt': mk}
+        if e.get('bloq'):
+            e['res']['bloq'] = resultat(raw, e['bloq'], t, t2, mk['moy'], seuils, reg['w'])
         e['seuils'] = list(seuils)
         apprendre(app, jour, raw, t, t2, reg)
     # 3. relever les alertes de la séance (une fois par séance)
     jour = M['jours'][d[L]]
     if not any(e['d'] == d[L] for e in E['journal']) and len(jour['rows']) >= 30:
-        E['journal'].append({'d': d[L], 'off': alertes(reg['w'], jour, reg), 'app': alertes(app['w'], jour, reg), 'res': None})
+        E['journal'].append({'d': d[L], 'off': alertes(reg['w'], jour, reg), 'app': alertes(app['w'], jour, reg), 'bloq': bloquees(reg['w'], jour, reg), 'res': None})
     E['journal'] = E['journal'][-GARDE:]
     E['off'] = {'w': [round(x, 3) for x in reg['w']], 'achat': reg['achat'], 'vente': reg['vente'], 'filtre': reg['filtre'], 'cfg': reg['cfg']}
     E['cum'] = cumul(E['journal'])
