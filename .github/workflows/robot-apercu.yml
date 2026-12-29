@@ -21,7 +21,7 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get install -y -qq ffmpeg > /dev/null && pip install --quiet edge-tts numpy pillow
       - name: Fabriquer la story
-        run: python scripts/robot/apprenti_reel.py --voix "$(head -1 scripts/robot/voix.txt)" --sortie "apercu/Apprenti story du jour.mp4"
+        run: python scripts/robot/apprenti_reel.py --voix "$(head -1 scripts/robot/voix.txt)" --sortie "apercu/Apprenti story du jour.mp4" > apercu/journal.txt 2>&1 || true
       - name: Enregistrer l'apercu
         run: |
           git config user.name "EM mise a jour"
