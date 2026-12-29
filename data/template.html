@@ -896,7 +896,7 @@ function flat(v,from){const a=Array(N).fill(null);for(let k=Math.max(0,from-1);k
 function lastCross(a,b,i,look){for(let k=i;k>i-look&&k>0;k--){if(a[k]==null||b[k]==null||a[k-1]==null||b[k-1]==null)return null;
   const d1=Math.sign(a[k]-b[k]),d0=Math.sign(a[k-1]-b[k-1]);if(d1!==d0&&d1!==0)return{dir:d1,ago:i-k}}return null}
 /* pondération des critères du score : 2 = signaux de fond, 1 = signaux moyens, 0,5 = signaux nerveux.
-   Filtre de marché (adopté le 17/12/2026 après backtest sur 2 ans) : pas d’achat quand le TUNINDEX est sous sa MM 50. */
+   Filtre de marché (adopté le 17/12/2026 après backtest sur 2 ans, assoupli le 29/12/2026) : pas d’achat quand le TUNINDEX est à plus de 2 % sous sa MM 50. */
 
 /* =========================================================
    Cours de séance pour les abonnés Pro : pendant la séance (et jusqu'à l'arrivée des cours du soir),
@@ -1001,9 +1001,11 @@ let SCORE_CFG=null;
 function applyScoreCfg(c){const W=c&&c.W&&typeof c.W==='object'?c.W:W_DEF;Object.keys(W_DEF).forEach(k=>W_SC[k]=isFinite(+W[k])?+W[k]:W_DEF[k]);SEUIL_ACHAT=c&&isFinite(+c.achat)?+c.achat:4;SEUIL_VENTE=c&&isFinite(+c.vente)?+c.vente:-4;MKT_F=c?c.filtre!==false:true;SCORE_CFG=c||null;_ALR=null}
 try{const c=JSON.parse(localStorage.getItem('em_scorecfg')||'null');if(c)applyScoreCfg(c)}catch(e){}
 async function loadScoreCfg(){if(!sb)return;try{const{data}=await sb.from('settings').select('value').eq('key','score').maybeSingle();const c=data&&data.value||null;const old=JSON.stringify(SCORE_CFG);applyScoreCfg(c);try{c?localStorage.setItem('em_scorecfg',JSON.stringify(c)):localStorage.removeItem('em_scorecfg')}catch(e){}if(JSON.stringify(SCORE_CFG)!==old&&ME)route()}catch(e){console.warn(e)}}
-/* filtre de marché : vrai si le TUNINDEX clôture au-dessus de sa MM 50 à la séance i */
+/* filtre de marché : vrai sauf si le TUNINDEX clôture à plus de 2 % sous sa MM 50 à la séance i */
 function mktOk(i){return MKT_F?mktUp(i):true}
-let _MKT=null;function mktUp(i){if(!_MKT){try{const t=S('TUNINDEX');_MKT=t.c.map((c,k)=>c==null||t.m50[k]==null?true:c>t.m50[k])}catch(e){_MKT=[]}}const v=_MKT[i];return v==null?true:v}
+/* Filtre assoupli le 29/12/2026 (étude sur 2 ans) : les achats ne sont bloqués que si le TUNINDEX est à plus de 2 % sous sa MM 50 */
+const MKT_SEUIL=0.02;
+let _MKT=null;function mktUp(i){if(!_MKT){try{const t=S('TUNINDEX');_MKT=t.c.map((c,k)=>c==null||t.m50[k]==null?true:c>t.m50[k]*(1-MKT_SEUIL))}catch(e){_MKT=[]}}const v=_MKT[i];return v==null?true:v}
 const scF=v=>(v>0?'+':v<0?'−':'')+String(Math.abs(Math.round(v*10)/10)).replace('.',',');
 /* Rebond après une forte baisse (critère des scénarios, poids 0 par défaut) :
    baisse de plus de 2 % à la séance i, séance précédente sans baisse, TUNINDEX stable ou en hausse ce jour-là.
@@ -1152,7 +1154,7 @@ function reading(x){
   if(x.tresIlliquide)add('down',`Titre très peu liquide : ${F0.format(x.avgv)} titres/jour en moyenne, ${x.zero} séance(s) sans échange sur 20. Les signaux techniques ne sont pas fiables.`);
   else if(x.illiquid)add('down',`Titre peu liquide : ${F0.format(x.avgv)} titres/jour en moyenne, ${x.zero} séance(s) sans échange sur 20. Les signaux sont moins fiables.`);
   // Conclusion
-  const mkt=x.name==='TUNINDEX'||INDICES.includes(x.name)?true:mktOk(x.i);if(!mkt&&score>=SEUIL_ACHAT&&!x.tresIlliquide)add('down','Filtre de marché : le TUNINDEX est sous sa MM 50, le marché est orienté à la baisse. Le signal d’achat est mis en attente.');
+  const mkt=x.name==='TUNINDEX'||INDICES.includes(x.name)?true:mktOk(x.i);if(!mkt&&score>=SEUIL_ACHAT&&!x.tresIlliquide)add('down','Filtre de marché : le TUNINDEX est à plus de 2 % sous sa MM 50, le marché est orienté à la baisse. Le signal d’achat est mis en attente.');
   let concl,c;if(x.tresIlliquide){concl='Non fiable';c='muted'}else if(score>=SEUIL_ACHAT&&mkt){concl=x.illiquid?'Achat prudent':'Achat';c='up'}else if(score<=SEUIL_VENTE){concl='Vente';c='down'}else{concl='Conserver';c='muted'}
   return {score,label:concl,concl,c,pts,lv,fd,mkt};
 }
@@ -2135,7 +2137,7 @@ let per=250;
 let aiHist=[];
 function aiStockCtx(name){const x=snap(name),r=reading(x),pos=positions(acct()).find(p=>p.n===name);const f=v=>v==null?'–':px(v),strip=t=>String(t).replace(/<[^>]+>/g,'');
   const L=[`Action affichée : ${name} · clôture du ${dfr(x.date)} : ${f(x.c)} DT (${pct(x.day)} sur la séance) · volume ${vol(x.v)} · volume moyen 20 j ${F0.format(x.avgv||0)} · perf. depuis le 1er janvier ${pct(x.ytd)}`,
-    `Conclusion de la lecture technique : ${r.concl} (score ${scF(r.score)} ; Achat à partir de ${scF(SEUIL_ACHAT)}${MKT_F?' si le TUNINDEX est au-dessus de sa MM 50':''}, Vente à partir de ${scF(SEUIL_VENTE)})`,
+    `Conclusion de la lecture technique : ${r.concl} (score ${scF(r.score)} ; Achat à partir de ${scF(SEUIL_ACHAT)}${MKT_F?' si le TUNINDEX n’est pas à plus de 2 % sous sa MM 50':''}, Vente à partir de ${scF(SEUIL_VENTE)})`,
     `Niveaux : support ${f(r.lv.sup)}, résistance ${r.lv.res==null?'aucune proche':f(r.lv.res)}, stop indicatif ${f(r.lv.stop)}, objectif ${f(r.lv.obj)}, ratio gain/risque ${r.lv.rr==null?'–':F1.format(r.lv.rr)}`,
     'Lignes de la lecture technique (point de score entre crochets) :',...r.pts.map(([c,t,d])=>`- [${d>0?'+'+d:d}] ${strip(t)}`),
     `Indicateurs : MM20 ${f(x.m20)}, MM50 ${f(x.m50)}, MM200 ${f(x.m200)}, Bollinger ${f(x.bl)}–${f(x.bu)}, RSI ${x.rsi==null?'–':F1.format(x.rsi)}, MACD ${x.macd==null?'–':F3.format(x.macd)} / signal ${x.sig==null?'–':F3.format(x.sig)}, ADX ${x.adx==null?'–':F1.format(x.adx)} (DI+ ${x.pdi==null?'–':F0.format(x.pdi)} / DI− ${x.mdi==null?'–':F0.format(x.mdi)}), stochastique ${x.k==null?'–':F0.format(x.k)}, ATR ${x.atr?f(x.atr):'–'}`];
@@ -2505,7 +2507,7 @@ function pageAction(name){
         <div class="score ${r.c}">${concl}</div>
         ${clairHtml}
         <details class="detTech" style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--brand);padding:6px 0">Voir le détail technique</summary>
-        <div class="muted" style="font-size:12px;margin-top:4px">score ${scF(r.score)} · Achat à partir de ${scF(SEUIL_ACHAT)}${MKT_F?' (marché au-dessus de sa MM 50)':''}, Vente à partir de ${scF(SEUIL_VENTE)}${x.tresIlliquide?' · titre trop peu échangé : conclusion bloquée':''}</div>
+        <div class="muted" style="font-size:12px;margin-top:4px">score ${scF(r.score)} · Achat à partir de ${scF(SEUIL_ACHAT)}${MKT_F?' (TUNINDEX pas à plus de 2 % sous sa MM 50)':''}, Vente à partir de ${scF(SEUIL_VENTE)}${x.tresIlliquide?' · titre trop peu échangé : conclusion bloquée':''}</div>
         <div class="ind num" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
           <div>Support (plancher)</div><div>${px(r.lv.sup)}</div>
           <div>Résistance (plafond)</div><div>${r.lv.res==null?'aucune proche':px(r.lv.res)}</div>
@@ -2942,7 +2944,7 @@ function pageApprenti(){if(!isAdmin()){location.hash='#accueil';return}
   const row=(l,v)=>`<tr><td>${l}</td>${v.map(x=>`<td class="num" style="text-align:right">${x}</td>`).join('')}</tr>`;
   const tab=(h,rows)=>`<div class="tw"><table class="apT"><thead><tr>${h.map((x,i)=>`<th${i?' style="text-align:right"':''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{let i=0;return r.replace(/<td/g,()=>`<td data-l="${esc(String(h[i++]||'').replace(/<[^>]*>/g,''))}"`)}).join('')}</tbody></table></div>`;
   const sec=(titre,ouvert,corps,style='')=>`<details class="card apSec"${ouvert?' open':''} style="margin-top:14px;${style}"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">${titre}</h3><span class="muted apChev" style="font-size:13px">▾ afficher / masquer</span></summary><div style="margin-top:10px">${corps}</div></details>`;
-  const M=A.marche,cm=M?`<div class="card" style="margin-bottom:14px"><b>État du marché à la clôture du ${dfr(M.d)}</b><div style="font-size:14px;line-height:1.5;margin-top:4px">Filtre de marché (comme l’application) : TUNINDEX ${M.tunindex!=null?px(M.tunindex):'–'}${M.mm50!=null?` · MM 50 ${px(M.mm50)}`:''} → <b class="${M.au_dessus?'up':'down'}">${M.au_dessus?'au-dessus de sa MM 50, achats autorisés':'sous sa MM 50, alertes d’achat mises en attente'}</b>.<br>Réglage du score suivi : ${esc(O.cfg||'par défaut')} · achat à partir de ${scF(O.achat)}, vente à partir de ${scF(O.vente)}.</div></div>`:'';
+  const M=A.marche,cm=M?`<div class="card" style="margin-bottom:14px"><b>État du marché à la clôture du ${dfr(M.d)}</b><div style="font-size:14px;line-height:1.5;margin-top:4px">Filtre de marché (comme l’application) : TUNINDEX ${M.tunindex!=null?px(M.tunindex):'–'}${M.mm50!=null?` · MM 50 ${px(M.mm50)}`:''} → <b class="${M.au_dessus?'up':'down'}">${M.au_dessus?'pas à plus de 2 % sous sa MM 50, achats autorisés':'à plus de 2 % sous sa MM 50, alertes d’achat mises en attente'}</b>.<br>Réglage du score suivi : ${esc(O.cfg||'par défaut')} · achat à partir de ${scF(O.achat)}, vente à partir de ${scF(O.vente)}.</div></div>`:'';
   // 1. méthode de calcul, avant toute modification
   const noms=A.noms||[],po=(A.poids&&A.poids.off)||[],pa=(A.poids&&A.poids.app)||[];
   const c1=sec('Comment il calcule (méthode et poids des 20 mesures)',false,`<p style="font-size:14px;line-height:1.5">${esc(A.methode||'')}</p>
@@ -3082,7 +3084,7 @@ function pageScenarios(){if(!isAdmin()){location.hash='#accueil';return}
     <label style="margin:0;width:150px" title="Points ajoutés ou retirés selon le ton des actualités des 30 derniers jours (0 = non compté)">Poids des actualités<input type="number" id="scN" step="0.5" min="0" value="${SCN.actu}"></label>
     <span class="muted" style="font-size:12px;flex-basis:100%">Actualités : +1 si les articles des 30 derniers jours sont plutôt bons, −1 s’ils sont plutôt mauvais, multiplié par le poids. ${DATA.news&&DATA.news.date?`Relevé du ${dfr(DATA.news.date)} ; le backtest ne les compte qu’à partir des jours relevés (historique en construction depuis le ${dfr(Object.keys(DATA.newsh||{}).sort()[0]||DATA.news.date)}).`:'Pas encore de relevé : le premier sera fait ce soir après la séance.'}</span>
     <label style="margin:0;width:170px">Séance<input type="date" id="scD" value="${D[i]}" min="${D[260]}" max="${D[LAST]}"></label>
-    <label style="margin:0 0 8px;display:flex;gap:8px;align-items:center;color:var(--ink);flex-basis:100%"><input type="checkbox" id="scF"${SCN.filtre?' checked':''}> Filtre de marché : pas d’achat quand le TUNINDEX est sous sa MM 50 <span class="muted">(le ${dfr(D[i])}, le TUNINDEX est ${A.mk?'<b class="up">au-dessus</b>':'<b class="down">en dessous</b>'} de sa MM 50)</span></label>
+    <label style="margin:0 0 8px;display:flex;gap:8px;align-items:center;color:var(--ink);flex-basis:100%"><input type="checkbox" id="scF"${SCN.filtre?' checked':''}> Filtre de marché : pas d’achat quand le TUNINDEX est à plus de 2 % sous sa MM 50 <span class="muted">(le ${dfr(D[i])}, le TUNINDEX est ${A.mk?'<b class="up">au-dessus</b>':'<b class="down">en dessous</b>'} de sa MM 50)</span></label>
     <div style="flex-basis:100%;font-size:14px"><b>Combiner avec</b> <span class="muted" style="font-size:12px">(on ne garde que les alertes données aussi par chacun des scénarios cochés, avec leur propre seuil d’achat et un seuil de vente de −4)</span>
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">${SCENARIOS.filter(x=>x[0]!==sc[0]).map(x=>`<label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink);font-weight:400"><input type="checkbox" data-combo="${x[0]}"${(SCN.combo||[]).includes(x[0])?' checked':''}> ${esc(x[1].split(' (')[0])} <span class="muted">(≥ ${scF(x[3])})</span></label>`).join('')}</div></div></div>
   ${CO.length?`<div class="card" style="margin-bottom:14px;font-size:14px">Combinaison : <b>${esc(sc[1].split(' (')[0])}</b> + ${CO.map(c=>`<b>${esc(c[1].split(' (')[0])}</b>`).join(' + ')} · seules les alertes communes sont affichées.</div>`:''}
@@ -3720,7 +3722,7 @@ const SC_DESC={actu:'actualités des 30 derniers jours plutôt bonnes ou plutôt
 function scoreDocHTML(){const g={};Object.keys(SC_DESC).forEach(k=>{const v=+W_SC[k];if(v>0)(g[v]=g[v]||[]).push(SC_DESC[k])});
   const pts=v=>String(v).replace('.',',')+(v>=2?' points':' point');
   return`<p>La lecture technique de l'application additionne les signaux et donne un <b>score</b>${SCORE_CFG&&SCORE_CFG.nom?` (pondération en service : <b>${esc(SCORE_CFG.nom)}</b>)`:''} :</p><ul>${Object.keys(g).map(Number).sort((a,b)=>b-a).map(v=>`<li><b>${pts(v)}</b> : ${g[v].join(' ; ')}.</li>`).join('')}</ul>
-  ${MKT_F?'<p><b>Filtre de marché :</b> un signal d’achat n’est donné que si le <b>TUNINDEX est au-dessus de sa MM 50</b>. Quand tout le marché baisse, même les bons titres baissent souvent avec lui.</p>':''}
+  ${MKT_F?'<p><b>Filtre de marché :</b> un signal d’achat n’est donné que si le <b>TUNINDEX n’est pas à plus de 2 % sous sa MM 50</b>. Quand tout le marché baisse, même les bons titres baissent souvent avec lui.</p>':''}
   <p><b>Score ≥ ${scF(SEUIL_ACHAT)} → Achat</b> (ou Renforcer si tu as déjà le titre). <b>Score ≤ ${scF(SEUIL_VENTE)} → Vente</b>. Entre les deux → <b>Attendre</b> (ou Maintien si tu détiens le titre). Pour un titre peu liquide, l'achat devient « Achat prudent ». Pour un titre très peu liquide, la conclusion devient « Non fiable ».</p>`}
 function pageApprendre(id){
   clearInterval(demoTimer);const a=acct();a.learn=a.learn||{};

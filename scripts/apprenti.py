@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scénario « apprenant » (page admin « Apprenti ») : il suit LE MÊME SCORE QUE L'APPLICATION.
 
-Les 20 mesures du score, leurs poids, les seuils d'achat / de vente, le filtre de marché (pas d'achat quand le TUNINDEX est sous sa MM 50 ; testé lui aussi : achats bloqués suivis à part)
+Les 20 mesures du score, leurs poids, les seuils d'achat / de vente, le filtre de marché (pas d'achat quand le TUNINDEX est à plus de 2 % sous sa MM 50, depuis le 29/12/2026 ; testé lui aussi : achats bloqués suivis à part)
 et la règle des titres peu liquides sont relevés avec le code même de l'application (scripts/mesures.js, qui ouvre index.html).
 
 Chaque soir, après l'ajout de la séance du jour à data/raw.json, ce script :
@@ -106,7 +106,7 @@ def alertes(w, jour, reg):
 
 
 def bloquees(w, jour, reg):
-    """Alertes d'achat que le filtre de marché a empêchées (score suffisant, mais TUNINDEX sous sa MM 50) : suivies à part pour juger le filtre."""
+    """Alertes d'achat que le filtre de marché a empêchées (score suffisant, mais TUNINDEX à plus de 2 % sous sa MM 50) : suivies à part pour juger le filtre."""
     if not reg['filtre'] or jour['mkt']:
         return []
     out = []
@@ -382,7 +382,7 @@ def propositions(app, off, cum, journal, bil):
     bq = cum.get('bloq') or {}; nb = bq.get('ok', 0) + bq.get('ko', 0); tb = bq.get('taux')
     pa = cum['off']['A'].get('taux'); th = cum['mkt'].get('taux_hausse')
     if not nb:
-        out.append('Filtre de marché (pas d’achat quand le TUNINDEX est sous sa MM 50) : l’Apprenti le teste aussi. Il suit les achats que le filtre bloque, pour voir s’ils auraient réussi ; aucun n’a encore été évalué.')
+        out.append('Filtre de marché (pas d’achat quand le TUNINDEX est à plus de 2 % sous sa MM 50) : l’Apprenti le teste aussi. Il suit les achats que le filtre bloque, pour voir s’ils auraient réussi ; aucun n’a encore été évalué.')
     elif nb < MIN_ALERTES or bq.get('jours', 0) < MIN_JOURS:
         out.append(f'Filtre de marché : en observation. Sur {nb} achat(s) bloqué(s) par le filtre et déjà évalué(s), {tb*100:.0f} % auraient réussi'
                    + (f' (contre {th*100:.0f} % des valeurs qui montent en moyenne)' if th is not None else '') + f'. Pas de conclusion avant {MIN_ALERTES} achats bloqués sur {MIN_JOURS} jours.')

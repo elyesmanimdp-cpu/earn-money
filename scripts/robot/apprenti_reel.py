@@ -224,7 +224,7 @@ def visuel(img, sc, k, t):
             for j in range(8):
                 q = (k * .8 + j * .125) % 1; d.ellipse([140 + j * 110 - 8, 300 + q * 500 - 8, 140 + j * 110 + 8, 300 + q * 500 + 8], fill=[GOLD, GREEN, TEAL][j % 3])
     elif v == 'prudence':
-        ctext(d, 470, 'Règle de prudence', F('ExtraBold', 60), GOLD); ctext(d, 570, 'TUNINDEX sous sa MM 50', F('Bold', 46), WHITE)
+        ctext(d, 470, 'Règle de prudence', F('ExtraBold', 60), GOLD); ctext(d, 570, 'TUNINDEX à plus de 2 % sous sa MM 50', F('Bold', 40), WHITE)
         ctext(d, 650, 'Pas d’achat aujourd’hui', F('ExtraBold', 52), (255, 120, 120))
     elif v == 'carte':
         x = 90 + int((1 - ease((k - .2) / .5)) * W); col = GREEN if sc['cote'] > 0 else RED; y = 380
