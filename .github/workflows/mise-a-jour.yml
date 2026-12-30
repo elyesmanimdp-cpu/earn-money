@@ -96,11 +96,16 @@ jobs:
       - name: Mettre a jour les fondamentaux
         run: python scripts/fondamentaux.py
 
+      # declenche par le bouton « secours », ou par un fichier data/secours.json envoye sur GitHub (supprime ensuite)
       - name: Plan de secours (cloture d'apres le dernier releve Tunisie Valeurs)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.secours }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.secours) || hashFiles('data/secours.json') != '' }}
+        continue-on-error: true
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: python scripts/update.py --secours
+        run: |
+          python scripts/update.py --secours; r=$?
+          rm -f data/secours.json
+          exit $r
 
       - name: Ajouter la seance envoyee et reconstruire le site
         run: python scripts/update.py --jour
