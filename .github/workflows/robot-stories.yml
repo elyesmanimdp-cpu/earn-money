@@ -58,7 +58,7 @@ jobs:
         if: github.event_name == 'push' && hashFiles('scripts/robot/publier.test') != ''
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
-        run: python scripts/robot/publier_facebook.py "sortie/Earn Money bilan du jour.mp4"
+        run: python scripts/robot/publier_facebook.py $(grep -oE -- '--(instagram|facebook)-seul' scripts/robot/publier.test) "sortie/Earn Money bilan du jour.mp4"
       - name: Publier en story sur Facebook et Instagram
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publier)
         continue-on-error: true

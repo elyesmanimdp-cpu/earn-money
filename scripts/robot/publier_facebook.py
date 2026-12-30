@@ -43,25 +43,46 @@ def compte_instagram(pid):
     return (ig['id'], ig.get('username', '?')) if ig else (None, None)
 
 
-def publier_instagram(igid, chemin):
-    """Story vidéo Instagram par envoi direct du fichier (upload_type=resumable) : pas besoin d'héberger la vidéo."""
-    taille = os.path.getsize(chemin)
-    c = appel('POST', f'{API}/{igid}/media', {'media_type': 'STORIES', 'upload_type': 'resumable', 'access_token': TOKEN})
-    cid, url = c['id'], c.get('uri') or f'https://rupload.facebook.com/ig-api-upload/v21.0/{c["id"]}'
-    with open(chemin, 'rb') as f:
-        r = appel('POST', url, entetes={'Authorization': 'OAuth ' + TOKEN, 'offset': '0', 'file_size': str(taille)}, corps=f.read())
-    if not r.get('success', True): raise SystemExit(f'Envoi du fichier refusé par Instagram : {r}')
-    # Instagram traite la vidéo : on attend qu'elle soit prête (jusqu'à 5 minutes)
-    for _ in range(30):
-        st = appel('GET', f'{API}/{cid}?fields=status_code,status&access_token={urllib.parse.quote(TOKEN)}')
-        code = st.get('status_code')
-        if code == 'FINISHED': break
-        if code in ('ERROR', 'EXPIRED'): raise SystemExit(f'Instagram a refusé la vidéo : {st.get("status")}')
+def heberger_video(pid, chemin):
+    """Dépose la vidéo sur la page en mode NON publié (invisible pour les abonnés) pour obtenir un lien public
+    que Instagram peut télécharger. Renvoie (id_video, lien)."""
+    limite = '----EarnMoney' + str(int(time.time()))
+    with open(chemin, 'rb') as f: contenu = f.read()
+    parties = []
+    for k, v in (('published', 'false'), ('access_token', TOKEN)):
+        parties.append(f'--{limite}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    parties.append(f'--{limite}\r\nContent-Disposition: form-data; name="source"; filename="story.mp4"\r\nContent-Type: video/mp4\r\n\r\n'.encode())
+    corps = b''.join(parties) + contenu + f'\r\n--{limite}--\r\n'.encode()
+    d = appel('POST', f'https://graph-video.facebook.com/v21.0/{pid}/videos', entetes={'Content-Type': 'multipart/form-data; boundary=' + limite}, corps=corps)
+    vid = d['id']
+    for _ in range(40):
+        v = appel('GET', f'{API}/{vid}?fields=source,status&access_token={urllib.parse.quote(TOKEN)}')
+        if v.get('source') and (v.get('status') or {}).get('video_status') in (None, 'ready'): return vid, v['source']
         time.sleep(10)
-    else:
-        raise SystemExit('Instagram met trop de temps à traiter la vidéo.')
-    fin = appel('POST', f'{API}/{igid}/media_publish', {'creation_id': cid, 'access_token': TOKEN})
-    print(f'  story Instagram publiée : {os.path.basename(chemin)} -> {fin.get("id") or fin}')
+    raise SystemExit('La vidéo déposée pour Instagram n\'est pas prête.')
+
+
+def publier_instagram(pid, igid, chemin):
+    """Story vidéo Instagram : la vidéo est déposée (non publiée) sur la page pour avoir un lien public,
+    Instagram la télécharge depuis ce lien, puis la copie temporaire est supprimée."""
+    vid, lien = heberger_video(pid, chemin)
+    try:
+        c = appel('POST', f'{API}/{igid}/media', {'media_type': 'STORIES', 'video_url': lien, 'access_token': TOKEN})
+        cid = c['id']
+        # Instagram traite la vidéo : on attend qu'elle soit prête (jusqu'à 5 minutes)
+        for _ in range(30):
+            st = appel('GET', f'{API}/{cid}?fields=status_code,status&access_token={urllib.parse.quote(TOKEN)}')
+            code = st.get('status_code')
+            if code == 'FINISHED': break
+            if code in ('ERROR', 'EXPIRED'): raise SystemExit(f'Instagram a refusé la vidéo : {st.get("status")}')
+            time.sleep(10)
+        else:
+            raise SystemExit('Instagram met trop de temps à traiter la vidéo.')
+        fin = appel('POST', f'{API}/{igid}/media_publish', {'creation_id': cid, 'access_token': TOKEN})
+        print(f'  story Instagram publiée : {os.path.basename(chemin)} -> {fin.get("id") or fin}')
+    finally:
+        try: appel('DELETE', f'{API}/{vid}?access_token={urllib.parse.quote(TOKEN)}')
+        except SystemExit as e: print('  (copie temporaire non supprimée :', e, ')')
 
 
 def publier(pid, chemin):
@@ -101,7 +122,7 @@ def main():
             try: publier(pid, f)
             except SystemExit as e: ko += 1; print(f'  ÉCHEC Facebook pour {os.path.basename(f)} : {e}')
         if ig:
-            try: publier_instagram(igid, f)
+            try: publier_instagram(pid, igid, f)
             except SystemExit as e: ko += 1; print(f'  ÉCHEC Instagram pour {os.path.basename(f)} : {e}')
     if ko: sys.exit(1)
 
