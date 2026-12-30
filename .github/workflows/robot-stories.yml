@@ -53,12 +53,6 @@ jobs:
           JOUR=$(TZ=Africa/Tunis date +%F)
           if [ "${{ github.event_name }}" != "schedule" ]; then JOUR=""; fi
           python scripts/robot/bilan_reel.py ${JOUR:+--jour $JOUR} --sortie "sortie/Earn Money bilan du jour.mp4" || [ $? -eq 3 ]
-      - name: Vérifier le jeton Facebook (ne publie rien)
-        if: github.event_name == 'push'
-        continue-on-error: true
-        env:
-          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
-        run: python scripts/robot/publier_facebook.py --verifier
       - name: Publier en story sur la page Facebook
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publier)
         continue-on-error: true
@@ -77,6 +71,11 @@ jobs:
           shopt -s nullglob
           F=(sortie/*.mp4)
           python scripts/robot/envoi_email.py "Earn Money Robot : story du $(TZ=Africa/Tunis date '+%d/%m/%Y') (${{ steps.q.outputs.quoi }})" "${F[@]}"
+      - name: Vérifier le jeton Facebook (ne publie rien)
+        if: github.event_name == 'push'
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+        run: python scripts/robot/publier_facebook.py --verifier
       - uses: actions/upload-artifact@v4
         if: always()
         with:
