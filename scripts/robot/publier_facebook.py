@@ -56,7 +56,8 @@ def heberger_video(pid, chemin):
     d = appel('POST', f'https://graph-video.facebook.com/v21.0/{pid}/videos', entetes={'Content-Type': 'multipart/form-data; boundary=' + limite}, corps=corps)
     vid = d['id']
     for _ in range(40):
-        v = appel('GET', f'{API}/{vid}?fields=source,status&access_token={urllib.parse.quote(TOKEN)}')
+        try: v = appel('GET', f'{API}/{vid}?fields=source,status&access_token={urllib.parse.quote(TOKEN)}')
+        except SystemExit: v = {}   # la vidéo vient d'arriver : Facebook ne la montre pas encore
         if v.get('source') and (v.get('status') or {}).get('video_status') in (None, 'ready'): return vid, v['source']
         time.sleep(10)
     raise SystemExit('La vidéo déposée pour Instagram n\'est pas prête.')
