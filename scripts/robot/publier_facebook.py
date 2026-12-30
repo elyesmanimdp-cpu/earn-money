@@ -77,8 +77,12 @@ def format_instagram(chemin):
 def publier_instagram(pid, igid, chemin):
     """Story vidéo Instagram : la vidéo est déposée (non publiée) sur la page pour avoir un lien public,
     Instagram la télécharge depuis ce lien, puis la copie temporaire est supprimée."""
-    chemin = format_instagram(chemin)
-    vid, lien = heberger_video(pid, chemin)
+    lien_direct = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--video-url=')), None)
+    if lien_direct:
+        vid, lien = None, lien_direct
+    else:
+        chemin = format_instagram(chemin)
+        vid, lien = heberger_video(pid, chemin)
     try:
         c = appel('POST', f'{API}/{igid}/media', {'media_type': 'STORIES', 'video_url': lien, 'access_token': TOKEN})
         cid = c['id']
@@ -94,8 +98,9 @@ def publier_instagram(pid, igid, chemin):
         fin = appel('POST', f'{API}/{igid}/media_publish', {'creation_id': cid, 'access_token': TOKEN})
         print(f'  story Instagram publiée : {os.path.basename(chemin)} -> {fin.get("id") or fin}')
     finally:
-        try: appel('DELETE', f'{API}/{vid}?access_token={urllib.parse.quote(TOKEN)}')
-        except SystemExit as e: print('  (copie temporaire non supprimée :', e, ')')
+        if vid:
+            try: appel('DELETE', f'{API}/{vid}?access_token={urllib.parse.quote(TOKEN)}')
+            except SystemExit as e: print('  (copie temporaire non supprimée :', e, ')')
 
 
 def publier(pid, chemin):
