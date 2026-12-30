@@ -19,6 +19,10 @@ on:
         description: 'Corriger l historique et publier (a ne cocher qu apres avoir lu la verification)'
         type: boolean
         default: false
+      secours:
+        description: 'Plan de secours : cloturer le jour d apres le dernier releve Tunisie Valeurs (si le serveur n a rien envoye)'
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -91,6 +95,12 @@ jobs:
       # Fondamentaux (BPA, dividende) lus sur ilboursa par la tache du PC
       - name: Mettre a jour les fondamentaux
         run: python scripts/fondamentaux.py
+
+      - name: Plan de secours (cloture d'apres le dernier releve Tunisie Valeurs)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.secours }}
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python scripts/update.py --secours
 
       - name: Ajouter la seance envoyee et reconstruire le site
         run: python scripts/update.py --jour

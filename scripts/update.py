@@ -35,6 +35,9 @@ def tval_codes():
     return json.loads(m.group(1))
 
 
+TVAL_AT = [None]   # heure (UTC) du dernier relevé Tunisie Valeurs lu
+
+
 def tval_jour(day):
     """Dernier relevé Tunisie Valeurs du jour (table carnet_seance) -> {nom_application: {c, h, l, v}}.
     Renvoie {} si la clé est absente, si la base ne répond pas ou s'il n'y a pas de relevé : on garde alors ilboursa seul."""
@@ -59,6 +62,7 @@ def tval_jour(day):
         if c is None or c <= 0: continue
         out[name] = {'c': c, 'h': max(x for x in (ma, c) if x), 'l': min(x for x in (mi, c) if x), 'v': v or 0.0, 'ref': num(str(t[12]))}
     print('Tunisie Valeurs : relevé de', data[0]['at'][:16], ',', len(out), 'valeurs.')
+    TVAL_AT[0] = data[0]['at']
     return out
 
 
@@ -267,6 +271,27 @@ def main():
         return
     if '--verifier-jour' in sys.argv:  # compare la clôture enregistrée d'un jour au dernier relevé Tunisie Valeurs ; --appliquer corrige
         verifier_jour(raw, sys.argv[sys.argv.index('--verifier-jour') + 1], '--appliquer' in sys.argv); return
+    if '--secours' in sys.argv:  # plan de secours : le serveur n'a rien envoye -> cloture d'apres le dernier releve Tunisie Valeurs seul
+        day = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()
+        if '--date' in sys.argv: day = dt.date.fromisoformat(sys.argv[sys.argv.index('--date') + 1])
+        if day.weekday() >= 5: print('Week-end : pas de seance.'); build(raw); return
+        if day.isoformat() in raw['dates']: print('Seance', day, 'deja presente : rien a faire.'); build(raw); return
+        tv = tval_jour(day.isoformat())
+        if not tv: raise SystemExit('Secours impossible : pas de releve Tunisie Valeurs exploitable pour le ' + day.isoformat())
+        # le releve doit dater de 15 h 00 au plus tot (heure de Tunis), dernier passage du script Tunisie Valeurs : sinon il est trop ancien
+        at = dt.datetime.fromisoformat(TVAL_AT[0].replace('Z', '+00:00')) + dt.timedelta(hours=1)
+        print('Dernier releve Tunisie Valeurs :', at.strftime('%d/%m/%Y a %H:%M'), '(heure de Tunis)')
+        if at.date() != day or (at.hour, at.minute) < (15, 0):
+            raise SystemExit('Secours refuse : le dernier releve Tunisie Valeurs date du ' + at.strftime('%d/%m/%Y a %H:%M')
+                             + ', avant 15 h 00 : releve trop ancien, cloture a faire a la main.')
+        # seulement les valeurs echangees (et les indices) : les autres gardent leur cours precedent
+        q = {n: {'c': t['c'], 'h': t['h'], 'l': t['l'], 'v': t['v']} for n, t in tv.items() if n in INDICES or t['v'] > 0}
+        if add_day(raw, day.isoformat(), q, tv):
+            raw['maj'] = (dt.datetime.utcnow() + dt.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')
+            raw['secours'] = day.isoformat()
+            json.dump(raw, open(RAW, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
+            print('Secours : seance du', day, 'ajoutee d apres Tunisie Valeurs (', len(q), 'valeurs ).')
+        build(raw); return
     jour = os.path.join(ROOT, 'data', 'jour.json')
     if '--jour' in sys.argv:  # séance envoyée par la tâche programmée sur le PC
         if os.path.exists(jour):

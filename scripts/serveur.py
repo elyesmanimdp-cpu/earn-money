@@ -191,7 +191,8 @@ def gh(methode, chemin, donnees=None):
                                  headers={'Authorization': 'Bearer ' + jeton, 'Accept': 'application/vnd.github+json',
                                           'User-Agent': 'EarnMoney-serveur/1.0', 'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=60, context=CTX) as r:
-        return json.loads(r.read().decode())
+        b = r.read().decode()
+        return json.loads(b) if b.strip() else {}
 
 
 def envoyer(fichiers, message):
@@ -218,7 +219,22 @@ def main():
         log('Trop tot (avant 15 h) : la page montre encore la seance precedente, rien n\'est envoye.'); return
     if not test and not os.path.exists(JETON):
         raise SystemExit('Fichier jeton.txt absent a cote du script : impossible d\'envoyer sur GitHub.')
-    rows = cours()
+    # ilboursa coupe parfois la connexion a l'heure de la cloture : on reessaie toutes les 5 minutes jusqu'a 16 h 30 (7 essais)
+    for essai in range(1, 8):
+        try:
+            rows = cours(); break
+        except Exception as e:
+            if test: raise
+            if essai == 7:
+                # plan de secours : ilboursa reste injoignable -> GitHub cloture le jour d'apres le dernier releve Tunisie Valeurs
+                try:
+                    gh('POST', '/actions/workflows/mise-a-jour.yml/dispatches', {'ref': 'main', 'inputs': {'secours': True}})
+                    log('ilboursa injoignable jusqu a 16 h 30 (7 essais) : plan de secours lance sur GitHub (cloture d\'apres le dernier releve Tunisie Valeurs).')
+                except Exception as e2:
+                    log('Plan de secours non lance :', type(e2).__name__, e2)
+                raise
+            log('Lecture des cours impossible (essai', essai, 'sur 7) :', type(e).__name__, e, '- nouvel essai dans 5 minutes.')
+            time.sleep(300)
     log('Cours lus :', len(rows), 'lignes. BIAT :', next(r for r in rows if r[0] == 'BIAT'))
     fond = fondamentaux(rows)
     ok = sum(1 for k, v in fond.items() if k != '_div' and v and v.get('bpa'))
