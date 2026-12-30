@@ -62,9 +62,21 @@ def heberger_video(pid, chemin):
     raise SystemExit('La vidéo déposée pour Instagram n\'est pas prête.')
 
 
+def format_instagram(chemin):
+    """Réencode la vidéo au format exact demandé par Instagram (H.264 High, 30 i/s, AAC 44,1 kHz stéréo).
+    Nos voix de synthèse sortent en 24 kHz mono, que Instagram peut refuser (erreur 2207076)."""
+    import subprocess
+    sortie = '/tmp/instagram_' + os.path.basename(chemin).replace(' ', '_')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', chemin, '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1',
+                    '-pix_fmt', 'yuv420p', '-r', '30', '-b:v', '5M', '-maxrate', '8M', '-bufsize', '10M',
+                    '-c:a', 'aac', '-ar', '44100', '-ac', '2', '-b:a', '128k', '-movflags', '+faststart', sortie], check=True)
+    return sortie
+
+
 def publier_instagram(pid, igid, chemin):
     """Story vidéo Instagram : la vidéo est déposée (non publiée) sur la page pour avoir un lien public,
     Instagram la télécharge depuis ce lien, puis la copie temporaire est supprimée."""
+    chemin = format_instagram(chemin)
     vid, lien = heberger_video(pid, chemin)
     try:
         c = appel('POST', f'{API}/{igid}/media', {'media_type': 'STORIES', 'video_url': lien, 'access_token': TOKEN})
