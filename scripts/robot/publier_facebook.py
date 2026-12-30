@@ -1,8 +1,10 @@
-"""Publie une ou plusieurs vidéos en story sur la page Facebook Earn Money (API Graph de Meta).
+"""Publie une ou plusieurs vidéos en story sur la page Facebook Earn Money et sur le compte Instagram
+earn_money.tn relié à la page (API Graph de Meta).
 
 Usage :
   python publier_facebook.py --verifier            vérifie seulement le jeton (lecture, ne publie rien)
-  python publier_facebook.py video1.mp4 [video2]   publie chaque vidéo en story de la page
+  python publier_facebook.py video1.mp4 [video2]   publie chaque vidéo en story (Facebook puis Instagram)
+  options : --facebook-seul / --instagram-seul
 
 Le jeton de la page est lu dans la variable d'environnement META_PAGE_TOKEN (secret GitHub) :
 il n'est jamais écrit dans le code ni affiché.
@@ -34,6 +36,34 @@ def page():
     return p['id'], p.get('name', '?')
 
 
+def compte_instagram(pid):
+    """Identifiant du compte Instagram professionnel relié à la page (None si aucun)."""
+    d = appel('GET', f'{API}/{pid}?fields=instagram_business_account{{id,username}}&access_token={urllib.parse.quote(TOKEN)}')
+    ig = d.get('instagram_business_account')
+    return (ig['id'], ig.get('username', '?')) if ig else (None, None)
+
+
+def publier_instagram(igid, chemin):
+    """Story vidéo Instagram par envoi direct du fichier (upload_type=resumable) : pas besoin d'héberger la vidéo."""
+    taille = os.path.getsize(chemin)
+    c = appel('POST', f'{API}/{igid}/media', {'media_type': 'STORIES', 'upload_type': 'resumable', 'access_token': TOKEN})
+    cid, url = c['id'], c.get('uri') or f'https://rupload.facebook.com/ig-api-upload/v21.0/{c["id"]}'
+    with open(chemin, 'rb') as f:
+        r = appel('POST', url, entetes={'Authorization': 'OAuth ' + TOKEN, 'offset': '0', 'file_size': str(taille)}, corps=f.read())
+    if not r.get('success', True): raise SystemExit(f'Envoi du fichier refusé par Instagram : {r}')
+    # Instagram traite la vidéo : on attend qu'elle soit prête (jusqu'à 5 minutes)
+    for _ in range(30):
+        st = appel('GET', f'{API}/{cid}?fields=status_code,status&access_token={urllib.parse.quote(TOKEN)}')
+        code = st.get('status_code')
+        if code == 'FINISHED': break
+        if code in ('ERROR', 'EXPIRED'): raise SystemExit(f'Instagram a refusé la vidéo : {st.get("status")}')
+        time.sleep(10)
+    else:
+        raise SystemExit('Instagram met trop de temps à traiter la vidéo.')
+    fin = appel('POST', f'{API}/{igid}/media_publish', {'creation_id': cid, 'access_token': TOKEN})
+    print(f'  story Instagram publiée : {os.path.basename(chemin)} -> {fin.get("id") or fin}')
+
+
 def publier(pid, chemin):
     taille = os.path.getsize(chemin)
     # 1) ouverture de l'envoi
@@ -51,20 +81,28 @@ def publier(pid, chemin):
         except SystemExit as e:
             if essai == 5: raise
             print('  traitement de la vidéo en cours, nouvel essai dans 20 s…', e); time.sleep(20)
-    print(f'  story publiée : {os.path.basename(chemin)} -> {fin.get("post_id") or fin}')
+    print(f'  story Facebook publiée : {os.path.basename(chemin)} -> {fin.get("post_id") or fin}')
 
 
 def main():
     pid, nom = page()
     print(f'Page Facebook : {nom} ({pid})')
+    igid, ignom = compte_instagram(pid)
+    print(f'Compte Instagram relié : @{ignom} ({igid})' if igid else 'Aucun compte Instagram relié à la page.')
     if '--verifier' in sys.argv:
         print('Jeton valide : rien n\'a été publié (simple vérification).'); return
     fichiers = [a for a in sys.argv[1:] if a.endswith('.mp4') and os.path.exists(a)]
     if not fichiers: print('Aucune vidéo à publier.'); return
+    fb = '--instagram-seul' not in sys.argv
+    ig = '--facebook-seul' not in sys.argv and igid
     ko = 0
     for f in fichiers:
-        try: publier(pid, f)
-        except SystemExit as e: ko += 1; print(f'  ÉCHEC pour {os.path.basename(f)} : {e}')
+        if fb:
+            try: publier(pid, f)
+            except SystemExit as e: ko += 1; print(f'  ÉCHEC Facebook pour {os.path.basename(f)} : {e}')
+        if ig:
+            try: publier_instagram(igid, f)
+            except SystemExit as e: ko += 1; print(f'  ÉCHEC Instagram pour {os.path.basename(f)} : {e}')
     if ko: sys.exit(1)
 
 

@@ -1,7 +1,8 @@
-name: Robot - stories du jour (page Facebook + copie par e-mail)
+name: Robot - stories du jour (Facebook + Instagram + copie par e-mail)
 
 # Chaque jour de bourse, fabrique les deux stories validées et les envoie par e-mail à l'administrateur.
-# Les stories sont publiées sur la page Facebook Earn Money (secret META_PAGE_TOKEN) aux heures programmées seulement ;
+# Les stories sont publiées sur la page Facebook Earn Money et sur Instagram @earn_money.tn (secret META_PAGE_TOKEN)
+# aux heures programmées seulement ;
 # une copie part toujours par e-mail. Un envoi de code (push) ne publie rien : il vérifie seulement le jeton.
 #   - vers 7 h 45 (heure de Tunis) : story de l'Apprenti (prédictions du jour)
 #   - vers 18 h 15 (heure de Tunis) : bilan de la séance avec Nour (cours de clôture et résultat de l'Apprenti)
@@ -18,7 +19,7 @@ on:
         description: 'apprenti, bilan ou les-deux'
         default: 'les-deux'
       publier:
-        description: 'Publier aussi en story sur la page Facebook'
+        description: 'Publier aussi en story (Facebook + Instagram)'
         type: boolean
         default: false
 
@@ -58,7 +59,7 @@ jobs:
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
         run: python scripts/robot/publier_facebook.py "sortie/Earn Money bilan du jour.mp4"
-      - name: Publier en story sur la page Facebook
+      - name: Publier en story sur Facebook et Instagram
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publier)
         continue-on-error: true
         env:
@@ -76,7 +77,7 @@ jobs:
           shopt -s nullglob
           F=(sortie/*.mp4)
           python scripts/robot/envoi_email.py "Earn Money Robot : story du $(TZ=Africa/Tunis date '+%d/%m/%Y') (${{ steps.q.outputs.quoi }})" "${F[@]}"
-      - name: Vérifier le jeton Facebook (ne publie rien)
+      - name: Vérifier le jeton et le compte Instagram (ne publie rien)
         if: github.event_name == 'push'
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
