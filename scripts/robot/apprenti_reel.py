@@ -132,7 +132,7 @@ def scenario(E, aujourd_hui):
             "Bonne journée ! Moi, je retourne à mes calculs. On se retrouve ce soir !"]
     fin = FINS[aujourd_hui.toordinal() % len(FINS)]
     reste = "Toutes mes autres prédictions sont dans l'application Earn Money. " if len(picks) > len(choix) else ''
-    S.append({'dit': reste + "Ce soir, rendez-vous avec Nour, notre présentatrice, pour voir si j'avais raison ! " + fin, 'vis': 'fin', 'fete': False, 'reste': bool(reste)})
+    S.append({'dit': reste + "Ce soir, rendez-vous avec Nour, notre présentatrice, pour voir si j'avais raison ! " + fin, 'vis': 'fin', 'fete': False, 'reste': bool(reste), 'fin': fin})
     return S
 
 # ---------- voix (avec le moment de chaque mot, pour les sous-titres) ----------
@@ -172,7 +172,7 @@ def sphere(S):
     return Image.fromarray(np.dstack([np.clip(col, 0, 255), a]).astype(np.uint8), 'RGBA')
 
 _SPH = {}
-def bot(size, eye=1.0, lx=0, ly=0, mouth=0.0, happy=0.0, think=0.0):
+def bot(size, eye=1.0, lx=0, ly=0, mouth=0.0, happy=0.0, think=0.0, mood=None):
     S = size * 2
     if S not in _SPH: _SPH[S] = sphere(S)
     L = _SPH[S].copy(); d = ImageDraw.Draw(L)
@@ -190,8 +190,18 @@ def bot(size, eye=1.0, lx=0, ly=0, mouth=0.0, happy=0.0, think=0.0):
         else:
             h = max(.5, 6 * eye); R(x + lx * .6, 20 + (6 - h) / 2 + ly * .6, 4.5, h, 1.4, TEAL)
             if h > 3: R(x + lx * .6 + 2.6, 20.6 + (6 - h) / 2 + ly * .6, 1.2, 1.4, .6, (220, 255, 245))
-    mh = 4.5 + 3.5 * mouth
-    d.pieslice([ox + 17 * u, oy + (29.5 - mh) * u, ox + 31 * u, oy + (29.5 + mh) * u], 0, 180, fill=TEAL)
+    P = lambda x, y: (ox + (x + lx * .6) * u, oy + (y + ly * .6) * u)
+    if mood == 'fache':      # sourcils froncés + bouche à l'envers
+        d.line([P(14.5, 16.6), P(21.5, 19.4)], fill=(40, 52, 60), width=int(1.8 * u))
+        d.line([P(26.5, 19.4), P(33.5, 16.6)], fill=(40, 52, 60), width=int(1.8 * u))
+        x0, y0 = P(18.5, 29.5); x1, y1 = P(29.5, 36.5)
+        d.arc([x0, y0, x1, y1], 200, 340, fill=TEAL, width=int(2.2 * u))
+    elif mood == 'neutre':   # bouche droite, un sourcil levé (« bof »)
+        d.line([P(26.5, 16.4), P(33, 15.6)], fill=(40, 52, 60), width=int(1.6 * u))
+        R(19 + lx * .6, 30 + ly * .6, 10, 2.2, 1.1, TEAL)
+    else:
+        mh = 4.5 + 3.5 * mouth
+        d.pieslice([ox + 17 * u, oy + (29.5 - mh) * u, ox + 31 * u, oy + (29.5 + mh) * u], 0, 180, fill=TEAL)
     return L.resize((size, size), Image.LANCZOS)
 
 def hand(d, x, y, r, ang=0):
@@ -293,8 +303,19 @@ def fabriquer(E, sortie, voix='fr-FR-HenriNeural', avec_voix=True, aujourd_hui=N
     total = lambda: .5 + sum(s['vdur'] + s['pause'] + .3 for s in S)
     for s in S:
         if total() > MAXDUR: s['pause'] = .5
-    while total() > MAXDUR and sum(1 for s in S if s['vis'] == 'carte') > 3:
+    # (2 prédictions au minimum : la phrase de fin doit toujours être dite en entier, jamais coupée)
+    while total() > MAXDUR and sum(1 for s in S if s['vis'] == 'carte') > 2:
         S.remove([s for s in S if s['vis'] == 'carte'][-1])
+    if total() > MAXDUR and S[-1]['vis'] == 'fin' and S[-1].get('fin'):
+        # toujours trop long : on garde « Ce soir… avec Nour » et on retire seulement la petite phrase finale
+        sf = S[-1]; sf['dit'] = sf['dit'][:-len(sf['fin'])].rstrip(); words = sf['dit'].split()
+        if avec_voix:
+            a, mots = voix_scene(len(S) - 1, sf['dit'], voix); dur = len(a) / SR
+            if len(mots) < len(words) * .6: mots = [(dur * j / len(words), w) for j, w in enumerate(words)]
+            sf['audio'], sf['mots'] = a, [m[0] for m in mots][:len(words)] + [dur] * max(0, len(words) - len(mots))
+        else:
+            dur = len(words) / 2.4; sf['audio'] = np.zeros(int(dur * SR), np.float32); sf['mots'] = [j / 2.4 for j in range(len(words))]
+        sf['vdur'] = dur
     kc = sum(1 for s in S if s['vis'] == 'carte')
     for i, sc in enumerate(S):
         if sc['vis'] == 'compte' and sc['k'] != kc:
