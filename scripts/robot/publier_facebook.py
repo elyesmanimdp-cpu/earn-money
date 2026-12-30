@@ -43,6 +43,28 @@ def compte_instagram(pid):
     return (ig['id'], ig.get('username', '?')) if ig else (None, None)
 
 
+def heberger_github(chemin):
+    """Dépose la vidéo sur la branche « stories-instagram » du dépôt (remplacée à chaque fois) et renvoie son lien public.
+    Instagram télécharge sans problème depuis GitHub (le lien Facebook, lui, est refusé : erreur 2207076)."""
+    import shutil, subprocess, tempfile
+    depot = os.environ['GITHUB_REPOSITORY']
+    nom = f'story-{int(time.time())}.mp4'
+    d = tempfile.mkdtemp()
+    shutil.copy(chemin, os.path.join(d, nom))
+    g = lambda *a: subprocess.run(['git', '-C', d, *a], check=True, capture_output=True)
+    g('init', '-q'); g('checkout', '-q', '-b', 'stories-instagram'); g('add', nom)
+    g('-c', 'user.name=Earn Money Robot', '-c', 'user.email=robot@earnmoney.tn', 'commit', '-q', '-m', 'story Instagram du jour')
+    g('push', '-q', '-f', f'https://x-access-token:{os.environ["GITHUB_TOKEN"]}@github.com/{depot}.git', 'stories-instagram')
+    lien = f'https://raw.githubusercontent.com/{depot}/stories-instagram/{nom}'
+    for _ in range(12):   # attendre que le lien réponde
+        try:
+            with urllib.request.urlopen(urllib.request.Request(lien, method='HEAD'), timeout=30) as r:
+                if r.status == 200: return lien
+        except Exception: pass
+        time.sleep(5)
+    return lien
+
+
 def heberger_video(pid, chemin):
     """Dépose la vidéo sur la page en mode NON publié (invisible pour les abonnés) pour obtenir un lien public
     que Instagram peut télécharger. Renvoie (id_video, lien)."""
@@ -80,6 +102,8 @@ def publier_instagram(pid, igid, chemin):
     lien_direct = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--video-url=')), None)
     if lien_direct:
         vid, lien = None, lien_direct
+    elif os.environ.get('GITHUB_TOKEN') and os.environ.get('GITHUB_REPOSITORY'):
+        vid, lien = None, heberger_github(format_instagram(chemin))
     else:
         chemin = format_instagram(chemin)
         vid, lien = heberger_video(pid, chemin)
