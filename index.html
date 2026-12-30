@@ -721,7 +721,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=cc9ccb36f4"></script>
+<script src="data.js?v=c9719a745f"></script>
 <script>
 
 </script>
@@ -957,9 +957,20 @@ function flashSide(el){const r=el.getBoundingClientRect();
   for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowY;
     if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+1){const q=p.getBoundingClientRect();if(r.bottom<=q.top+1)return -1;if(r.top>=q.bottom-1)return 1}}
   if(r.bottom<=0)return -1;if(r.top>=innerHeight)return 1;return 0}
+/* appui sur la pastille : les valeurs modifiées défilent une par une (la ligne s'affiche et clignote, puis la suivante, à un rythme rapide) */
+let FLASH_SEQ=0;
 function flashGo(k){const L=FLASH_OFF.filter(e=>e.isConnected&&flashSide(e)===k);if(!L.length)return;
-  const e=k<0?L[L.length-1]:L[0];e.scrollIntoView({behavior:'smooth',block:'center'});
-  setTimeout(()=>{if(!e.isConnected)return;e.classList.remove('emFu','emFd');void e.offsetWidth;e.classList.add(e.dataset.fl||'emFu');flashPills()},600)}
+  const seen=new Set(),Q=(k<0?L.slice().reverse():L).filter(e=>{const n=e.dataset.go||e.dataset.dsel;if(seen.has(n))return false;seen.add(n);return true});
+  const run=++FLASH_SEQ;const same=e=>{const n=e.dataset.go||e.dataset.dsel;return x=>(x.dataset.go||x.dataset.dsel)===n};
+  /* cadence rapide : environ 2 secondes au total pour 10 valeurs (entre 0,15 et 0,35 s par valeur) */
+  const gap=Math.max(150,Math.min(350,Math.round(2000/Q.length)));
+  const step=i=>{if(run!==FLASH_SEQ||i>=Q.length){flashPills();return}
+    const e=Q[i];if(!e.isConnected){step(i+1);return}
+    FLASH_OFF=FLASH_OFF.filter(x=>!same(e)(x));flashPills();
+    e.scrollIntoView({behavior:'auto',block:'center'});
+    if(e.isConnected){e.classList.remove('emFu','emFd');void e.offsetWidth;e.classList.add(e.dataset.fl||'emFu')}
+    setTimeout(()=>step(i+1),gap)};
+  step(0)}
 function flashPill(id,k){let b=document.getElementById(id);
   if(!b){b=document.createElement('button');b.id=id;b.type='button';b.className='emPill';b.onclick=()=>flashGo(k);document.body.appendChild(b)}
   /* sur « Bourse en direct » : les pastilles s'affichent sous la liste (PC et téléphone), pas en bas de l'écran */
@@ -982,7 +993,7 @@ function flashRun(key,cur,root){const old=FLASH_PX[key];FLASH_PX[key]=cur;if(!ol
     e.classList.remove('emFu','emFd');void e.offsetWidth;e.classList.add(c)});
   flashPills()}
 window.addEventListener('scroll',()=>{if(FLASH_OFF.length)flashPills()},true);
-window.addEventListener('hashchange',()=>{FLASH_OFF=[];['emPillT','emPillB'].forEach(i=>{const b=document.getElementById(i);if(b)b.style.display='none'})});
+window.addEventListener('hashchange',()=>{FLASH_OFF=[];FLASH_SEQ++;['emPillT','emPillB'].forEach(i=>{const b=document.getElementById(i);if(b)b.style.display='none'})});
 function flashCur(){const o={};for(const n in DATA.stocks){const c=DATA.stocks[n].c[LAST];if(c!=null)o[n]=c}return o}
 function dirMajUpd(){const e=$('dirMaj');if(e)e.innerHTML=`Séance du <b>${dfr(D[LAST])}</b> · Dernière mise à jour : <b>${majTxt()}</b>`}/* l'en-tête de « Bourse en direct » suit le dernier relevé, même quand la page était déjà affichée */
 function liveRefresh(){
