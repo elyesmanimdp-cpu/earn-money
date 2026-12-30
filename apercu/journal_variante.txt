@@ -1,0 +1,14 @@
+/home/runner/work/earn-money/earn-money/scripts/robot/apprenti_reel.py:299: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  aujourd_hui = aujourd_hui or (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()
+{
+ "duree": 56.3,
+ "scenes": [
+  "Bonjour tout le monde ! Voici mes prédictions pour aujourd'hui, mercredi 30 décembre !",
+  "Aujourd'hui, j'ai 26 prédictions : 4 à l'achat et 22 à la vente. Voici les 3 plus fortes !",
+  "Depuis le 18 décembre, j'ai eu raison 51 fois sur 100. Je reste régulier !",
+  "D'abord, Wifack International Bank, en hausse. La hausse prend de la force, et son cours est au-dessus de sa MM 200.",
+  "Ensuite, Best Lease, en hausse. Son cours est au-dessus de sa MM 200, et le MACD donne un signal de hausse.",
+  "Enfin, One Tech Holding, en baisse. La baisse prend de la force, et son cours est sous sa MM 200.",
+  "Retrouvez le reste dans l'appli Earn Money ! Ce soir, avec Nour, notre présentatrice, on verra si j'avais raison ! Passez une super journée, pleine de bonnes nouvelles !"
+ ]
+}
