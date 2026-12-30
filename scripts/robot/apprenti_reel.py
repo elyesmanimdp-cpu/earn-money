@@ -318,6 +318,17 @@ def fabriquer(E, sortie, voix='fr-FR-HenriNeural', avec_voix=True, aujourd_hui=N
             dur = len(words) / 2.4; sf['audio'] = np.zeros(int(dur * SR), np.float32); sf['mots'] = [j / 2.4 for j in range(len(words))]
         sf['vdur'] = dur
     kc = sum(1 for s in S if s['vis'] == 'carte')
+    cartes = [s for s in S if s['vis'] == 'carte']
+    if len(cartes) > 1 and not cartes[-1]['dit'].startswith('Enfin'):
+        # des prédictions ont été retirées : la dernière gardée doit commencer par « Enfin »
+        sc = cartes[-1]; sc['dit'] = 'Enfin' + sc['dit'][sc['dit'].index(','):]; words = sc['dit'].split()
+        if avec_voix:
+            a, mots = voix_scene(S.index(sc), sc['dit'], voix); dur = len(a) / SR
+            if len(mots) < len(words) * .6: mots = [(dur * j / len(words), w) for j, w in enumerate(words)]
+            sc['audio'], sc['mots'] = a, [m[0] for m in mots][:len(words)] + [dur] * max(0, len(words) - len(mots))
+        else:
+            dur = len(words) / 2.4; sc['audio'] = np.zeros(int(dur * SR), np.float32); sc['mots'] = [j / 2.4 for j in range(len(words))]
+        sc['vdur'] = dur
     for i, sc in enumerate(S):
         if sc['vis'] == 'compte' and sc['k'] != kc:
             nsc = compte_scene(sc['na'], sc['nv'], kc); nsc['pause'] = sc['pause']; words = nsc['dit'].split()
