@@ -44,6 +44,11 @@ try:
             APP = {c: ((o.get(c) or {}).get('ok', 0), (o.get(c) or {}).get('ok', 0) + (o.get(c) or {}).get('ko', 0)) for c in 'AV'}
 except Exception as x:
     print('Apprenti illisible :', x)
+if '--demo-app' in sys.argv:   # démo : --demo-app "okA,nA,okV,nV"
+    _d = [int(x) for x in sys.argv[sys.argv.index('--demo-app') + 1].split(',')]; APP = {'A': (_d[0], _d[1]), 'V': (_d[2], _d[3])}
+TOT_OK = APP['A'][0] + APP['V'][0]; TOT_N = APP['A'][1] + APP['V'][1]
+PCT = round(100 * TOT_OK / TOT_N) if TOT_N else 0
+MOOD = 'fache' if PCT < 50 else 'neutre' if PCT <= 60 else 'joie'
 JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
 MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 dj = datetime.date.fromisoformat(JOUR)
@@ -54,6 +59,7 @@ print('Bilan du', DATE, '| TUNINDEX', IDX, f'{100*IDXCH:+.2f} %', '| capitaux', 
 F = lambda w, s: R.F(w, s)
 WHITE, GOLD, GREY = (245, 245, 240), (214, 178, 98), (170, 190, 182)
 GREEN, RED = (46, 204, 113), (255, 92, 92)
+MOOD_COL = {'fache': RED, 'neutre': (255, 204, 64), 'joie': GREEN}[MOOD]
 base = Image.open(os.path.join(B, 'studio_bg.png')).convert('RGB')
 logo = Image.open(os.path.join(B, 'logo_vert.png')).convert('RGB')
 lmask = Image.new('L', logo.size, 0); ImageDraw.Draw(lmask).ellipse([62, 62, 938, 938], fill=255)
@@ -175,6 +181,30 @@ def still_at(t):
 DK, DGOLD, DGREY, DGREEN, DRED = (255, 255, 255), (255, 204, 64), (236, 242, 240), (0, 235, 120), (255, 64, 64)
 DMAP = {WHITE: DK, GOLD: DGOLD, GREY: DGREY, GREEN: DGREEN, RED: DRED}
 
+def rouge_colere(B, a):
+    """Rouge de colère : la tête du robot se teinte de rouge (a de 0 à 1)."""
+    if a <= 0: return B
+    arr = np.asarray(B).astype(np.float32); rgb = arr[..., :3]
+    tint = np.array([235, 40, 40], np.float32)
+    w = (0.38 * a * (rgb.mean(axis=2, keepdims=True) / 255) ** 1.5)   # les parties claires rougissent, l'écran du visage reste lisible
+    arr[..., :3] = rgb * (1 - w) + tint * w
+    return Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA')
+
+
+def vapeur(img, x, y, sz, q):
+    """Petits nuages de vapeur par bouffées : une seule colonne, du haut du crâne vers le haut, du petit au plus grand."""
+    L = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(L); cx0 = x + sz / 2; top = y + sz * 0.12
+    for b in (0.15, 1.05):            # deux bouffées, avec une pause entre les deux
+        for j in range(3):
+            ph = (q - b - j * 0.16) / 0.75
+            if not 0 <= ph <= 1: continue
+            cy = top - ph * sz * 0.5; r = sz * (0.035 + 0.06 * ph); al = int(220 * (1 - ph) ** 0.7)
+            cx = cx0 + sz * 0.03 * math.sin(ph * 6)
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 255, 255, al), outline=(205, 205, 205, al), width=2)
+    if img.mode == 'RGBA': img.alpha_composite(L)
+    else: img.paste(L, (0, 0), L)
+
+
 class Pills:
     """Textes posés sur des rectangles blancs presque opaques, derrière chaque ligne."""
     def __init__(self, img):
@@ -239,16 +269,34 @@ def frame(n):
             k = t - T_ALERTE_FIN
             P.center(390, 'L’Apprenti ce matin', F('ExtraBold', 64), GOLD)
             for r_, (c_, lab_, col_) in enumerate((('A', 'Achats', GREEN), ('V', 'Ventes', RED))):
-                ok_, n_ = APP[c_]; g = ease((k - 0.5 - r_ * 0.5) / 0.9)
+                ok_, n_ = APP[c_]; g = ease((k - 0.4 - r_ * 0.4) / 0.7)
                 if g <= 0: continue
-                y_ = 500 + r_ * 190
-                P.center(y_, lab_, F('Bold', 52), col_)
-                P.center(y_ + 70, (f'{int(round(ok_ * g))} sur {n_} justes' if n_ else 'aucune prédiction'), F('ExtraBold', 76) if n_ else F('Bold', 50), WHITE)
+                y_ = 470 + r_ * 150
+                P.center(y_, lab_, F('Bold', 46), col_)
+                P.center(y_ + 56, (f'{int(round(ok_ * g))} sur {n_} justes' if n_ else 'aucune prédiction'), F('ExtraBold', 64) if n_ else F('Bold', 46), WHITE)
+            if TOT_N and k > 1.3:   # total et pourcentage sur la même ligne (le pourcentage monte)
+                g = ease((k - 1.8) / 0.8)
+                t1, t2 = f'Total : {TOT_OK} sur {TOT_N} justes  ·  ', f'{int(round(PCT * g))} %'
+                f1, f2 = F('ExtraBold', 54), F('ExtraBold', 70)
+                w1, w2 = P.od.textlength(t1, font=f1), P.od.textlength(f'{PCT} %', font=f2); x0 = (W - w1 - w2) / 2
+                P.txt.append(((x0, 800), t1, f1, DMAP.get(WHITE, WHITE)))
+                if g > 0: P.txt.append(((x0 + w1, 788), t2, f2, DMAP.get(MOOD_COL, MOOD_COL)))
         img = P.done()
         if t >= T_ALERTE_FIN:
-            k = t - T_ALERTE_FIN; sz = 190
-            B = R.bot(sz, 0.1 if (t % 3.1) > 2.95 else 1, 0, 0, 0, 1 if k > 1.6 else 0)
-            img.paste(B, (40, int(560 - 8 * abs(math.sin(t * 2.4)))), B)
+            k = t - T_ALERTE_FIN; sz = 190; x_, y_ = 40, 560 - 8 * abs(math.sin(t * 2.4))
+            if TOT_N and k > 2.7:   # réaction au pourcentage : fâché < 50 %, « bof » 50 à 60 %, joie > 60 %
+                q = k - 2.7; sz = int(190 + 22 * ease(q / 0.35))
+                if MOOD == 'fache':
+                    B = R.bot(sz, 0.55, 0, 1, 0, 0, mood='fache'); x_ = 40 + 9 * math.sin(q * 38) * max(0, 1 - q / 1.2); y_ = 545
+                    B = rouge_colere(B, ease(q / 0.6))
+                elif MOOD == 'neutre':
+                    B = R.bot(sz, 1, 1.5 * math.sin(q * 3), 0, 0, 0, mood='neutre').rotate(7 * math.sin(q * 3.2), resample=Image.BICUBIC); y_ = 545
+                else:
+                    B = R.bot(sz, 1, 0, 0, 1, 1); y_ = 545 - 60 * abs(math.sin(q * 5.5))
+            else:
+                B = R.bot(sz, 0.1 if (t % 3.1) > 2.95 else 1, 0, 0, 0, 0)
+            img.paste(B, (int(x_), int(y_)), B)
+            if TOT_N and k > 2.7 and MOOD == 'fache': vapeur(img, int(x_), int(y_), sz, k - 2.7)
         lab = 'Bilan de la séance du ' + DATE_COURTE if t < 17.8 else 'L’Apprenti · résultat du matin'
         lower_third(img, lab, 1.0, (t - 0.3) / 0.7)
         return img
