@@ -22,6 +22,10 @@ jobs:
       - run: sudo apt-get install -y -qq ffmpeg > /dev/null && pip install --quiet edge-tts numpy pillow
       - name: Fabriquer la story
         run: mkdir -p apercu && python scripts/robot/apprenti_reel.py --voix "$(sed -n 1p scripts/robot/voix.txt)" --pitch "$(sed -n 2p scripts/robot/voix.txt)" --rate "$(sed -n 3p scripts/robot/voix.txt)" --sortie "apercu/Apprenti story du jour.mp4" > apercu/journal.txt 2>&1 || true
+      - name: Variante a comparer (« deux cent » sans pause)
+        env:
+          NB200: 'deux cent'
+        run: python scripts/robot/apprenti_reel.py --voix "$(sed -n 1p scripts/robot/voix.txt)" --pitch "$(sed -n 2p scripts/robot/voix.txt)" --rate "$(sed -n 3p scripts/robot/voix.txt)" --sortie "apercu/Apprenti story variante.mp4" > apercu/journal_variante.txt 2>&1 || true
       - name: Voix de la video explicative
         run: python scripts/robot/voix_textes.py scripts/robot/textes_explique.json apercu/explique >> apercu/journal.txt 2>&1 || true
       - name: Enregistrer l'apercu
