@@ -132,7 +132,7 @@ def scenario(E, aujourd_hui):
             "Bonne journée ! Moi, je retourne à mes calculs. On se retrouve ce soir !"]
     fin = FINS[aujourd_hui.toordinal() % len(FINS)]
     reste = "Toutes mes autres prédictions sont dans l'application Earn Money. " if len(picks) > len(choix) else ''
-    S.append({'dit': reste + "Ce soir, on verra si j'avais raison ! À ce soir ! " + fin, 'vis': 'fin', 'fete': False, 'reste': bool(reste)})
+    S.append({'dit': reste + "Ce soir, rendez-vous avec Nour, notre présentatrice, pour voir si j'avais raison ! " + fin, 'vis': 'fin', 'fete': False, 'reste': bool(reste)})
     return S
 
 # ---------- voix (avec le moment de chaque mot, pour les sous-titres) ----------
@@ -268,7 +268,7 @@ def visuel(img, sc, k, t):
         ctext(d, 520, 'Pas de signal clair', F('ExtraBold', 60), GOLD)
     elif v == 'fin' and k > .6:
         if sc.get('reste'): ctext(d, 340, 'Toutes les prédictions', F('Bold', 44), GOLD); ctext(d, 392, 'dans l’application', F('Bold', 44), GOLD)
-        ctext(d, 450, 'Ce soir à 18 h 30 :', F('Bold', 48), WHITE); ctext(d, 520, 'le bilan', F('ExtraBold', 60), WHITE)
+        ctext(d, 450, 'Ce soir à 18 h 30 :', F('Bold', 48), WHITE); ctext(d, 520, 'le bilan avec Nour', F('ExtraBold', 60), WHITE)
         sc_ = 1 + .05 * math.sin(t * 6); fz = F('ExtraBold', int(60 * sc_)); tw = d.textlength('earnmoney.tn', font=fz)
         d.rounded_rectangle([W / 2 - tw / 2 - 60, 640, W / 2 + tw / 2 + 60, 760], radius=60, fill=GOLD); d.text(((W - tw) / 2, 665), 'earnmoney.tn', font=fz, fill=(10, 40, 30))
     img.alpha_composite(L)
