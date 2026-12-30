@@ -6,7 +6,7 @@ Le lundi, il commence par le bilan de sa semaine. Simulateur de formation, pas u
 
 Usage : python scripts/robot/apprenti_reel.py [--sortie fichier.mp4] [--voix fr-FR-HenriNeural] [--sans-voix]
 """
-import asyncio, datetime as dt, json, math, os, subprocess, sys, wave
+import asyncio, datetime as dt, json, math, os, re, subprocess, sys, wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -155,7 +155,14 @@ async def _tts(texte, voix, mp3):
 
 def voix_scene(i, texte, voix):
     mp3 = f'/tmp/app_v{i}.mp3'; wav = f'/tmp/app_v{i}.wav'
-    mots = asyncio.run(_tts(texte, voix, mp3))
+    # « MM 200 » était lu comme « Hammam 200 » : on fait épeler les deux lettres (M M 200)
+    dit = re.sub(r'\bMM (\d+)', r'M M \1', texte)
+    mots = asyncio.run(_tts(dit, voix, mp3))
+    if dit != texte:   # recaler les sous-titres : un mot de plus par « M M » dans la voix
+        k = []; j = 0
+        for w in texte.split():
+            k.append(j); j += 2 if w == 'MM' else 1
+        mots = [mots[x] for x in k if x < len(mots)]
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', mp3, '-ac', '1', '-ar', str(SR), wav], check=True)
     with wave.open(wav) as w:
         a = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
