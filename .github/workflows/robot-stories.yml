@@ -1,7 +1,8 @@
-name: Robot - stories du jour (essai par e-mail)
+name: Robot - stories du jour (page Facebook + copie par e-mail)
 
 # Chaque jour de bourse, fabrique les deux stories validées et les envoie par e-mail à l'administrateur.
-# Rien n'est publié sur les réseaux pour l'instant : la publication Facebook / Instagram sera branchée ici plus tard.
+# Les stories sont publiées sur la page Facebook Earn Money (secret META_PAGE_TOKEN) aux heures programmées seulement ;
+# une copie part toujours par e-mail. Un envoi de code (push) ne publie rien : il vérifie seulement le jeton.
 #   - vers 7 h 45 (heure de Tunis) : story de l'Apprenti (prédictions du jour)
 #   - vers 18 h 15 (heure de Tunis) : bilan de la séance avec Nour (cours de clôture et résultat de l'Apprenti)
 on:
@@ -10,12 +11,16 @@ on:
     - cron: '13 17 * * 1-5'
   push:
     branches: [main]
-    paths: ['scripts/robot/bilan_reel.py', 'scripts/robot/envoi_email.py', '.github/workflows/robot-stories.yml']
+    paths: ['scripts/robot/bilan_reel.py', 'scripts/robot/envoi_email.py', 'scripts/robot/publier_facebook.py', '.github/workflows/robot-stories.yml']
   workflow_dispatch:
     inputs:
       quoi:
         description: 'apprenti, bilan ou les-deux'
         default: 'les-deux'
+      publier:
+        description: 'Publier aussi en story sur la page Facebook'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,6 +53,21 @@ jobs:
           JOUR=$(TZ=Africa/Tunis date +%F)
           if [ "${{ github.event_name }}" != "schedule" ]; then JOUR=""; fi
           python scripts/robot/bilan_reel.py ${JOUR:+--jour $JOUR} --sortie "sortie/Earn Money bilan du jour.mp4" || [ $? -eq 3 ]
+      - name: Vérifier le jeton Facebook (ne publie rien)
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+        run: python scripts/robot/publier_facebook.py --verifier
+      - name: Publier en story sur la page Facebook
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publier)
+        continue-on-error: true
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+        run: |
+          shopt -s nullglob
+          F=(sortie/*.mp4)
+          python scripts/robot/publier_facebook.py "${F[@]}"
       - name: Envoyer par e-mail
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
