@@ -35,10 +35,10 @@ for _y in range(H):
 
 # ---------- textes simples à partir des mesures ----------
 SIMPLE = {  # (raison de baisse, raison de hausse)
-    'MM 200': ('son cours est sous sa moyenne des 200 dernières séances', 'son cours est au-dessus de sa moyenne des 200 dernières séances'),
-    'Croisement MM 50 / MM 200': ('sa moyenne des 50 séances est passée sous celle des 200', 'sa moyenne des 50 séances est passée au-dessus de celle des 200'),
+    'MM 200': ('son cours est sous sa MM 200', 'son cours est au-dessus de sa MM 200'),
+    'Croisement MM 50 / MM 200': ('sa MM 50 est passée sous sa MM 200', 'sa MM 50 est passée au-dessus de sa MM 200'),
     'ADX': ('la baisse prend de la force', 'la hausse prend de la force'),
-    'MM 50': ('son cours est sous sa moyenne des 50 séances', 'son cours est au-dessus de sa moyenne des 50 séances'),
+    'MM 50': ('son cours est sous sa MM 50', 'son cours est au-dessus de sa MM 50'),
     'Croisement MM 20 / MM 50': ('sa moyenne courte vient de passer sous sa moyenne longue', 'sa moyenne courte vient de passer au-dessus de sa moyenne longue'),
     'MACD': ('le MACD donne un signal de baisse', 'le MACD donne un signal de hausse'),
     'OBV': ('les volumes accompagnent la baisse', 'les volumes accompagnent la hausse'),
@@ -121,7 +121,8 @@ def scenario(E, aujourd_hui):
         S.append({'dit': "Pas de prédiction d'achat aujourd'hui : tout le marché est en baisse, alors je reste prudent.", 'vis': 'prudence'})
     for i, p in enumerate(choix):
         cote = 1 if p['s'] == 'A' else -1
-        S.append({'dit': f"Ma {ORD[i]} prédiction : {nom_dit(p['n'])}, en {'hausse' if cote > 0 else 'baisse'}. " + raisons(p.get('why'), cote),
+        mot = "D'abord" if i == 0 else 'Enfin' if i == len(choix) - 1 else ('Ensuite', 'Puis', 'Après')[(i - 1) % 3]
+        S.append({'dit': f"{mot}, {nom_dit(p['n'])}, en {'hausse' if cote > 0 else 'baisse'}. " + raisons(p.get('why'), cote),
                   'vis': 'carte', 'nom': p['n'], 'cote': cote, 'why': raisons(p.get('why'), cote)})
     if not choix:
         S.append({'dit': "Aujourd'hui, aucune action ne me donne un signal assez clair. Je préfère ne rien prédire.", 'vis': 'rien'})
@@ -131,8 +132,8 @@ def scenario(E, aujourd_hui):
             "Une excellente journée à vous ! Apprenez, entraînez-vous, et amusez-vous bien !",
             "Bonne journée ! Moi, je retourne à mes calculs. On se retrouve ce soir !"]
     fin = FINS[aujourd_hui.toordinal() % len(FINS)]
-    reste = "Toutes mes autres prédictions sont dans l'application Earn Money. " if len(picks) > len(choix) else ''
-    S.append({'dit': reste + "Ce soir, rendez-vous avec Nour, notre présentatrice, pour voir si j'avais raison ! " + fin, 'vis': 'fin', 'fete': False, 'reste': bool(reste), 'fin': fin})
+    reste = "Retrouvez le reste dans l'appli Earn Money ! " if len(picks) > len(choix) else ''
+    S.append({'dit': reste + "Ce soir, avec Nour, notre présentatrice, on verra si j'avais raison ! " + fin, 'vis': 'fin', 'fete': False, 'reste': bool(reste), 'fin': fin})
     return S
 
 # ---------- voix (avec le moment de chaque mot, pour les sous-titres) ----------
