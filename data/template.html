@@ -3731,7 +3731,9 @@ function lpFormule(t){const has=r=>r.test(t);let d=null,o=null,f='all',k='none';
   if(has(/variation sur la periode|evolution sur la periode/))return{d:'c',f:'all',o:'first',k:'last'};
   if(!o&&!d)return null;return{d:d||'c',f,o:o||(f!=='all'?'count':'mean'),k}}
 const LP_MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
-function lpDates(t){const M='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)';
+function lpDates(t){{const M0='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)',r=t.match(new RegExp('(?:a partir du|a partir de|a partir d|depuis le|des le|commencer au|commence au|commencer le|commence le) (\\d{1,2}|1er|premier) '+M0+'(?: (\\d{4}))?'));
+    if(r){const z=n=>String(n).padStart(2,'0'),L=D[LAST]||'2026-12-31',mo=LP_MOIS[r[2]],y=r[3]?+r[3]:(mo>+L.slice(5,7)?+L.slice(0,4)-1:+L.slice(0,4));return[`${y}-${z(mo)}-${z(/^\d+$/.test(r[1])?+r[1]:1)}`,L]}}
+  const M='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)';
   const m=t.match(new RegExp('du (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))? (?:au|jusqu au) (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))?'));
   if(!m){const z=n=>String(n).padStart(2,'0'),L=D[LAST]||'2026-12-31',ly=+L.slice(0,4),lm=+L.slice(5,7),fin=(y,mo)=>`${y}-${z(mo)}-31`;
     let r=t.match(new RegExp('(?:de|du mois de|depuis) '+M+'(?: (\\d{4}))? (?:a|au|jusqu a|jusqu en|jusqu au mois de) '+M+'(?: (\\d{4}))?'));
@@ -3909,7 +3911,7 @@ function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now
     C.mm=[...new Set([...(C.mm||[]),...mms])];C.ind=[...new Set([...(C.ind||[]),...inds])];LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`〰  ${noms_.join(', ')} ajouté`);return}
   // changer la période d'un graphique affiché : « graphique 1 sur six mois », « change la période du graphique 2 depuis janvier 2025 »
   {const num=lpNumero(t),per=lpPeriode(t),dts=lpDates(t);
-   if((num!=null||/\b(periode|duree)\b/.test(t))&&(per||dts)&&!/\b(ajoute|tableau|camembert)\b/.test(t)&&(!n||num!=null)){
+   if((num!=null||/\b(periode|duree|commence|commencer|a partir|debut)\b/.test(t))&&(per||dts)&&!/\b(ajoute|tableau|camembert)\b/.test(t)&&(!n||num!=null)){
     const P=num!=null?LPP.pan[num-1]:(LPP.pan.find(x=>x.pos==='plein'&&x.type!=='seance')||[...LPP.pan].reverse().find(x=>x.type==='courbe')||[...LPP.pan].reverse().find(x=>x.type!=='seance'));if(!P||P.type==='seance')return lpNonCompris(ordre,'Pas de graphique à modifier');
     const bo=lpBornes(P.series[0],dts,per);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');P.d0=D[bo[0]];P.d1=D[bo[1]];P.news=undefined;
     LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`🗓  Graphique ${LPP.pan.indexOf(P)+1} : du ${dfr(P.d0)} au ${dfr(P.d1)}`);return}}
