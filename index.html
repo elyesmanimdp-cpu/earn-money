@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=3551af0f6b"></script>
+<script src="data.js?v=553b541e99"></script>
 <script>
 
 </script>
@@ -3733,8 +3733,8 @@ function lpFormule(t){const has=r=>r.test(t);let d=null,o=null,f='all',k='none';
   else if(has(/premiere valeur|premier cours/)&&!has(/compar/))o='first';else if(has(/derniere valeur/))o='last';
   if(has(/en hausse|positi|haussier|haussiere|qui monte/))f='pos';else if(has(/en baisse|negati|baissier|baissiere|qui baisse|qui descend/))f='neg';else if(has(/jours? (d |avec )?echange/))f='ech';
   if((f==='pos'||f==='neg')&&(!d||d==='c'))d='var';
-  if(has(/compar|par rapport|ecart/)){k=has(/veille/)?'veille':has(/premier cours|debut de (la )?periode/)?'first':'last'}
-  if(has(/variation sur la periode|evolution sur la periode/))return{d:'c',f:'all',o:'first',k:'last'};
+  if(has(/compar|par rapport|\becart\b(?! type)/)){k=has(/veille/)?'veille':has(/premier cours|debut de (la )?periode/)?'first':'last'}
+  if(has(/\b(variation|evolution|performance)\b.*\bsur (la|toute la) periode\b|\bpremier cours\b.*\bcompar\w* (au|avec le) dernier\b/))return{d:'c',f:'all',o:'first',k:'last'};
   if(!o&&!d)return null;return{d:d||'c',f,o:o||(f!=='all'?'count':'mean'),k}}
 const LP_MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
 function lpDates(t){{const M0='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)',r=t.match(new RegExp('(?:a partir du|a partir de|a partir d|depuis le|des le|commencer au|commence au|commencer le|commence le) (\\d{1,2}|1er|premier) '+M0+'(?: (\\d{4}))?'));
@@ -3904,6 +3904,8 @@ function lpProches(t){const w=lpLettres(t).split(' ').filter(x=>x&&!LP_VIDES.has
   const so=[...lpSonore(t).map(x=>x[0]),...lpMorceauCommun(t).slice(0,2).map(x=>x[0])];return [...new Set([...so,...Object.entries(sc).sort((a,b)=>a[1]-b[1]).map(x=>x[0])])].slice(0,3)}
 function lpActions(t){t=lpLettres(t);const tt=' '+t+' ',found=[];
   for(const n of LP_NOMS().sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
+  /* noms à plusieurs mots : le premier mot suffit s'il est assez long et propre à une seule valeur (« Poulina » → POULINA G H) */
+  for(const n of LP_NOMS()){const k1=lpNorm(n).split(' ')[0];if(k1.length<5||k1===lpNorm(n)||LP_NOMS().filter(x=>lpNorm(x).split(' ')[0]===k1).length>1)continue;const i=tt.indexOf(' '+k1+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k1.length))found.push({n,i,l:k1.length})}
   if(!found.length){const n=lpAction(t);if(n&&!/ et /.test(t))return[n];
     const L=[...new Set(t.split(/ et | puis /).map(x=>lpAction(x)).filter(Boolean))];return L.length?L:(n?[n]:[])}return found.sort((a,b)=>a.i-b.i).map(f=>f.n)}
 /* ===== colonnes et lignes des tableaux (« ajoute la colonne RSI », « applique la formule cours divisé par MM 50 », « ajoute la ligne moyenne ») ===== */
@@ -3953,7 +3955,7 @@ function lpTableauCmd(t){if(t.split(' ').length>22)return false;
   if(tri){const k=lpColsCitees(t2)[0]||(/\bdate\b/.test(t2)?'date':null);if(!k){lpNotif('Trier par quelle colonne ?',false);return true}
     P.tri={k,sens:/\b(croissant|croissante|du plus petit|ordre croissant|montant)\b/.test(t2)?1:-1};lpRendreSortie();lpNotif(`↕  Tableau trié par ${k==='date'?'date':LP_COLS[k][0]}${P.tri.sens>0?' (croissant)':' (décroissant)'}`);return true}
   if(lig&&!col){const ks=Object.keys(LP_LIGNES).filter(k=>LP_LIGNES[k][1].test(t2));if(!ks.length){lpNotif('Quelle ligne ? moyenne, total, maximum ou minimum',false);return true}
-    if(retire.test(t2)){P.lignes=P.lignes.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif('✂  Ligne enlevée : '+ks.map(k=>LP_LIGNES[k][0]).join(', '));return true}
+    if(retire.test(t2)){const av=ks.filter(k=>P.lignes.includes(k));P.lignes=P.lignes.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif(av.length?'✂  Ligne enlevée : '+av.map(k=>LP_LIGNES[k][0]).join(', '):'Ce tableau n’a pas cette ligne',!!av.length);return true}
     ks.forEach(k=>{if(!P.lignes.includes(k))P.lignes.push(k)});lpRendreSortie();lpNotif('➕  Ligne ajoutée : '+ks.map(k=>LP_LIGNES[k][0]).join(', '));return true}
   if(form||/\b(divise|multiplie|fois|moins)\b/.test(t2)){const f=lpFormuleCol(t2.replace(/\b(tableau|au|dans|nouvelle)\b/g,' '));if(!f){lpNotif('Formule non comprise : dis par exemple « applique la formule cours divisé par MM 50 »',false);return true}
     const id='f:'+(Object.keys(P.forms).length+1);P.forms[id]=f;P.cols.push(id);lpRendreSortie();lpNotif('ƒ  Colonne ajoutée : '+f.lab);return true}
@@ -3962,6 +3964,8 @@ function lpTableauCmd(t){if(t.split(' ').length>22)return false;
   if(retire.test(t2)&&!ajout.test(t2.replace(retire,''))){P.cols=P.cols.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif('✂  Colonne enlevée : '+ks.map(k=>LP_COLS[k][0]).join(', '));return true}
   const nv=ks.filter(k=>!P.cols.includes(k));nv.forEach(k=>P.cols.push(k));lpRendreSortie();lpNotif(nv.length?'➕  Colonne ajoutée : '+nv.map(k=>LP_COLS[k][0]).join(', '):'Cette colonne est déjà dans le tableau',!!nv.length);return true}
 function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
+  /* « graphique 2 sur trois mois », « graphique 1 depuis janvier 2025 » : changement de période, exécuté tout de suite */
+  {const t0=lpNorm(m);if(t0.split(' ').length<=10&&!/\bexecut/.test(t0)&&/^(le )?(graphique|graphe|courbe) (numero )?(\d|un|deux|trois|quatre)\b.*\b(sur|depuis|a partir|du|en|cette|ce mois|mois dernier|commence)/.test(t0))m=m+' exécuter'}
   /* « ajoute le RSI », « enlève la MM 50 » : ordre court sur un indicateur, exécuté tout de suite, sans « exécuter » */
   {const t0=lpNorm(m);if(t0.split(' ').length<=10&&!/\bexecut/.test(t0)&&/^(ajoute|ajouter|ajoutez|rajoute|mets|enleve|enlever|enlevez|retire|retirer|supprime)\b/.test(t0)&&/\b(rsi|macd|adx|bollinger|stochastique|obv|atr|mm \d+|mm\d+|moyennes? mobiles?|volumes?|actualites|plus haut)\b/.test(t0)&&!/\bcolonne/.test(t0))m=m+' exécuter'}
   /* « … sur six mois exécuté on ajoute le RSI » : « exécuter » au milieu du morceau → l'ordre avant est exécuté, la suite est traitée comme un nouveau morceau */
