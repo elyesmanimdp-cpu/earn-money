@@ -3711,6 +3711,7 @@ function lpLettres(t){const w=t.split(' '),out=[];let run=[];
 function lpAction(t){t=lpLettres(t);const tt=' '+t+' ',sp=t.replace(/ /g,'');let best=null,bl=0;
   for(const n of [...TRADABLE,...INDICES_VISIBLES]){const k=lpNorm(n);if(!k)continue;const ks=k.replace(/ /g,'');
     const ok=tt.includes(' '+k+' ')||(ks.length>=4&&sp.includes(ks));if(ok&&ks.length>bl){best=n;bl=ks.length}}
+  if(!best&&typeof SOC_ALIAS!=='undefined'){for(const [n0,al] of Object.entries(SOC_ALIAS)){const n=DATA.stocks[n0]?n0:[...TRADABLE].find(x=>lpNorm(x)===lpNorm(n0));if(!n)continue;for(const a of al){const k=lpNorm(a);if(k.length>=4&&tt.includes(' '+k+' ')&&k.length>bl){best=n;bl=k.length}}}}
   if(!best){const c=[...TRADABLE,...INDICES_VISIBLES].filter(n=>{const w=lpNorm(n).split(' ')[0];return w.length>=4&&tt.includes(' '+w+' ')});if(c.length===1)best=c[0]}
   return best}
 function lpPeriode(t){if(/debut de l annee|depuis janvier|cette annee|depuis le 1er janvier|depuis le premier janvier/.test(t))return[-1,'depuis le 1er janvier'];
@@ -3732,6 +3733,12 @@ function lpFormule(t){const has=r=>r.test(t);let d=null,o=null,f='all',k='none';
 const LP_MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
 function lpDates(t){const M='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)';
   const m=t.match(new RegExp('du (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))? (?:au|jusqu au) (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))?'));
+  if(!m){const q=t.match(new RegExp('du (\\d{1,2}|1er|premier) (?:au|jusqu au) (\\d{1,2}) '+M+'(?: (\\d{4}))?'));if(q){const z=n=>String(n).padStart(2,'0'),j=x=>/^\d+$/.test(x)?+x:1,mo=LP_MOIS[q[3]],y=q[4]?+q[4]:+(D[LAST]||'2026').slice(0,4);return[`${y}-${z(mo)}-${z(j(q[1]))}`,`${y}-${z(mo)}-${z(+q[2])}`]}}
+  if(!m){const z=n=>String(n).padStart(2,'0'),L=D[LAST]||'2026-12-31',ly=+L.slice(0,4),lm=+L.slice(5,7);
+    if(/\b(ce mois ci|ce mois|mois en cours)\b/.test(t))return[`${ly}-${z(lm)}-01`,L];
+    if(/\bmois dernier|mois precedent\b/.test(t)){const y=lm===1?ly-1:ly,mo=lm===1?12:lm-1;return[`${y}-${z(mo)}-01`,`${y}-${z(mo)}-31`]}
+    if(/\b(cette semaine)\b/.test(t)){const d=new Date(L+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return[d.toISOString().slice(0,10),L]}
+    if(/\b(cette annee|annee en cours)\b/.test(t))return[`${ly}-01-01`,L]}
   if(!m){const k=t.match(new RegExp('(?:en|durant|pendant|mois de|mois d|pour) '+M+'(?: (\\d{4}))?'));if(!k)return null;const z=n=>String(n).padStart(2,'0'),mo=LP_MOIS[k[1]],ly=+(D[LAST]||'2026').slice(0,4),lm=+(D[LAST]||'2026-12').slice(5,7),y=k[2]?+k[2]:(mo>lm?ly-1:ly);return[`${y}-${z(mo)}-01`,`${y}-${z(mo)}-31`]}
   const j=x=>/^\d+$/.test(x)?+x:1,y2=m[6]?+m[6]:+(D[LAST]||'2026').slice(0,4),y1=m[3]?+m[3]:(LP_MOIS[m[2]]>LP_MOIS[m[5]]?y2-1:y2),z=n=>String(n).padStart(2,'0');
   return[`${y1}-${z(LP_MOIS[m[2]])}-${z(j(m[1]))}`,`${y2}-${z(LP_MOIS[m[5]])}-${z(j(m[4]))}`]}
@@ -3751,16 +3758,18 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>« ferme le graphique 2 »</td><td>enlève un seul graphique</td></tr>
 <tr><td>« déplace le graphique 1 en haut à gauche »</td><td>positions : en haut / en bas, à gauche / à droite</td></tr>
 <tr><td>« agrandis le graphique 2 » · « réduis le graphique 1 »</td><td>plein écran / un quart de l’écran</td></tr>
+<tr><td>« annuler »</td><td>enlève le dernier graphique ajouté</td></tr>
 <tr><td>« mémo » · « fermer le mémo »</td><td>affiche ou cache ce mémo (aussi : bouton ?, touche F1)</td></tr>
 <tr><td colspan="2" class="t">ORDRES (suivis de « exécuter ») — chaque ordre ajoute un graphique, l’écran en garde 4</td></tr>
-<tr><td>courbe de la STB du 1er décembre au 21 décembre</td><td>courbe sur ces dates (ou : 20 séances, 3 mois, 1 an, depuis le début de l’année)</td></tr>
+<tr><td>courbe de la STB du 1er au 21 décembre</td><td>périodes : en décembre, ce mois-ci, le mois dernier, cette semaine, cette année, 20 séances, 3 mois, 1 an, depuis le début de l’année</td></tr>
+<tr><td>courbe de la Banque de Tunisie · courbe de Délice · de Poulina</td><td>les noms complets des sociétés et les sigles épelés (« s t b ») sont reconnus</td></tr>
 <tr><td>ajoute la BNA (au graphique 1)</td><td>une valeur de plus sur la même courbe (base 100)</td></tr>
 <tr><td>courbe de la BIAT en décembre avec les actualités · ajoute les actualités</td><td>un point par actualité sur l’axe des dates (vert bonne, rouge mauvaise, jaune neutre) : survole pour lire, clique pour ouvrir</td></tr>
 <tr><td>tableau de la BIAT sur 20 séances</td><td>tableau des séances : date, cours, variation, volume</td></tr>
 <tr><td>camembert des volumes de BIAT, STB et BNA sur 1 mois</td><td>graphique en disque : part de chaque valeur dans les capitaux échangés</td></tr>
 <tr><td>moyenne du cours de SFBT sur 3 mois</td><td>calculs : moyenne, somme, plus haut, plus bas, volatilité, séances en hausse…</td></tr>
 </table>
-<div style="color:#8a8a8a;font-size:12px;margin-top:8px">Si une valeur n’est pas reconnue, le Labo Plus propose des noms proches : dis « un », « deux » ou « trois », ou « annuler ».<br>Au clavier : Entrée = exécuter · Échap = supprimer tout · F1 = mémo</div>`;
+<div style="color:#8a8a8a;font-size:12px;margin-top:8px">« exécuter », « exécute », « exécuté », « exécutée » : tout marche pour lancer l’ordre. Les commandes de mise en page marchent aussi avec ou sans « exécuter ».<br>Si une valeur n’est pas reconnue, le Labo Plus propose des noms proches : dis « un », « deux » ou « trois », ou « annuler ».<br>Au clavier : Entrée = exécuter · Échap = supprimer tout · F1 = mémo</div>`;
 const LP_POS={hg:'en haut à gauche',hd:'en haut à droite',bg:'en bas à gauche',bd:'en bas à droite'};
 function lpPosition(t){const h=/en haut|haut/.test(t),b=/en bas|bas/.test(t),g=/gauche/.test(t),d=/droite/.test(t);if((h||b)&&(g||d))return(h?'h':'b')+(g?'g':'d');if(g)return'hg';if(d)return'hd';return null}
 function lpNumero(t){const p=t.match(/\b(premier|1er|deuxieme|second|troisieme|quatrieme) (?:graphique|courbe|tableau|camembert)\b/);if(p)return{premier:1,'1er':1,deuxieme:2,second:2,troisieme:3,quatrieme:4}[p[1]];const m=t.match(/\b(?:graphique|courbe|tableau|camembert|disque|fenetre|cadre|numero)\s*(?:numero\s*)?(\d+|un|une|deux|trois|quatre)\b/);return m?(/^\d+$/.test(m[1])?+m[1]:LP_NB[m[1]]):null}
@@ -3786,6 +3795,7 @@ function lpMorceau(brut){let m=String(brut||'').trim();if(!m)return;let t=lpNorm
     if(k){const i={1:0,un:0,une:0,premier:0,premiere:0,2:1,deux:1,deuxieme:1,second:1,3:2,trois:2,troisieme:2}[k[1]];n=c.cands[i]}
     if(!n)n=lpAction(t);
     if(n){LPP.choix=null;LPP.txt=c.ordre+' '+n;lpNotif(`✔  ${n}`);lpExecuter();return}if(!ex){lpNotif('Dis le numéro, le nom, ou « annuler »',false);return}}
+  if(/^(annule|annuler|annulez|retour|defais|defaire)( le dernier ordre| le dernier graphique| ca)?$/.test(t)){const P=LPP.pan.pop();lpRendreSortie();lpNotif(P?'↶  Dernier graphique annulé':'Rien à annuler',!!P);return}
   if(/\b(memo|aide|liste des commandes|les commandes)\b/.test(t)&&!/fermer|ferme|cacher|cache/.test(t)){LPP.memo=true;lpRendreSortie();lpNotif('📋  Mémo des commandes');return}
   if(/\b(ferme|fermer|fermez|cache|cacher)\b.*\b(memo|aide)\b/.test(t)){LPP.memo=false;lpRendreSortie();lpNotif('Mémo fermé');return}
   if(new RegExp('\\b'+V_+' (l )?ecran\\b|\\b(vide|vider|videz|nettoie|nettoyer) (l )?ecran\\b').test(t)){LPP.pan=[];LPP.dernier='';LPP.choix=null;lpRendreSortie();lpNotif('🧹  Écran effacé');return}
@@ -3870,10 +3880,10 @@ function lpDessiner(P,el){const A=D.findIndex(d=>d>=P.d0);let b=D.length-1;while
 function lpActusSurCourbe(P,cv,A,b){const n=P.series[0];
   if(P.news===undefined){P.news=null;socItems(n).then(it=>{P.news=it||[];lpRendreSortie()}).catch(()=>{P.news=[];lpRendreSortie()});return}
   if(!P.news)return;const svg=cv.querySelector('svg');if(!svg)return;const W=svg.getBoundingClientRect().width||cv.clientWidth,Hs=svg.getBoundingClientRect().height,X=i=>8+(i-A)/Math.max(1,b-A)*(W-70);
-  cv.style.position='relative';let nb=0;
+  cv.style.position='relative';let nb=0;lpActusSurCourbe.p={};
   P.news.forEach(x=>{if(!x||!x.d)return;const dd=new Date(x.d),iso=`${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
-    let i=D.findIndex(d=>d>=iso);if(i<0||i<A||i>b)return;nb++;const col=x.ton>0?'#39ff14':x.ton<0?'#ff5c5c':'#ffd400';
-    const m=document.createElement('a');m.href=x.u||'#';m.target='_blank';m.rel='noopener';m.className='lpactu';m.style.cssText=`left:${X(i)-6}px;top:${Hs-30}px;background:${col}`;
+    let i=D.findIndex(d=>d>=iso);if(i<0||i<A||i>b)return;nb++;const pile=(lpActusSurCourbe.p[i]=(lpActusSurCourbe.p[i]||0)+1)-1;const col=x.ton>0?'#39ff14':x.ton<0?'#ff5c5c':'#ffd400';
+    const m=document.createElement('a');m.href=x.u||'#';m.target='_blank';m.rel='noopener';m.className='lpactu';m.style.cssText=`left:${X(i)-6}px;top:${Hs-30-pile*15}px;background:${col}`;
     m.dataset.t=`${dfr(iso)} · ${x.s||''}\n${x.t||''}`;m.onmouseenter=m.ontouchstart=()=>{const tip=$('lppTip');if(!tip)return;tip.textContent=m.dataset.t;tip.style.display='block';const r=m.getBoundingClientRect();tip.style.left=Math.min(innerWidth-330,Math.max(8,r.left-150))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-10)+'px'};
     m.onmouseleave=()=>{const tip=$('lppTip');if(tip)tip.style.display='none'};cv.appendChild(m)});
   const leg=cv.parentElement.querySelector('.lpleg');if(leg&&!leg.querySelector('.lpan'))leg.insertAdjacentHTML('beforeend',`<div class="lpan" style="color:#8a8a8a;margin-top:2px">📰 ${nb} actualité${nb>1?'s':''} de ${esc(n)} sur la période · <span style="color:#39ff14">●</span> bonne <span style="color:#ff5c5c">●</span> mauvaise <span style="color:#ffd400">●</span> neutre · survole un point pour lire</div>`)}
