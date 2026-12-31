@@ -9,7 +9,7 @@ Chaque heure (robot-publications.yml) :
   4. vérifie que les deux posts existent, puis passe la publication « publie » avec les liens (ou « erreur » avec la raison).
 Option --essai : n'écrit rien et ne publie rien, montre ce qui serait publié et fabrique les images dans sortie/.
 """
-import json, os, sys, time, urllib.parse, urllib.request, datetime, subprocess, tempfile, shutil, textwrap
+import json, os, sys, time, urllib.parse, urllib.request, urllib.error, datetime, subprocess, tempfile, shutil, textwrap
 ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.dirname(os.path.dirname(ICI))
 sys.path.insert(0, ICI)
 SB_URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co'
@@ -27,8 +27,11 @@ def sb(method, path, body=None):
     h = {'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Prefer': 'return=representation',
          'User-Agent': 'Mozilla/5.0 (compatible; EarnMoney-robot)'}   # sans navigateur déclaré, Supabase répond 403
     req = urllib.request.Request(SB_URL + path, method=method, data=json.dumps(body).encode() if body is not None else None, headers=h)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read().decode() or 'null')
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode() or 'null')
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f'Supabase a refusé ({method} {path[:50]}, HTTP {e.code}) : ' + e.read().decode(errors='replace')[:300])
 
 
 def maj(pid, **champs):
