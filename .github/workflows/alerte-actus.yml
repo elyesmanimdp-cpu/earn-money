@@ -22,7 +22,6 @@ jobs:
           python-version: '3.12'
       - name: Verifier le fil d'actualite
         env:
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

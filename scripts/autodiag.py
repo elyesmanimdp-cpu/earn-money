@@ -9,7 +9,7 @@ Contrôles :
   2. Robots GitHub : échecs des dernières 24 h ; robots planifiés qui n'ont pas tourné.
   3. Site : earnmoney.tn répond.
   4. Base Supabase : répond, nombre de comptes.
-  5. Clés : Supabase, Meta (date d'expiration du jeton), Brevo, Gemini, boîte e-mail (SMTP), ntfy.
+  5. Clés : Supabase, Meta (date d'expiration du jeton), Gemini, boîte e-mail (SMTP), ntfy.
   6. Jours fériés prévisionnels (Aïd) dans les 2 jours : rappel pour confirmer la date (data/feries.json).
 Usage : python scripts/autodiag.py [--essai]   (--essai : affiche seulement, n'enregistre rien et ne prévient pas)
 """
@@ -125,12 +125,6 @@ def main():
     else:
         ajoute('Jeton Meta (Facebook, Instagram)', 'orange', 'secret absent de ce robot')
 
-    k = os.environ.get('BREVO_API_KEY', '').strip()
-    if k:
-        n0 = len(R)
-        essai('Clé Brevo (e-mails, secours)', lambda: (get('https://api.brevo.com/v3/account', {'api-key': k}), ajoute('Clé Brevo (e-mails, secours)', 'vert', 'valide')))
-        if R[n0:] and R[-1]['etat'] == 'rouge':   # les lettres partent par la boîte e-mail du domaine : Brevo n'est qu'un secours
-            R[-1]['etat'] = 'orange'; R[-1]['detail'] += " Brevo ne sert qu'en secours : les lettres partent par la boîte e-mail du domaine."
     k = os.environ.get('GEMINI_API_KEY', '').strip()
     if k:
         essai('Clé Gemini (assistant IA)', lambda: (get('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=' + urllib.parse.quote(k)), ajoute('Clé Gemini (assistant IA)', 'vert', 'valide')))

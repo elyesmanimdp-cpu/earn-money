@@ -202,7 +202,6 @@ jobs:
         if: ${{ !cancelled() && steps.save.outputs.nouvelle == '1' }}
         continue-on-error: true
         env:
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -217,7 +216,6 @@ jobs:
         if: ${{ !cancelled() && steps.save.outputs.nouvelle == '1' }}
         continue-on-error: true
         env:
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
