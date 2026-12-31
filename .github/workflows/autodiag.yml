@@ -1,0 +1,34 @@
+name: Autodiagnostic du soir
+
+# Chaque soir vers 19 h 47 (heure de Tunis) : vérifie la clôture, les robots, le site, la base, les clés (Meta, Brevo, Gemini,
+# boîte e-mail, ntfy) et les jours fériés prévisionnels (rappel 2 jours avant un Aïd). Résultat dans l'espace admin
+# (pastille verte / orange / rouge) ; notification ntfy seulement si rouge, ou pour le rappel des jours fériés.
+on:
+  schedule:
+    - cron: '47 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  autodiag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Autodiagnostic
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/autodiag.py
