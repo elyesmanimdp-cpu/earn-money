@@ -103,7 +103,9 @@ def main():
             post_fb = fb.get('id')
             v = pf.appel('GET', f'{pf.API}/{post_fb}?fields=permalink_url&access_token={T}')
             champs = {'fb_id': post_fb, 'lien_fb': v.get('permalink_url')}
-            if igid:
+            if igid and p.get('ig_id'):   # déjà sur Instagram : on ne la republie pas là-bas (republication Facebook seule)
+                champs.update(ig_id=p['ig_id'], lien_ig=p.get('lien_ig'))
+            elif igid:
                 c = pf.appel('POST', f'{pf.API}/{igid}/media', {'image_url': lien, 'caption': avec_lien(x['texte'], True), 'access_token': pf.TOKEN})
                 for _ in range(20):
                     st = pf.appel('GET', f"{pf.API}/{c['id']}?fields=status_code&access_token={T}")
