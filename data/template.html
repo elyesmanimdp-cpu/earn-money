@@ -3749,7 +3749,7 @@ function lpDates(t){{const M0='(janvier|fevrier|mars|avril|mai|juin|juillet|aout
     if(/\bmois dernier|mois precedent\b/.test(t)){const y=lm===1?ly-1:ly,mo=lm===1?12:lm-1;return[`${y}-${z(mo)}-01`,`${y}-${z(mo)}-31`]}
     if(/\b(cette semaine)\b/.test(t)){const d=new Date(L+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return[d.toISOString().slice(0,10),L]}
     if(/\b(cette annee|annee en cours)\b/.test(t))return[`${ly}-01-01`,L]}
-  if(!m){const k=t.match(new RegExp('(?:en|durant|pendant|mois de|mois d|pour) '+M+'(?: (\\d{4}))?'));if(!k)return null;const z=n=>String(n).padStart(2,'0'),mo=LP_MOIS[k[1]],ly=+(D[LAST]||'2026').slice(0,4),lm=+(D[LAST]||'2026-12').slice(5,7),y=k[2]?+k[2]:(mo>lm?ly-1:ly);return[`${y}-${z(mo)}-01`,`${y}-${z(mo)}-31`]}
+  if(!m){const k=t.match(new RegExp('(?:en|durant|pendant|mois de|mois d|pour) '+M+'(?: (\\d{4}))?'))||t.match(new RegExp('\\b'+M+'(?: (\\d{4}))?\\b'));/* aussi « BIAT janvier 2025 », « BIAT décembre » */if(!k)return null;const z=n=>String(n).padStart(2,'0'),mo=LP_MOIS[k[1]],ly=+(D[LAST]||'2026').slice(0,4),lm=+(D[LAST]||'2026-12').slice(5,7),y=k[2]?+k[2]:(mo>lm?ly-1:ly);return[`${y}-${z(mo)}-01`,`${y}-${z(mo)}-31`]}
   const j=x=>/^\d+$/.test(x)?+x:1,y2=m[6]?+m[6]:+(D[LAST]||'2026').slice(0,4),y1=m[3]?+m[3]:(LP_MOIS[m[2]]>LP_MOIS[m[5]]?y2-1:y2),z=n=>String(n).padStart(2,'0');
   return[`${y1}-${z(LP_MOIS[m[2]])}-${z(j(m[1]))}`,`${y2}-${z(LP_MOIS[m[5]])}-${z(j(m[4]))}`]}
 /* ---------- page Labo Plus : écran noir + barre de commande vocale façon DOS ---------- */
@@ -3815,6 +3815,11 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>« déplace le graphique 1 en haut à gauche »</td><td>positions : en haut / en bas, à gauche / à droite</td></tr>
 <tr><td>« agrandis le graphique 2 » · « réduis le graphique 1 »</td><td>plein écran / un quart de l’écran</td></tr>
 <tr><td>« annuler »</td><td>enlève le dernier graphique ajouté</td></tr>
+<tr><td>ajoute la colonne RSI · colonne MM 50 · colonne plus haut</td><td>ajoute des colonnes au dernier tableau (ou « au tableau 2 ») : cours, variation, volume, capitaux, plus haut, plus bas, amplitude, MM 20/50/100/200, RSI, MACD, signal, ADX, stochastique, OBV, ATR, Bollinger sup./inf.</td></tr>
+<tr><td>enlève la colonne volume</td><td>retire une colonne</td></tr>
+<tr><td>applique la formule cours divisé par MM 50</td><td>colonne calculée : plus, moins, fois, divisé par, nombres, « ouvre / ferme la parenthèse », « pour cent »</td></tr>
+<tr><td>ajoute la ligne moyenne · total · maximum · minimum</td><td>ligne de synthèse en bas du tableau (« enlève la ligne total »)</td></tr>
+<tr><td>trie par volume · trie par RSI croissant · trie par date</td><td>change l’ordre des lignes</td></tr>
 <tr><td>nom mal entendu</td><td>le Labo Plus cherche la valeur qui sonne pareil (« labiette », « la boîte » → BIAT ; « esstébé » → STB) ; s’il hésite entre deux, il demande</td></tr>
 <tr><td>« mémo » · « fermer le mémo »</td><td>affiche ou cache ce mémo (aussi : bouton ?, touche F1)</td></tr>
 <tr><td colspan="2" class="t">ORDRES (suivis de « exécuter ») — chaque ordre ajoute un graphique, l’écran en garde 4</td></tr>
@@ -3846,7 +3851,7 @@ const LP_EPEL={a:'a',b:'be',c:'ce',d:'de',e:'e',f:'ef',g:'ge',h:'ach',i:'i',j:'j
    « bi » (BIAT) et « bé » (BT, BTE) sont distingués. Si deux valeurs se ressemblent trop, le Labo Plus demande laquelle. */
 const LP_EPEL2={a:'a',b:'be',c:'se',d:'de',e:'e',f:'ef',g:'je',h:'ach',i:'i',j:'ji',k:'ka',l:'el',m:'em',n:'en',o:'o',p:'pe',q:'ku',r:'er',s:'es',t:'te',u:'u',v:'ve',w:'doublev',x:'iks',y:'igrek',z:'zed'};
 /* clé sonore à la française */
-function lpSon(w){w=lpNorm(w).replace(/ /g,'');return w.replace(/ph/g,'f').replace(/qu/g,'k').replace(/c([eiy])/g,'s$1').replace(/c/g,'k').replace(/ck/g,'k').replace(/x$/,'').replace(/x/g,'ks').replace(/h/g,'').replace(/y/g,'i').replace(/(ai|ei|ê|è)/g,'e').replace(/eau|au/g,'o').replace(/ou/g,'u').replace(/([a-z])\1+/g,'$1').replace(/(es|e|s|x|z)$/,'').replace(/d/g,'t').replace(/v/g,'f').replace(/z/g,'s')}
+function lpSon(w){w=lpNorm(w).replace(/ /g,'');return w.replace(/ph/g,'f').replace(/qu/g,'k').replace(/c([eiy])/g,'s$1').replace(/c/g,'k').replace(/ck/g,'k').replace(/x$/,'').replace(/x/g,'ks').replace(/h/g,'').replace(/y/g,'i').replace(/(ai|ei|ê|è)/g,'e').replace(/eau|au/g,'o').replace(/ou/g,'u').replace(/([a-z])\1+/g,'$1').replace(/(es|e|s|x|z)$/,'').replace(/d/g,'t').replace(/v/g,'b').replace(/z/g,'s')}   // « viat » ≈ « biat » : V et B se confondent souvent à la dictée
 const VOY=/[aeiou]/g;const cons=k=>k.replace(VOY,'');
 function lpFormes(n){const k=lpNorm(n),ks=k.replace(/ /g,'');const f=[lpSon(ks)];const w0=k.split(' ')[0];if(w0.length>=4&&w0!==ks)f.push(lpSon(w0));
   if(/^[A-Z0-9 .&-]{2,6}$/.test(n.trim()))f.push(lpSon([...ks].map(c=>LP_EPEL2[c]||c).join('')));return f}
@@ -3874,6 +3879,61 @@ function lpActions(t){t=lpLettres(t);const tt=' '+t+' ',found=[];
   for(const n of [...TRADABLE,...INDICES_VISIBLES].sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
   if(!found.length){const n=lpAction(t);if(n&&!/ et /.test(t))return[n];
     const L=[...new Set(t.split(/ et | puis /).map(x=>lpAction(x)).filter(Boolean))];return L.length?L:(n?[n]:[])}return found.sort((a,b)=>a.i-b.i).map(f=>f.n)}
+/* ===== colonnes et lignes des tableaux (« ajoute la colonne RSI », « applique la formule cours divisé par MM 50 », « ajoute la ligne moyenne ») ===== */
+const LP_COLS={
+  c:['Cours',['cours','cloture','prix']],var:['Variation',['variation','variations','rendement']],v:['Volume',['volume','volumes','quantite']],
+  cap:['Capitaux',['capitaux','montant','montants']],h:['Plus haut',['plus haut','haut']],l:['Plus bas',['plus bas','bas']],amp:['Amplitude',['amplitude']],
+  m20:['MM 20',['mm 20','mm20','moyenne mobile 20','moyenne 20']],m50:['MM 50',['mm 50','mm50','moyenne mobile 50','moyenne 50']],
+  m100:['MM 100',['mm 100','mm100','moyenne mobile 100','moyenne 100']],m200:['MM 200',['mm 200','mm200','moyenne mobile 200','moyenne 200']],
+  rsi:['RSI',['rsi']],macd:['MACD',['macd']],sig:['Signal MACD',['signal macd','signal du macd','signal']],adx:['ADX',['adx']],
+  stk:['Stoch. %K',['stochastique','stochastique k','stoch']],std:['Stoch. %D',['stochastique d']],obv:['OBV',['obv']],atr:['ATR',['atr']],
+  bu:['Bollinger sup.',['bollinger superieure','bollinger haute','bande superieure','bollinger sup']],bl:['Bollinger inf.',['bollinger inferieure','bollinger basse','bande inferieure','bollinger inf']]};
+const LP_COLS_DEF=['c','var','v'];
+function lpColVal(k,I,i){const c=I.c[i];switch(k){case'c':return c;case'var':{let j=i-1;while(j>=0&&I.c[j]==null)j--;return j>=0&&c!=null?c/I.c[j]-1:null}
+  case'v':return I.v[i];case'cap':return c==null?null:(I.v[i]||0)*c;case'h':return I.h[i];case'l':return I.l[i];case'amp':return c&&I.h[i]!=null?(I.h[i]-I.l[i])/c:null;
+  case'm20':return I.m20[i];case'm50':return I.m50[i];case'm100':return I.m100[i];case'm200':return I.m200[i];case'rsi':return I.rsi[i];
+  case'macd':return I.macd.m[i];case'sig':return I.macd.s[i];case'adx':return I.adx.adx[i];case'stk':return I.st.k[i];case'std':return I.st.d[i];
+  case'obv':return I.obv[i];case'atr':return I.atr[i];case'bu':return I.bu[i];case'bl':return I.bl[i]}return null}
+function lpColFmt(k,v){if(v==null||!isFinite(v))return'–';if(k==='var'||k==='amp')return pct(v);if(k==='v'||k==='obv'||k==='cap')return F0.format(v);if(k==='rsi'||k==='adx'||k==='stk'||k==='std')return F2.format(v);if(String(k).startsWith('f:'))return Math.abs(v)>=1000?F0.format(v):F2.format(v);return px(v)}
+/* trouve les colonnes citées dans le texte, dans l'ordre (la plus longue expression d'abord) */
+function lpColsCitees(t){const tt=' '+t+' ',hits=[];const al=[];for(const[k,[,a]]of Object.entries(LP_COLS))for(const x of a)al.push([k,x]);al.sort((a,b)=>b[1].length-a[1].length);
+  const pris=[];for(const[k,x]of al){let i=tt.indexOf(' '+x+' ');while(i>=0){const a=i+1,b=a+x.length;if(!pris.some(([p,q])=>a<q&&p<b)){pris.push([a,b]);hits.push([a,k])}i=tt.indexOf(' '+x+' ',i+1)}}
+  return hits.sort((a,b)=>a[0]-b[0]).map(h=>h[1]).filter((k,i,A)=>A.indexOf(k)===i)}
+/* formule dictée : « cours divisé par MM 50 », « (plus haut moins plus bas) fois 100 », « volume fois cours » */
+function lpFormuleCol(t){t=(' '+t+' ').replace(/ (ouvre|ouvrir|ouvrez|ouvert) (la )?parentheses? /g,' ( ').replace(/ (ferme|fermer|fermez|fermee) (la )?parentheses? /g,' ) ');let x=' '+t.replace(/\bformules?\b|\b(applique|appliquer|appliquez|ajoute|ajouter|calcule|calculer)\b|\b(la|le|les|une|un|du|de|des|suivante|colonne|colonnes)\b/g,' ')+' ';
+  x=x.replace(/\s+/g,' ').replace(/ (divise|divisee|divises|divisez) par /g,' / ').replace(/ (multiplie|multipliee|multiplies) par /g,' * ').replace(/ (fois|x) /g,' * ').replace(/ (plus) (?!haut|bas)/g,' + ').replace(/ moins /g,' - ').replace(/ sur (?=\S)/g,' / ')
+   .replace(/ (ouvre|ouvrir|ouvrez) (la )?parenthese /g,' ( ').replace(/ (ferme|fermer|fermez) (la )?parenthese /g,' ) ').replace(/ pour ?cent /g,' / 100 ');
+  const tt=x,al=[];for(const[k,[,a]]of Object.entries(LP_COLS))for(const y of a)al.push([k,y]);al.sort((a,b)=>b[1].length-a[1].length);
+  for(const[k,y]of al)x=x.split(' '+y+' ').join(' §'+k+' ');
+  const tok=x.trim().split(/\s+/).filter(Boolean);if(!tok.length)return null;let js='',lab='',n=0,att=true;
+  for(const w of tok){if(w.startsWith('§')){if(!att)return null;js+=`V('${w.slice(1)}')`;lab+=LP_COLS[w.slice(1)][0]+' ';n++;att=false}
+    else if(/^\d+(?:[.,]\d+)?$/.test(w)||LP_NB[w]!=null){if(!att)return null;const v=LP_NB[w]!=null?LP_NB[w]:+w.replace(',','.');js+=v;lab+=v+' ';att=false}
+    else if(/^[+\-*/]$/.test(w)){if(att&&w!=='-')return null;js+=w;lab+={'+':'+ ','-':'− ','*':'× ','/':'÷ '}[w];att=true}
+    else if(w==='('){js+='(';lab+='( ';}else if(w===')'){js+=')';lab+=') ';}else return null}
+  if(!n||att)return null;try{new Function('V','return '+js)}catch(e){return null}return{js,lab:lab.trim()}}
+const LP_LIGNES={moy:['Moyenne',/\bmoyennes?\b/],tot:['Total',/\b(total|totaux|somme)\b/],max:['Maximum',/\b(maximum|max|plus grande?)\b/],min:['Minimum',/\b(minimum|min|plus petite?)\b/]};
+/* « ajoute la colonne RSI », « enlève la colonne volume », « applique la formule… », « ajoute la ligne moyenne », « trie par volume » : renvoie true si c'était une commande de tableau */
+function lpTableauCmd(t){if(t.split(' ').length>22)return false;
+  const ajout=/\b(ajoute|ajouter|ajoutez|rajoute|insere|inserer|mets|met|affiche|donne|applique|appliquer|appliquez|calcule|calculer|cree|creer)\b/,retire=/\b(enleve|enlever|enlevez|retire|retirer|supprime|supprimer|supprimez|efface|effacer|cache|cacher)\b/;
+  const col=/\bcolonnes?\b/.test(t),lig=/\blignes?\b/.test(t),form=/\bformules?\b/.test(t),tri=/\b(trie|trier|triez|classe|classer|range|ranger)\b/.test(t);
+  if(!col&&!lig&&!form&&!tri)return false;if((col||lig)&&!form&&!tri&&!ajout.test(t)&&!retire.test(t))return false;if(/\b(supprim|effac)[a-z]* tout\b|\ble mot\b|\bdernier mot\b/.test(t))return false;
+  const nm=t.match(/\b(?:tableau|graphique|graphe)\s+(?:numero\s+)?(\d)\b/);let P=null;
+  if(nm){P=LPP.pan[+nm[1]-1];if(!P||P.type!=='tableau'){lpNotif(`Le graphique ${nm[1]} n’est pas un tableau`,false);return true}}
+  else P=[...LPP.pan].reverse().find(x=>x.type==='tableau');
+  if(!P){lpNotif('Aucun tableau à l’écran : dis par exemple « tableau de la BIAT sur un mois »',false);return true}
+  P.cols=P.cols||LP_COLS_DEF.slice();P.lignes=P.lignes||[];P.forms=P.forms||{};
+  const t2=t.replace(/\b(?:tableau|graphique|graphe)\s+(?:numero\s+)?\d\b/,' ');
+  if(tri){const k=lpColsCitees(t2)[0]||(/\bdate\b/.test(t2)?'date':null);if(!k){lpNotif('Trier par quelle colonne ?',false);return true}
+    P.tri={k,sens:/\b(croissant|croissante|du plus petit|ordre croissant|montant)\b/.test(t2)?1:-1};lpRendreSortie();lpNotif(`↕  Tableau trié par ${k==='date'?'date':LP_COLS[k][0]}${P.tri.sens>0?' (croissant)':' (décroissant)'}`);return true}
+  if(lig&&!col){const ks=Object.keys(LP_LIGNES).filter(k=>LP_LIGNES[k][1].test(t2));if(!ks.length){lpNotif('Quelle ligne ? moyenne, total, maximum ou minimum',false);return true}
+    if(retire.test(t2)){P.lignes=P.lignes.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif('✂  Ligne enlevée : '+ks.map(k=>LP_LIGNES[k][0]).join(', '));return true}
+    ks.forEach(k=>{if(!P.lignes.includes(k))P.lignes.push(k)});lpRendreSortie();lpNotif('➕  Ligne ajoutée : '+ks.map(k=>LP_LIGNES[k][0]).join(', '));return true}
+  if(form||/\b(divise|multiplie|fois|moins)\b/.test(t2)){const f=lpFormuleCol(t2.replace(/\b(tableau|au|dans|nouvelle)\b/g,' '));if(!f){lpNotif('Formule non comprise : dis par exemple « applique la formule cours divisé par MM 50 »',false);return true}
+    const id='f:'+(Object.keys(P.forms).length+1);P.forms[id]=f;P.cols.push(id);lpRendreSortie();lpNotif('ƒ  Colonne ajoutée : '+f.lab);return true}
+  const ks=lpColsCitees(t2);if(!ks.length){if(retire.test(t2)&&/\b(formule|calcul|derniere colonne)\b/.test(t2)){const f=[...P.cols].reverse().find(k=>k.startsWith('f:'));if(f){P.cols=P.cols.filter(k=>k!==f);lpRendreSortie();lpNotif('✂  Colonne formule enlevée');return true}}
+    lpNotif('Quelle colonne ? par exemple RSI, MM 50, plus haut, volume',false);return true}
+  if(retire.test(t2)&&!ajout.test(t2.replace(retire,''))){P.cols=P.cols.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif('✂  Colonne enlevée : '+ks.map(k=>LP_COLS[k][0]).join(', '));return true}
+  const nv=ks.filter(k=>!P.cols.includes(k));nv.forEach(k=>P.cols.push(k));lpRendreSortie();lpNotif(nv.length?'➕  Colonne ajoutée : '+nv.map(k=>LP_COLS[k][0]).join(', '):'Cette colonne est déjà dans le tableau',!!nv.length);return true}
 function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;let t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
   const ex=/\bexecut[a-z]*\s*$/.test(t);   // exécuter, exécuté, exécutée, exécutez, exécution…
   if(ex){m=m.replace(/\s*\S*\s*$/,'');t=lpNorm(m)}   // retire le mot « exécuter »
@@ -3890,6 +3950,7 @@ function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
   if(/\b(memo|aide|liste des commandes|les commandes)\b/.test(t)&&t.split(' ').length<=4&&!/fermer|ferme|cacher|cache|pour voir/.test(t)){LPP.memo=true;lpRendreSortie();lpNotif('📋  Mémo des commandes');return}
   if(/\b(ferme|fermer|fermez|cache|cacher)\b.*\b(memo|aide)\b/.test(t)){LPP.memo=false;lpRendreSortie();lpNotif('Mémo fermé');return}
   if(new RegExp('\\b'+V_+' (l )?ecran\\b|\\b(vide|vider|videz|nettoie|nettoyer) (l )?ecran\\b').test(t)){LPP.pan=[];LPP.dernier='';LPP.choix=null;lpRendreSortie();lpNotif('🧹  Écran effacé');return}
+  if(lpTableauCmd(t)){LPP.txt='';lpAfficher();return}
   if(lpMiseEnPage(t)){return}
   if(LPP.txt&&lpMiseEnPage(lpNorm(LPP.txt+' '+m))){LPP.txt='';lpAfficher();return}   // commande coupée en deux morceaux par la reconnaissance vocale
   if(new RegExp('^'+V_+'$').test(t)||new RegExp('\\b'+V_+' tout\\b').test(t)){LPP.txt='';LPP.choix=null;lpAfficher();lpNotif('🗑  Tout le texte est effacé');
@@ -3968,7 +4029,7 @@ function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now
     lpAjouterPanneau({type:'camembert',series:L,d0:D[bo[0]],d1:D[bo[1]],pos:null});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('◔  Camembert ajouté');return}
   if(!n)return demander();
   if(/\b(tableau|liste|historique des seances)\b/.test(t)){const bo=lpBornes(n,dt,p,20);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');
-    lpAjouterPanneau({type:'tableau',series:[n],d0:D[bo[0]],d1:D[bo[1]],pos:null});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('▦  Tableau ajouté');return}
+    {const ex=lpColsCitees(t.replace(/\b(cours|tableau)\b/g,' ')).filter(k=>!LP_COLS_DEF.includes(k));lpAjouterPanneau({type:'tableau',series:[n],d0:D[bo[0]],d1:D[bo[1]],pos:null,cols:[...LP_COLS_DEF,...ex]})}LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('▦  Tableau ajouté');return}
   const bo=lpBornes(n,dt,p);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');const [A,b]=bo;labName=n;
   const r=inds.includes('hl')?null:lpFormule(t);let calc='';
   if(r&&!(r.o==='mean'&&r.d==='c'&&!/moyen/.test(t))){const o=labRun(n,A,b,r);calc=`${esc(labLabel(r))} : <b>${labFmt(LAB_DATA[r.d][1],o.res,r.o)}</b>${o.ecart!=null?` (écart ${pct(o.ecart)})`:''}`}
@@ -4015,8 +4076,16 @@ function lpDessinerSeance(P,el,H){if(!P.pts){if(!P.charge){P.charge=1;lpChargerS
   const leg=P.series.map((n,k)=>{const L=P.pts[k];if(!L.length)return`<span style="color:${LP_COUL[k%LP_COUL.length]}">■ ${esc(n)}</span> pas de relevé`;const v=L[L.length-1].c/L[0].c-1;return`<span style="color:${LP_COUL[k%LP_COUL.length]}">■ ${esc(n)}</span> ${px(L[0].c)} → ${px(L[L.length-1].c)} DT <span class="${v>0?'up':v<0?'down':''}">${pct(v)}</span> · ${L.length} relevés`}).join(' &nbsp; ');
   el.innerHTML=`<div class="lpleg">${leg}${multi?' <span style="color:#8a8a8a">· base 100</span>':''}</div><svg width="${W}" height="${Hh}">${sv}</svg>`}
 function lpDessiner(P,el){if(P.type==='seance')return lpDessinerSeance(P,el,Math.max(110,el.clientHeight-22));const A=D.findIndex(d=>d>=P.d0);let b=D.length-1;while(b>0&&D[b]>P.d1)b--;const H=Math.max(140,el.clientHeight-28);
-  if(P.type==='tableau'){const n=P.series[0],S=DATA.stocks[n],rows=[];let prev=null;for(let i=A;i<=b;i++){if(S.c[i]==null)continue;const v=prev?S.c[i]/prev-1:null;rows.push(`<tr><td>${dfr(D[i])}</td><td class="num">${px(S.c[i])}</td><td class="num ${v>0?'up':v<0?'down':''}">${v==null?'–':pct(v)}</td><td class="num">${F0.format(S.v[i]||0)}</td></tr>`);prev=S.c[i]}
-    el.innerHTML=`<div style="height:100%;overflow:auto"><table class="lpt"><thead><tr><th>Date</th><th class="num">Cours</th><th class="num">Variation</th><th class="num">Volume</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;return}
+  if(P.type==='tableau'){const n=P.series[0],I=lpIndSerie(n),cols=P.cols||LP_COLS_DEF,forms=P.forms||{};
+    const val=(k,i)=>{if(k.startsWith('f:')){const f=forms[k];if(!f)return null;try{const r=new Function('V','return '+f.js)(q=>{const v=lpColVal(q,I,i);if(v==null)throw 0;return v});return isFinite(r)?r:null}catch(e){return null}}return lpColVal(k,I,i)};
+    const lab=k=>k.startsWith('f:')?(forms[k]?forms[k].lab:'Formule'):LP_COLS[k][0];
+    let L=[];for(let i=A;i<=b;i++){if(I.c[i]==null)continue;L.push({i,v:cols.map(k=>val(k,i))})}
+    const tr=P.tri;if(tr&&tr.k!=='date'){const j=cols.indexOf(tr.k);if(j>=0)L.sort((x,y)=>((x.v[j]??-Infinity)-(y.v[j]??-Infinity))*tr.sens)}else if(!tr||tr.sens<0)L.reverse();
+    const cls=(k,v)=>k==='var'||k.startsWith('f:')&&false?(v>0?'up':v<0?'down':''):'';
+    const rows=L.map(r=>`<tr><td>${dfr(D[r.i])}</td>${r.v.map((v,j)=>`<td class="num ${cls(cols[j],v)}">${lpColFmt(cols[j],v)}</td>`).join('')}</tr>`);
+    const agg={moy:a=>a.reduce((s,x)=>s+x,0)/a.length,tot:a=>a.reduce((s,x)=>s+x,0),max:a=>Math.max(...a),min:a=>Math.min(...a)};
+    const pied=(P.lignes||[]).map(k=>`<tr style="font-weight:700;color:#39ff14"><td>${LP_LIGNES[k][0]}</td>${cols.map((c,j)=>{const a=L.map(r=>r.v[j]).filter(v=>v!=null&&isFinite(v));return`<td class="num">${a.length&&!(k==='tot'&&/^(c|m\d+|rsi|adx|stk|std|bu|bl|h|l)$/.test(c))?lpColFmt(c,agg[k](a)):'–'}</td>`}).join('')}</tr>`).join('');
+    el.innerHTML=`<div style="height:100%;overflow:auto"><table class="lpt"><thead><tr><th>Date</th>${cols.map(k=>`<th class="num">${esc(lab(k))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>${pied?`<tfoot>${pied}</tfoot>`:''}</table></div>`;return}
   if(P.type==='camembert'){const parts=P.series.map((n,k)=>{const S=DATA.stocks[n];let x=0;for(let i=A;i<=b;i++)if(S.c[i]!=null)x+=(S.v[i]||0)*S.c[i];return{n,x,c:LP_COUL[k%LP_COUL.length]}}),tot=parts.reduce((s,q)=>s+q.x,0)||1;
     const R=Math.min(H/2-6,el.clientWidth/4),cx=R+8,cy=H/2;let a0=-Math.PI/2,sv='';
     parts.forEach(q=>{const a1=a0+q.x/tot*2*Math.PI,big=a1-a0>Math.PI?1:0;sv+=parts.length===1||q.x===tot?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${q.c}"/>`:`<path d="M${cx},${cy} L${cx+R*Math.cos(a0)},${cy+R*Math.sin(a0)} A${R},${R} 0 ${big} 1 ${cx+R*Math.cos(a1)},${cy+R*Math.sin(a1)} Z" fill="${q.c}" stroke="#000" stroke-width="2"/>`;a0=a1});
