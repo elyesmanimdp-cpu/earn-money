@@ -409,6 +409,9 @@ if __name__ == '__main__':
     a = sys.argv; arg = lambda k, d=None: a[a.index(k) + 1] if k in a else d
     E = json.load(open(os.path.join(ROOT, 'data', 'apprenti.json'), encoding='utf-8'))
     jour = dt.date.fromisoformat(arg('--jour')) if arg('--jour') else None
+    sys.path.insert(0, os.path.join(ROOT, 'scripts')); from ferie import est_ferie, aujourd_hui
+    if est_ferie(jour or aujourd_hui()):
+        print('Jour férié (' + est_ferie(jour or aujourd_hui()) + ') : pas de séance, pas de story.'); sys.exit(3)
     PITCH, RATE = arg('--pitch', PITCH), arg('--rate', RATE)
     r = fabriquer(E, arg('--sortie', '/tmp/apprenti_story.mp4'), arg('--voix', 'fr-FR-HenriNeural'), '--sans-voix' not in a, jour)
     print(json.dumps(r, ensure_ascii=False, indent=1))

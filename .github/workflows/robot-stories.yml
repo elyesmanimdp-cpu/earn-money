@@ -47,7 +47,7 @@ jobs:
           mkdir -p sortie
       - name: Story de l'Apprenti
         if: steps.q.outputs.quoi == 'apprenti' || steps.q.outputs.quoi == 'les-deux'
-        run: python scripts/robot/apprenti_reel.py --voix "$(sed -n 1p scripts/robot/voix.txt)" --pitch "$(sed -n 2p scripts/robot/voix.txt)" --rate "$(sed -n 3p scripts/robot/voix.txt)" --sortie "sortie/Apprenti story du jour.mp4"
+        run: python scripts/robot/apprenti_reel.py --voix "$(sed -n 1p scripts/robot/voix.txt)" --pitch "$(sed -n 2p scripts/robot/voix.txt)" --rate "$(sed -n 3p scripts/robot/voix.txt)" --sortie "sortie/Apprenti story du jour.mp4" || [ $? -eq 3 ]   # 3 = jour férié : pas de story
       - name: Bilan de la séance avec Nour
         if: steps.q.outputs.quoi == 'bilan' || steps.q.outputs.quoi == 'les-deux'
         run: |

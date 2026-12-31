@@ -87,6 +87,9 @@ def main():
     jour = (dt.datetime.utcnow() + dt.timedelta(hours=1)).date()
     if '--date' in sys.argv:
         jour = dt.date.fromisoformat(sys.argv[sys.argv.index('--date') + 1])
+    from ferie import est_ferie
+    if est_ferie(jour):
+        print(f'{jour} : jour férié ({est_ferie(jour)}), pas de séance : pas de contrôle ni d\'e-mail.'); return
     raw = json.load(open(os.path.join(ROOT, 'data', 'raw.json'), encoding='utf-8'))
     D, st = raw['dates'], raw['stocks']
     ok = D[-1] == jour.isoformat()

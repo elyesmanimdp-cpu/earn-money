@@ -1,0 +1,13 @@
+{
+  "_note": "Jours sans séance à la Bourse de Tunis (du lundi au vendredi seulement). Les robots (story de l'Apprenti, veille, contrôle de 17 h) ne travaillent pas ces jours-là. Fêtes religieuses : dates prévisionnelles, à corriger dès l'annonce officielle.",
+  "jours": {
+    "2027-01-01": "Jour de l'An",
+    "2027-03-10": "Aïd el-Fitr (prévisionnel)",
+    "2027-03-11": "Aïd el-Fitr, 2e jour (prévisionnel)",
+    "2027-04-09": "Journée des Martyrs",
+    "2027-05-17": "Aïd el-Adha (prévisionnel)",
+    "2027-08-13": "Fête de la Femme",
+    "2027-10-15": "Fête de l'Évacuation",
+    "2027-12-17": "Fête de la Révolution"
+  }
+}

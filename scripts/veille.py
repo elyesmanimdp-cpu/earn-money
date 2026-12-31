@@ -7,6 +7,8 @@
  (L'alerte « nouvel inscrit » n'est plus ici : elle part tout de suite depuis la base Supabase, par un déclencheur sur la création de compte.)
 Secrets : SUPABASE_SECRET_KEY, NTFY_TOPIC. L'etat (alerte deja envoyee ou non) est garde dans la table settings pour ne pas repeter le message.
 """
+import sys as _s, os as _o
+_s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
 import json, os, sys, urllib.error, urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -21,8 +23,9 @@ def tunis(now=None):
 
 def en_seance(t):
     """Lundi a vendredi, 8 h 55 a 15 h 05 (heure de Tunis)."""
+    from ferie import est_ferie   # jour férié : pas de séance, donc pas d'alerte
     m = t.hour * 60 + t.minute
-    return t.weekday() < 5 and 8 * 60 + 55 <= m <= 15 * 60 + 5
+    return t.weekday() < 5 and not est_ferie(t.date()) and 8 * 60 + 55 <= m <= 15 * 60 + 5
 
 
 def silence(t, dernier, etat_tval, deja):
