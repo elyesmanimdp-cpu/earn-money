@@ -108,6 +108,8 @@ jobs:
           exit $r
 
       - name: Ajouter la seance envoyee et reconstruire le site
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}   # cloture : dernier releve Tunisie Valeurs d'abord, ilboursa en secours
         run: python scripts/update.py --jour
 
       # SICAV PRO / OPP : leur cours source reste fige ; on prend les valeurs liquidatives officielles du CMF (les 10 dernieres seances)
