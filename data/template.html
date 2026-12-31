@@ -3714,6 +3714,7 @@ function lpAction(t){t=lpLettres(t);const tt=' '+t+' ',sp=t.replace(/ /g,'');let
   if(!best&&typeof SOC_ALIAS!=='undefined'){for(const [n0,al] of Object.entries(SOC_ALIAS)){const n=DATA.stocks[n0]?n0:[...TRADABLE].find(x=>lpNorm(x)===lpNorm(n0));if(!n)continue;for(const a of al){const k=lpNorm(a);if(k.length>=4&&tt.includes(' '+k+' ')&&k.length>bl){best=n;bl=k.length}}}}
   if(!best){const c=[...TRADABLE,...INDICES_VISIBLES].filter(n=>{const w=lpNorm(n).split(' ')[0];return w.length>=4&&tt.includes(' '+w+' ')});if(c.length===1)best=c[0]}
   if(!best)best=lpSonChoix(lpSonore(t));
+  if(!best)best=lpLettresChoix(t);
   return best}
 function lpPeriode(t){if(/debut de l annee|depuis janvier|cette annee|depuis le 1er janvier|depuis le premier janvier/.test(t))return[-1,'depuis le 1er janvier'];
   if(/tout l historique|tout historique|depuis le debut/.test(t))return[0,'tout l’historique'];
@@ -3820,7 +3821,7 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>applique la formule cours divisé par MM 50</td><td>colonne calculée : plus, moins, fois, divisé par, nombres, « ouvre / ferme la parenthèse », « pour cent »</td></tr>
 <tr><td>ajoute la ligne moyenne · total · maximum · minimum</td><td>ligne de synthèse en bas du tableau (« enlève la ligne total »)</td></tr>
 <tr><td>trie par volume · trie par RSI croissant · trie par date</td><td>change l’ordre des lignes</td></tr>
-<tr><td>nom mal entendu</td><td>le Labo Plus cherche la valeur qui sonne pareil (« labiette », « la boîte » → BIAT ; « esstébé » → STB) ; s’il hésite entre deux, il demande</td></tr>
+<tr><td>nom mal entendu</td><td>le Labo Plus cherche la valeur qui sonne pareil (« labiette », « la boîte » → BIAT ; « esstébé » → STB), puis celle qui a presque les mêmes lettres (« biad » → BIAT) ; s’il hésite entre deux, il demande</td></tr>
 <tr><td>« mémo » · « fermer le mémo »</td><td>affiche ou cache ce mémo (aussi : bouton ?, touche F1)</td></tr>
 <tr><td colspan="2" class="t">ORDRES (suivis de « exécuter ») — chaque ordre ajoute un graphique, l’écran en garde 4</td></tr>
 <tr><td>courbe de la STB du 1er au 21 décembre</td><td>périodes : en décembre, de mars à juin 2025, depuis janvier 2022, en 2024, depuis 2023, ce mois-ci, le mois dernier, cette semaine, cette année, 20 séances, 3 mois, 1 an, depuis le début de l’année</td></tr>
@@ -3870,6 +3871,14 @@ function lpSonore(t){const vides=LP_VIDES;if(!FORMES){FORMES=[...TRADABLE,...IND
           const sg=lpNorm(n).replace(/ /g,'');if(d>.45&&sg.length>=4&&sg.length<=5&&g1.length>=sg.length&&g1.length<=sg.length+2&&g1[0]===sg[0]&&[...sg].some((c,q)=>q>0&&/[aeiou]/.test(c)&&lpSousSuite(sg.slice(0,q)+sg.slice(q+1),g1)))d=.45;
           if(d<=.5&&(res[n]==null||d<res[n]))res[n]=d}}}}
   return Object.entries(res).sort((a,b)=>a[1]-b[1])}
+/* règle des lettres (en plus de la règle du son) : on compte combien de lettres changent entre le mot entendu et chaque nom de valeur.
+   « biad » → BIAT (1 lettre), « stp » → STB. Accepté seulement si une seule valeur est la plus proche, avec 1 lettre d'écart
+   (2 pour les noms de 7 lettres ou plus) ; sinon le Labo Plus propose les valeurs proches. */
+function lpLettresChoix(t){const w=lpNorm(t).split(' ').filter(x=>x&&!LP_VIDES.has(x)&&!/^\d+$/.test(x)&&x.length>=3);if(!w.length)return null;
+  let best=null,bd=9,ex=0;for(const x of w)for(const n of [...TRADABLE,...INDICES_VISIBLES]){const k=lpNorm(n).replace(/ /g,''),k1=lpNorm(n).split(' ')[0];
+    for(const c of new Set([k,k1])){if(c.length<3||Math.abs(c.length-x.length)>2)continue;const d=lpLev(x,c),lim=c.length>=7?2:1;if(d>lim)continue;
+      if(d<bd){bd=d;best=n;ex=0}else if(d===bd&&n!==best)ex++}}
+  return best&&!ex?best:null}
 function lpProches(t){const w=lpLettres(t).split(' ').filter(x=>x&&!LP_VIDES.has(x)&&!/^\d+$/.test(x));const sc={};
   const cands=[...TRADABLE,...INDICES_VISIBLES];
   for(let i=0;i<w.length;i++)for(const g of [w[i],w[i]+(w[i+1]||'')]){if(g.length<2)continue;
