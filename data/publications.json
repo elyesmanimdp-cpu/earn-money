@@ -30,24 +30,6 @@
     "categorie": "Analyse et score"
   },
   {
-    "id": "2026-12-31-labo-plus-voix",
-    "titre": "Labo Plus : la voix comprend mieux",
-    "texte": "🆕 Mise à jour Earn Money\n\nDans le Labo Plus, tu peux dicter tes graphiques à la voix. Nous venons d'améliorer la reconnaissance : tu peux dire « Banque de Tunisie » ou « BT », « sur un an », « ajoute le MACD », et le Labo comprend. Les petits mots parasites en début de phrase sont ignorés.\n\nCe qui change pour toi : moins de répétitions, plus de graphiques tracés du premier coup.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Labo Plus"
-  },
-  {
-    "id": "2026-12-31-labo-plus-corrections",
-    "titre": "Labo Plus : nous corrigeons chaque erreur entendue",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous testons le Labo Plus à la voix, ordre après ordre, et nous corrigeons chaque mot mal entendu : STB, BIAT, TUNINDEX, SICAV… Chaque test rend la commande vocale plus fiable.\n\nCe qui change pour toi : un outil qui s'améliore tous les jours, à ton rythme de parole.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Labo Plus"
-  },
-  {
-    "id": "2026-12-31-cours-deuxieme-source",
-    "titre": "Des cours plus fiables : une deuxième source",
-    "texte": "🆕 Mise à jour Earn Money\n\nPour que les cours affichés soient justes, Earn Money lit désormais une deuxième source de cours. Si une valeur reste bloquée sur la première, la deuxième permet de la corriger.\n\nCe qui change pour toi : des cours plus justes, y compris pour les titres peu échangés.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Fiabilité des cours"
-  },
-  {
     "id": "2026-12-31-titre-peu-echange",
     "titre": "Une alerte quand un cours est peu fiable",
     "texte": "🆕 Mise à jour Earn Money\n\nSur la Bourse de Tunis, certains titres s'échangent très peu : leur dernier cours peut alors être ancien. Earn Money affiche maintenant une alerte « titre peu échangé : cours peu fiable ».\n\nCe qui change pour toi : tu sais tout de suite quand un cours est à prendre avec prudence.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
@@ -118,11 +100,5 @@
     "titre": "Une page de connexion plus claire",
     "texte": "🆕 Mise à jour Earn Money\n\nNous avons refait la page de connexion : plus sobre, avec le logo Earn Money, le bouton Google, et la même présentation sur ordinateur et sur téléphone.\n\nCe qui change pour toi : entrer dans l'application en un instant.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
     "categorie": "Confort d'utilisation"
-  },
-  {
-    "id": "2026-12-31-labo-plus-indicateurs",
-    "titre": "Labo Plus : indicateurs, tableaux et formules à la voix",
-    "texte": "🆕 Mise à jour Earn Money\n\nDans le Labo Plus, tu peux demander à la voix des moyennes mobiles (MM 20, 50, 200), le RSI, le MACD, les bandes de Bollinger, et aussi des tableaux avec colonnes, tris et formules. « Ajoute le MACD », « tableau de la BIAT sur 20 séances » : le Labo exécute.\n\nCe qui change pour toi : de l'analyse technique sans cliquer partout.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Labo Plus"
   }
 ]
