@@ -4014,9 +4014,10 @@ function lpMicro(on){const SR=window.SpeechRecognition||window.webkitSpeechRecog
   if(!on){try{LPP.rec&&LPP.rec.stop()}catch(e){}LPP.rec=null;lpAfficher();lpNotif('Micro coupé');return}
   const r=new SR();LPP.rec=r;r.lang='fr-FR';r.continuous=true;r.interimResults=true;r.maxAlternatives=5;
   try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...TRADABLE,...INDICES_VISIBLES,'exécuter','supprimer tout','supprimer le mot','supprimer le dernier mot','effacer l’écran','mémo','fermer le mémo','ajoute','annuler','courbe','tableau','camembert','graphique','réduis','agrandis','déplace','ferme','en haut à gauche','en haut à droite','en bas à gauche','en bas à droite','actualités','en séance','relevé horaire','sur trois mois','sur six mois','sur un an','séances','moyenne','volatilité','écart type','depuis le début de l’année'].slice(0,400).map(x=>new SpeechRecognitionPhrase(x,5))}catch(e){}
-  r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){const alts=[...x].map(a=>a.transcript.trim()),ch=lpMeilleure(alts);lpJournal(alts,ch);lpMorceau(ch)}else tmp+=lpCorriger(x[0].transcript)}lpAfficher(tmp)};
+  r.onresult=e=>{let tmp='',brut='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){const alts=[...x].map(a=>a.transcript.trim()),ch=lpMeilleure(alts);lpJournal(alts,ch);LPP.interim='';lpMorceau(ch)}else{brut+=x[0].transcript;tmp+=lpCorriger(x[0].transcript)}}LPP.interim=brut.trim();lpAfficher(tmp)};
   r.onerror=e=>{if(e.error==='not-allowed'){LPP.ecoute=false;$('lppMic')&&$('lppMic').classList.remove('on');lpNotif('Autorise le micro pour ce site',false)}};
-  r.onend=()=>{if(LPP.ecoute&&LPP.rec===r&&location.hash==='#laboplus'){try{r.start()}catch(e){}}};   // Chrome coupe après un silence : on relance
+  r.onend=()=>{if(LPP.interim){const x=LPP.interim;LPP.interim='';lpJournal([x+' (fin coupée)'],x);lpMorceau(x)}   // la reconnaissance s'est arrêtée avant la fin : on garde ce qui était entendu
+    if(LPP.ecoute&&LPP.rec===r&&location.hash==='#laboplus'){try{r.start()}catch(e){setTimeout(()=>{try{r.start()}catch(e2){}},300)}}};   // Chrome coupe après un silence : on relance
   try{r.start();lpNotif('🎙  Micro activé : je t’écoute')}catch(e){}}
 function pageLaboPlus(){
   V().innerHTML=`<style>
