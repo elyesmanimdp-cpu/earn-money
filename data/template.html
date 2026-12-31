@@ -3703,7 +3703,12 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
    ========================================================= */
 const lpNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9%]+/g,' ').trim();
 const LP_NB={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
-function lpAction(t){const tt=' '+t+' ',sp=t.replace(/ /g,'');let best=null,bl=0;
+/* la voix épelle souvent les sigles : « s t b », « esse té bé », « b. n. a. » → « stb », « bna » */
+const LP_LETTRES={be:'b',bee:'b',ce:'c',effe:'f',ge:'g',ache:'h',hache:'h',ji:'j',ka:'k',elle:'l',emme:'m',enne:'n',pe:'p',ku:'q',erre:'r',esse:'s',te:'t',the:'t',ve:'v',ix:'x',zed:'z'};
+function lpLettres(t){const w=t.split(' '),out=[];let run=[];
+  const flush=()=>{if(run.length>=2)out.push(run.map(x=>x.length===1?x:LP_LETTRES[x]).join(''));else out.push(...run);run=[]};
+  for(const x of w){if(x.length===1||LP_LETTRES[x])run.push(x);else{flush();out.push(x)}}flush();return out.join(' ')}
+function lpAction(t){t=lpLettres(t);const tt=' '+t+' ',sp=t.replace(/ /g,'');let best=null,bl=0;
   for(const n of [...TRADABLE,...INDICES_VISIBLES]){const k=lpNorm(n);if(!k)continue;const ks=k.replace(/ /g,'');
     const ok=tt.includes(' '+k+' ')||(ks.length>=4&&sp.includes(ks));if(ok&&ks.length>bl){best=n;bl=ks.length}}
   if(!best){const c=[...TRADABLE,...INDICES_VISIBLES].filter(n=>{const w=lpNorm(n).split(' ')[0];return w.length>=4&&tt.includes(' '+w+' ')});if(c.length===1)best=c[0]}
@@ -3735,37 +3740,71 @@ function lpBip(f){try{const c=new (window.AudioContext||window.webkitAudioContex
 function lpNotif(msg,ok=true){const n=$('lppNotif');if(!n)return;n.textContent=msg;n.style.color=ok?'#39ff14':'#ff5c5c';n.style.opacity=1;lpBip(ok?880:300);clearTimeout(lpNotif.t);lpNotif.t=setTimeout(()=>{if($('lppNotif'))$('lppNotif').style.opacity=0},3500)}
 function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(LPP.txt+(interim?' '+interim:'')).trim();const z=$('lppZone');if(z)z.scrollTop=z.scrollHeight}
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
-/* traite un morceau de phrase reconnu (ou tapé) : commandes « exécuter », « supprimer tout », « supprimer le mot … », « supprimer le dernier mot » */
-function lpMorceau(brut){let m=String(brut||'').trim();if(!m)return;const t=lpNorm(m);
-  if(/\b(supprime|supprimer|supprimez|efface|effacer|effacez) tout\b/.test(t)){LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
-  if(/\b(supprime|supprimer|supprimez|efface|effacer|effacez) le dernier mot\b/.test(t)){const w=LPP.txt.split(/\s+/).filter(Boolean),x=w.pop();LPP.txt=w.join(' ');lpAfficher();lpNotif(x?`✂  Dernier mot supprimé : « ${x} »`:'Il n’y a rien à supprimer',!!x);return}
-  const sm=t.match(/\b(?:supprime|supprimer|supprimez|efface|effacer|effacez) le mot ([a-z0-9%]+)/);
+/* traite un morceau de phrase reconnu (ou tapé) : commandes immédiates (sans « exécuter ») ou texte de l'ordre */
+const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉMO DES COMMANDES</div>
+<table style="border-collapse:collapse;font-size:14px;line-height:1.7">
+<tr><td style="color:#39ff14;padding-right:18px">« exécuter »</td><td>lance l’ordre écrit dans la barre (à dire à la fin de l’ordre)</td></tr>
+<tr><td style="color:#39ff14">« supprimer tout »</td><td>efface tout le texte de la barre</td></tr>
+<tr><td style="color:#39ff14">« supprimer le mot BIAT »</td><td>enlève ce mot du texte</td></tr>
+<tr><td style="color:#39ff14">« supprimer le dernier mot »</td><td>enlève le dernier mot du texte</td></tr>
+<tr><td style="color:#39ff14">« effacer l’écran »</td><td>vide l’écran (courbes et résultats)</td></tr>
+<tr><td style="color:#39ff14">« mémo » / « aide »</td><td>affiche ce mémo · « fermer le mémo » pour le cacher</td></tr>
+<tr><td colspan="2" style="color:#8a8a8a;padding-top:8px">ORDRES (suivis de « exécuter ») :</td></tr>
+<tr><td style="color:#39ff14">courbe de la STB du 1er décembre au 21 décembre</td><td>trace la courbe sur ces dates</td></tr>
+<tr><td style="color:#39ff14">courbe de la BIAT sur 6 mois</td><td>périodes : 20 séances, 3 mois, 1 an, depuis le début de l’année…</td></tr>
+<tr><td style="color:#39ff14">ajoute la BNA</td><td>ajoute une valeur sur la même courbe (base 100)</td></tr>
+<tr><td style="color:#39ff14">moyenne du cours de SFBT sur 3 mois</td><td>calculs : moyenne, somme, plus haut, plus bas, volatilité, nombre de séances en hausse…</td></tr>
+</table>
+<div style="color:#8a8a8a;font-size:12px;margin-top:8px">Au clavier : Entrée = exécuter · Échap = supprimer tout · F1 = mémo</div>`;
+function lpMorceau(brut){let m=String(brut||'').trim();if(!m)return;const t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
+  if(/\b(memo|aide|liste des commandes|les commandes)\b/.test(t)&&!/fermer|ferme|cacher|cache/.test(t)){LPP.memo=true;lpRendreSortie();lpNotif('📋  Mémo des commandes');return}
+  if(/\b(ferme|fermer|fermez|cache|cacher)\b.*\b(memo|aide)\b/.test(t)){LPP.memo=false;lpRendreSortie();lpNotif('Mémo fermé');return}
+  if(new RegExp('\\b'+V_+' (l )?ecran\\b|\\b(vide|vider|videz|nettoie|nettoyer) (l )?ecran\\b').test(t)){LPP.sortie='';LPP.graph=null;LPP.dernier='';lpRendreSortie();lpNotif('🧹  Écran effacé');return}
+  if(new RegExp('\\b'+V_+' tout\\b').test(t)){LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
+  if(new RegExp('\\b'+V_+' le dernier mot\\b').test(t)){const w=LPP.txt.split(/\s+/).filter(Boolean),x=w.pop();LPP.txt=w.join(' ');lpAfficher();lpNotif(x?`✂  Dernier mot supprimé : « ${x} »`:'Il n’y a rien à supprimer',!!x);return}
+  const sm=t.match(new RegExp('\\b'+V_+' le mot ([a-z0-9%]+)'));
   if(sm){const ok=lpSupprimerMot(sm[1]);lpAfficher();lpNotif(ok?`✂  Mot « ${sm[1]} » supprimé`:`Le mot « ${sm[1]} » n’est pas dans le texte`,ok);return}
   const ex=/\b(execute|executer|executez|execution)\s*$/.test(t);
   if(ex)m=m.replace(/\s*\S*\s*$/,'');   // retire le mot « exécuter »
   if(m)LPP.txt=(LPP.txt+' '+m).trim();lpAfficher();
   if(ex)lpExecuter()}
-/* Partie 1 : exécution des ordres simples (action, période ou dates, formule du labo, courbe) ; l'IA viendra en partie 2 */
-function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){lpNotif('Aucun ordre à exécuter',false);return}
-  const t=lpNorm(ordre),n=lpAction(t)||labName||(TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0]),S=DATA.stocks[n];
-  let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;const dt=lpDates(t),p=lpPeriode(t);
-  if(dt){A=D.findIndex(d=>d>=dt[0]);let bb=-1;for(let i=D.length-1;i>=0;i--)if(D[i]<=dt[1]&&S.c[i]!=null){bb=i;break}if(A<0||bb<0||bb<A){lpNotif('Pas de cours sur ces dates',false);return}b=bb}
+function lpBornes(n,dt,p){const S=DATA.stocks[n];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
+  if(dt){A=D.findIndex(d=>d>=dt[0]);let bb=-1;for(let i=D.length-1;i>=0;i--)if(D[i]<=dt[1]&&S.c[i]!=null){bb=i;break}if(A<0||bb<0||bb<A)return null;b=bb}
   else{const per=p?p[0]:labPer;if(per>0){let c=0;A=b;while(A>0&&c<per-1){A--;if(S.c[A]!=null)c++}}else if(per===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}}
-  while(A<b&&S.c[A]==null)A++;labName=n;
-  const r=lpFormule(t),courbe=/courbe|graphique|trace|tracer|evolution|progression/.test(t);
-  if(!r&&!courbe&&!lpAction(t)){lpNotif('Ordre non compris',false);LPP.sortie=`<div style="color:#ff5c5c">Ordre non compris : « ${esc(ordre)} »</div><div style="color:#8a8a8a;margin-top:6px">Pour l’instant, le Labo Plus comprend les calculs du labo et les courbes. Les ordres libres viendront avec l’IA (partie 2).</div>`;LPP.txt='';lpRendreSortie();return}
+  while(A<b&&S.c[A]==null)A++;return[A,b]}
+function lpNonCompris(ordre,pourquoi){lpNotif(pourquoi||'Ordre non compris',false);
+  LPP.sortie=`<div style="color:#ff5c5c">${esc(pourquoi||'Ordre non compris')} : « ${esc(ordre)} »</div><div style="color:#8a8a8a;margin-top:6px">Dis « mémo » pour voir les commandes. Les ordres libres viendront avec l’IA (partie 2).</div>`;LPP.graph=null;LPP.txt='';lpRendreSortie()}
+/* Partie 1 : ordres simples (valeur, période ou dates, formule du labo, courbe, « ajoute ») ; l'IA viendra en partie 2 */
+function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){lpNotif('Aucun ordre à exécuter',false);return}
+  const t=lpNorm(ordre),n=lpAction(t),dt=lpDates(t),p=lpPeriode(t);
+  // « ajoute la BNA » : une valeur de plus sur la courbe affichée
+  if(/\b(ajoute|ajouter|ajoutez|rajoute|superpose|compare avec|meme courbe)\b/.test(t)&&LPP.graph){
+    if(!n)return lpNonCompris(ordre,'Valeur non reconnue');
+    if(!LPP.graph.series.includes(n))LPP.graph.series.push(n);
+    LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`➕  ${n} ajoutée à la courbe`);return}
+  if(!n)return lpNonCompris(ordre,'Valeur non reconnue');
+  const bo=lpBornes(n,dt,p);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');const [A,b]=bo,S=DATA.stocks[n];labName=n;
+  const r=lpFormule(t);
   const v0=S.c[A],v1=S.c[b],varP=v0?v1/v0-1:null;let lignes=`<div style="font-size:22px;font-weight:800;color:#fff">${esc(n)} <span style="font-size:14px;color:#8a8a8a;font-weight:400">du ${dfr(D[A])} au ${dfr(D[b])}</span></div>
     <div style="margin-top:4px;color:#ccc">De ${px(v0)} DT à ${px(v1)} DT · <span class="${varP>0?'up':varP<0?'down':''}" style="font-weight:700">${pct(varP)}</span></div>`;
-  if(r){const o=labRun(n,A,b,r);lignes+=`<div style="margin-top:8px;font-size:17px;color:#39ff14">${esc(labLabel(r))} : <b>${labFmt(LAB_DATA[r.d][1],o.res,r.o)}</b>${o.ecart!=null?` <span style="color:#ccc;font-size:14px">(écart avec la référence ${pct(o.ecart)})</span>`:''}</div>`}
-  LPP.dernier=ordre;LPP.sortie=lignes+`<div id="lppCv" style="margin-top:12px"></div>`;LPP.graph={n,A,b};LPP.txt='';lpRendreSortie();lpNotif('▶  Ordre exécuté')}
-function lpRendreSortie(){const o=$('lppSortie');if(!o)return;o.innerHTML=(LPP.dernier?`<div style="color:#8a8a8a;font-size:12px;margin-bottom:8px">Dernier ordre : « ${esc(LPP.dernier)} »</div>`:'')+(LPP.sortie||`<div style="color:#555;text-align:center;margin-top:12vh;font-size:15px">Écran prêt.<br>Active le micro et donne ton ordre, puis dis « exécuter ».</div>`);
-  lpAfficher();const g=LPP.graph,cv=$('lppCv');if(g&&cv){try{chart(cv,{from:g.A,to:g.b,panels:[{h:Math.max(220,Math.round(window.innerHeight*.45)),title:'Cours de clôture',fmt:v=>px(v),lines:[{v:labSeries(g.n,'c'),color:'#39ff14',label:g.n}]}]})}catch(e){cv.innerHTML='<div style="color:#8a8a8a">Courbe indisponible.</div>'}}}
+  if(r&&!(r.o==='mean'&&r.d==='c'&&!/moyen/.test(t))){const o=labRun(n,A,b,r);lignes+=`<div style="margin-top:8px;font-size:17px;color:#39ff14">${esc(labLabel(r))} : <b>${labFmt(LAB_DATA[r.d][1],o.res,r.o)}</b>${o.ecart!=null?` <span style="color:#ccc;font-size:14px">(écart avec la référence ${pct(o.ecart)})</span>`:''}</div>`}
+  LPP.dernier=ordre;LPP.sortie=lignes;LPP.graph={series:[n],d0:D[A],d1:D[b]};LPP.txt='';lpRendreSortie();lpNotif('▶  Ordre exécuté')}
+function lpRendreSortie(){const o=$('lppSortie');if(!o)return;const g=LPP.graph;
+  o.innerHTML=(LPP.memo?`<div style="border:1px solid #39ff14;padding:12px 14px;margin-bottom:14px;background:#050505">${LP_MEMO}</div>`:'')+(LPP.dernier?`<div style="color:#8a8a8a;font-size:12px;margin-bottom:8px">Dernier ordre : « ${esc(LPP.dernier)} »</div>`:'')+
+    (LPP.sortie||(LPP.memo?'':`<div style="color:#555;text-align:center;margin-top:12vh;font-size:15px">Écran prêt.<br>Active le micro et donne ton ordre, puis dis « exécuter ».<br>Dis « mémo » pour voir les commandes.</div>`))+
+    (g?`${g.series.length>1?`<div style="margin-top:8px;color:#ccc;font-size:13px">${g.series.map((x,i)=>`<span style="color:${LP_COUL[i%LP_COUL.length]}">■ ${esc(x)}</span>`).join(' &nbsp; ')} · <span style="color:#8a8a8a">base 100 au ${dfr(g.d0)}</span></div>`:''}<div id="lppCv" style="margin-top:12px"></div>`:'');
+  lpAfficher();const cv=$('lppCv');if(g&&cv){
+    const A=D.findIndex(d=>d>=g.d0);let b=D.length-1;while(b>0&&D[b]>g.d1)b--;
+    const multi=g.series.length>1,lines=g.series.map((n,i)=>{const c=DATA.stocks[n].c;let base=null;for(let j=A;j<=b;j++)if(c[j]!=null){base=c[j];break}
+      return{v:D.map((_,j)=>c[j]==null?null:multi?(base?c[j]/base*100:null):c[j]),color:LP_COUL[i%LP_COUL.length],label:n}});
+    try{chart(cv,{from:A,to:b,panels:[{h:Math.max(220,Math.round(window.innerHeight*.45)),title:multi?'Base 100':'Cours de clôture',fmt:v=>multi?F2.format(v):px(v),lines}]})}catch(e){cv.innerHTML='<div style="color:#8a8a8a">Courbe indisponible.</div>'}}}
+const LP_COUL=['#39ff14','#ffd400','#00e5ff','#ff4fd8','#ff8c00'];
 function lpMicro(on){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,btn=$('lppMic');
   if(!SR){lpNotif('Micro non disponible sur ce navigateur (utilise Chrome)',false);return}
   LPP.ecoute=on;if(btn){btn.classList.toggle('on',on);btn.title=on?'Couper le micro':'Activer le micro'}
   if(!on){try{LPP.rec&&LPP.rec.stop()}catch(e){}LPP.rec=null;lpAfficher();lpNotif('Micro coupé');return}
   const r=new SR();LPP.rec=r;r.lang='fr-FR';r.continuous=true;r.interimResults=true;
-  try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...TRADABLE,...INDICES_VISIBLES,'exécuter','supprimer tout','supprimer le mot','volatilité','écart type','séances','courbe'].slice(0,400).map(x=>new SpeechRecognitionPhrase(x,5))}catch(e){}
+  try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...TRADABLE,...INDICES_VISIBLES,'exécuter','supprimer tout','supprimer le mot','effacer l’écran','mémo','ajoute','volatilité','écart type','séances','courbe'].slice(0,400).map(x=>new SpeechRecognitionPhrase(x,5))}catch(e){}
   r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)lpMorceau(x[0].transcript);else tmp+=x[0].transcript}lpAfficher(tmp)};
   r.onerror=e=>{if(e.error==='not-allowed'){LPP.ecoute=false;$('lppMic')&&$('lppMic').classList.remove('on');lpNotif('Autorise le micro pour ce site',false)}};
   r.onend=()=>{if(LPP.ecoute&&LPP.rec===r&&location.hash==='#laboplus'){try{r.start()}catch(e){}}};   // Chrome coupe après un silence : on relance
@@ -3781,6 +3820,7 @@ function pageLaboPlus(){
   @keyframes lppBlink{50%{opacity:0}}
   #lppNotif{position:absolute;right:96px;top:-26px;font-size:13px;transition:opacity .4s;opacity:0;background:#000;padding:2px 8px;border:1px solid currentColor;border-radius:4px}
   body:has(#lppEcran) #aiFab,body:has(#lppEcran) #newsBar{display:none!important}
+  #lppAide{flex:none;width:56px;border:0;border-left:2px solid #39ff14;background:#000;color:#39ff14;font-size:24px;font-weight:700;cursor:pointer;font-family:inherit}
   #lppMic{flex:none;width:84px;border:0;border-left:2px solid #39ff14;background:#000;color:#39ff14;font-size:26px;cursor:pointer}
   #lppMic.on{background:#39ff14;color:#000;animation:lppPulse 1.4s infinite}
   @keyframes lppPulse{50%{box-shadow:inset 0 0 0 6px #000}}
@@ -3788,17 +3828,19 @@ function pageLaboPlus(){
   <div id="lppEcran"><div id="lppSortie"></div>
    <div id="lppBarre"><span id="lppNotif"></span>
     <div id="lppZone" tabindex="0" title="Tu peux aussi taper ton ordre ici (Entrée = exécuter)"><span class="pr">C:\\LABO+&gt;</span><span id="lppTxt"></span><span id="lppCur"></span></div>
-    <button id="lppMic" title="Activer le micro">🎙</button></div></div>`;
+    <button id="lppAide" title="Mémo des commandes (F1)">?</button><button id="lppMic" title="Activer le micro">🎙</button></div></div>`;
   const lpCaler=()=>{const e=$('lppEcran');if(!e)return;const h=document.querySelector('header.top'),nb=document.getElementById('newsBar');e.style.top=(h?Math.round(h.getBoundingClientRect().bottom):64)+'px';e.style.bottom=(nb&&nb.offsetParent!==null?nb.offsetHeight:0)+'px'};
   lpCaler();window.onresize=lpCaler;setTimeout(lpCaler,800);
   lpRendreSortie();
   $('lppMic').onclick=()=>lpMicro(!LPP.ecoute);
+  $('lppAide').onclick=()=>{LPP.memo=!LPP.memo;lpRendreSortie()};
   if(LPP.ecoute)lpMicro(true);
   const z=$('lppZone');z.focus();
   z.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
     if(e.key==='Enter'){e.preventDefault();lpExecuter();return}
     if(e.key==='Backspace'){e.preventDefault();LPP.txt=LPP.txt.slice(0,-1);lpAfficher();return}
     if(e.key==='Escape'){e.preventDefault();LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
+    if(e.key==='F1'){e.preventDefault();LPP.memo=!LPP.memo;lpRendreSortie();return}
     if(e.key.length===1){e.preventDefault();LPP.txt+=e.key;lpAfficher()}}}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
