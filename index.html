@@ -3775,8 +3775,8 @@ const LP_CORR=[
  [/(?<![\wÀ-ÿ])à gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à gauches?(?![\wÀ-ÿ])/gi,'à gauche'],[/(?<![\wÀ-ÿ])à droite?s?(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a droite(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à droit(?![\wÀ-ÿ])/gi,'à droite'],
  [/(?<![\wÀ-ÿ])(?:b\.?\s?i\.?\s?a\.?\s?t\.?|biate?|biatte|byat|biaa?t)(?![\wÀ-ÿ])/gi,'BIAT'],
  [/(?<![\wÀ-ÿ])(de la|la|à la|de|du) (?:bien s[uû]rs?|bia sur|bi a|bia|biat?e)(?![\wÀ-ÿ])/gi,'$1 BIAT'],
- [/(?<![\wÀ-ÿ])(?:de |du )?(?:l'habillage|l habillage|habillage|la biage|labiat|l'abiat|alabiat|à la biat|alla biat|la biat|l'a biat)(?![\wÀ-ÿ])/gi,' de la BIAT'],
- [/(?<![\wÀ-ÿ])(?:le|la|du|au) (?:moins?|mois|moi) de (?:10 ans|dix ans|des cendres|décembres?|décembre)(?![\wÀ-ÿ])/gi,'le mois de décembre'],[/(?<![\wÀ-ÿ])mois de (?:10 ans|dix ans)(?![\wÀ-ÿ])/gi,'mois de décembre'],
+ [/(?<![\wÀ-ÿ])(?:de |du )?(?:la bière|la biere|la billette|la billet|la biais|l'habillage|l habillage|habillage|la biage|labiat|l'abiat|alabiat|à la biat|alla biat|la biat|l'a biat)(?![\wÀ-ÿ])/gi,' de la BIAT'],
+ [/(?<![\wÀ-ÿ])(?:le|la|du|au|dans|dans le|en|durant le) (?:moins?|mois|moi)(?: de)? (?:10 ans|dix ans|des cendres|décembres?|décembre)(?![\wÀ-ÿ])/gi,'le mois de décembre'],[/(?<![\wÀ-ÿ])mois de (?:10 ans|dix ans)(?![\wÀ-ÿ])/gi,'mois de décembre'],
  [/(?<![\wÀ-ÿ])(?:biotes?|biottes?|bio te|biot|byote|biettes?|biet|biat te|biyat|bia te|biatt?es?|byette|biyette|biette|vi[ae]tte|b[iy]atte)(?![\wÀ-ÿ])/gi,'BIAT'],[/(?<![\wÀ-ÿ])(?:std|s t d|esst[ée]d[ée]|est[ée]d[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?n\.?\s?a\.?|b[ée]na|bienna|b[ée] [èe]n a)(?![\wÀ-ÿ])/gi,'BNA'],
  [/(?<![\wÀ-ÿ])(?:s\.?\s?t\.?\s?b\.?|esst[ée]b[ée]|est[ée]b[ée]|esth[ée]tique b|est-ce que t[ée] b[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:s\.?\s?f\.?\s?b\.?\s?t\.?|esse f b t)(?![\wÀ-ÿ])/gi,'SFBT'],
  [/(?<![\wÀ-ÿ])(?:u\.?\s?i\.?\s?b\.?|you i b|ouib|u i b)(?![\wÀ-ÿ])/gi,'UIB'],[/(?<![\wÀ-ÿ])(?:a\.?\s?t\.?\s?b\.?|a t b)(?![\wÀ-ÿ])/gi,'ATB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?h\.?|b ache|b[ée] ach)\s+(?:bank|banque)(?![\wÀ-ÿ])/gi,'BH BANK'],
@@ -3870,7 +3870,7 @@ function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
   if(m)LPP.txt=(LPP.txt+' '+m).trim();lpAfficher();
   if(ex)lpExecuter()}
 /* indicateurs de la page Analyse reconnus dans un ordre */
-const LP_IND={boll:['Bandes de Bollinger',/\bbollinger\b/],rsi:['RSI (14)',/\brsi\b/],macd:['MACD',/\bmacd\b/],adx:['ADX (14)',/\badx\b/],stoch:['Stochastique',/\bstochastique\b/],obv:['OBV',/\bobv\b/],atr:['ATR (14)',/\batr\b/],vol:['Volume',/\b(?:ajoute|avec|et) (?:le |les )?volumes?\b/],hl:['Plus haut / plus bas du jour',/\bplus hauts? et (?:les? )?plus bas\b|\bhaut et (?:le )?bas\b|\bplus bas et (?:les? )?plus hauts?\b/]};
+const LP_IND={boll:['Bandes de Bollinger',/\bbollinger\b/],rsi:['RSI (14)',/\brsi\b/],macd:['MACD',/\bmacd\b/],adx:['ADX (14)',/\badx\b/],stoch:['Stochastique',/\bstochastique\b/],obv:['OBV',/\bobv\b/],atr:['ATR (14)',/\batr\b/],vol:['Volume',/\b(?:ajoute|avec|et) (?:le |les )?volumes?\b/],hl:['Plus haut / plus bas du jour',/\bplus hauts? et (?:les? |la )?plus bas\b|\bhauts? et (?:les? |la )?bas\b|\bplus bas et (?:les? |la )?plus hauts?\b/]};
 function lpIndSerie(n){return S(n)}
 function lpIndics(t){return Object.keys(LP_IND).filter(k=>LP_IND[k][1].test(t))}
 /* mise en page : ferme / déplace / agrandis / réduis le graphique N (sans numéro : le dernier graphique) ; renvoie true si c'était une commande */
