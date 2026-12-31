@@ -3762,7 +3762,7 @@ function lpDates(t){{const M0='(janvier|fevrier|mars|avril|mai|juin|juillet|aout
    Le robot GitHub (robot-publications.yml) passe chaque heure et publie celles dont l'heure est arrivée. */
 let PUB_L=null;
 async function pagePublications(){
-  V().innerHTML=`<h2>Publications Facebook et Instagram</h2><div class="sub">Coche les améliorations à publier, choisis la date et l’heure, puis valide. Le robot les publie sur la page Facebook et sur Instagram (avec une image) à l’heure prévue, à environ une heure près.</div><div id="pubZone" class="muted">Chargement…</div>`;
+  V().innerHTML=`<h2>Publications Facebook et Instagram</h2><div class="sub">Coche les améliorations à publier, choisis la date et l’heure, puis valide. Le robot les publie sur la page Facebook et sur Instagram (avec une image) à l’heure prévue, à quelques minutes près (le robot passe toutes les 5 minutes).</div><div id="pubZone" class="muted">Chargement…</div>`;
   try{PUB_L=await (await fetch('publications.json?x='+Date.now(),{cache:'no-store'})).json()}catch(e){PUB_L=[]}
   let etats={};if(ONLINE&&sb){try{const {data,error}=await sb.from('publications').select('*');if(error)throw error;(data||[]).forEach(r=>etats[r.id]=r)}catch(e){$('pubZone').innerHTML='<div class="card" style="border-color:var(--down)">La table « publications » n’existe pas encore dans Supabase : colle le contenu de supabase/publications.sql dans l’éditeur SQL de Supabase, puis recharge cette page.</div>';return}}
   const z=n=>String(n).padStart(2,'0'),loc=d=>`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;

@@ -1,10 +1,10 @@
 name: Robot - publications planifiées (Facebook + Instagram)
 
-# Chaque heure : publie sur le mur de la page Facebook et sur Instagram les publications
+# Toutes les 5 minutes : publie sur le mur de la page Facebook et sur Instagram les publications
 # que l'admin a cochées et planifiées dans la page admin « Publications ». Rien n'est publié sans sa planification.
 on:
   schedule:
-    - cron: '11 * * * *'
+    - cron: '*/5 * * * *'   # toutes les 5 minutes (minimum de GitHub ; souvent un peu en retard)
   workflow_dispatch:
 
 permissions:
