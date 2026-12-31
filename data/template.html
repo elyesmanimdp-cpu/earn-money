@@ -1547,7 +1547,7 @@ function dirSonAuto(){if(dirSonOff)return;
     document.addEventListener('pointerdown',go,true);document.addEventListener('keydown',go,true)})}
 function dirSonStop(){if(dirAudio&&!dirAudio.paused)dirAudio.pause()}
 window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('/')[0]!=='direct')dirSonStop()});
-window.addEventListener('hashchange',()=>{if(location.hash!=='#laboplus'&&typeof LPP!=='undefined'&&LPP.rec){const r=LPP.rec;LPP.rec=null;try{r.stop()}catch(e){}}});
+window.addEventListener('hashchange',()=>{if(location.hash==='#laboplus'||typeof LPP==='undefined')return;if(LPP.rec){const r=LPP.rec;LPP.rec=null;try{r.stop()}catch(e){}}if(matchMedia('(pointer:coarse)').matches){try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}try{screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}});
 window.addEventListener('resize',()=>{const e0=document.getElementById('dirEcran');if(e0&&dirLastN&&dirN()!==dirLastN)dirEcranDraw();const e=document.getElementById('dirEcran'),hd=document.querySelector('header.top');if(e)e.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')});
 let DIR_SNAPS=[],dirLoadT=null;
 /* charge les relevés du jour : tout au premier passage, ensuite seulement les nouveaux (un relevé toutes les 2 minutes : jusqu'à ~181 par séance) */
@@ -3735,31 +3735,61 @@ function lpDates(t){const M='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|s
   const j=x=>/^\d+$/.test(x)?+x:1,y2=m[6]?+m[6]:+(D[LAST]||'2026').slice(0,4),y1=m[3]?+m[3]:(LP_MOIS[m[2]]>LP_MOIS[m[5]]?y2-1:y2),z=n=>String(n).padStart(2,'0');
   return[`${y1}-${z(LP_MOIS[m[2]])}-${z(j(m[1]))}`,`${y2}-${z(LP_MOIS[m[5]])}-${z(j(m[4]))}`]}
 /* ---------- page Labo Plus : écran noir + barre de commande vocale façon DOS ---------- */
-const LPP={txt:'',ecoute:false,rec:null,sortie:'',dernier:''};
+const LPP={txt:'',ecoute:false,rec:null,pan:[],dernier:'',msg:'',memo:false,choix:null};
 function lpBip(f){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f||880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.08,c.currentTime);o.start();o.stop(c.currentTime+.12)}catch(e){}}
 function lpNotif(msg,ok=true){const n=$('lppNotif');if(!n)return;n.textContent=msg;n.style.color=ok?'#39ff14':'#ff5c5c';n.style.opacity=1;lpBip(ok?880:300);clearTimeout(lpNotif.t);lpNotif.t=setTimeout(()=>{if($('lppNotif'))$('lppNotif').style.opacity=0},3500)}
 function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(LPP.txt+(interim?' '+interim:'')).trim();const z=$('lppZone');if(z)z.scrollTop=z.scrollHeight}
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* traite un morceau de phrase reconnu (ou tapé) : commandes immédiates (sans « exécuter ») ou texte de l'ordre */
 const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉMO DES COMMANDES</div>
-<table style="border-collapse:collapse;font-size:14px;line-height:1.7">
-<tr><td style="color:#39ff14;padding-right:18px">« exécuter »</td><td>lance l’ordre écrit dans la barre (à dire à la fin de l’ordre)</td></tr>
-<tr><td style="color:#39ff14">« supprimer tout »</td><td>efface tout le texte de la barre</td></tr>
-<tr><td style="color:#39ff14">« supprimer le mot BIAT »</td><td>enlève ce mot du texte</td></tr>
-<tr><td style="color:#39ff14">« supprimer le dernier mot »</td><td>enlève le dernier mot du texte</td></tr>
-<tr><td style="color:#39ff14">« effacer l’écran »</td><td>vide l’écran (courbes et résultats)</td></tr>
-<tr><td style="color:#39ff14">« mémo » / « aide »</td><td>affiche ce mémo · « fermer le mémo » pour le cacher</td></tr>
-<tr><td colspan="2" style="color:#8a8a8a;padding-top:8px">ORDRES (suivis de « exécuter ») :</td></tr>
-<tr><td style="color:#39ff14">courbe de la STB du 1er décembre au 21 décembre</td><td>trace la courbe sur ces dates</td></tr>
-<tr><td style="color:#39ff14">courbe de la BIAT sur 6 mois</td><td>périodes : 20 séances, 3 mois, 1 an, depuis le début de l’année…</td></tr>
-<tr><td style="color:#39ff14">ajoute la BNA</td><td>ajoute une valeur sur la même courbe (base 100)</td></tr>
-<tr><td style="color:#39ff14">moyenne du cours de SFBT sur 3 mois</td><td>calculs : moyenne, somme, plus haut, plus bas, volatilité, nombre de séances en hausse…</td></tr>
+<table class="lpm"><tr><td colspan="2" class="t">COMMANDES IMMÉDIATES</td></tr>
+<tr><td>« exécuter »</td><td>lance l’ordre écrit dans la barre (à dire à la fin)</td></tr>
+<tr><td>« supprimer tout »</td><td>efface le texte de la barre</td></tr>
+<tr><td>« supprimer le mot BIAT » · « supprimer le dernier mot »</td><td>corrige le texte de la barre</td></tr>
+<tr><td>« effacer l’écran »</td><td>enlève tous les graphiques</td></tr>
+<tr><td>« ferme le graphique 2 »</td><td>enlève un seul graphique</td></tr>
+<tr><td>« déplace le graphique 1 en haut à gauche »</td><td>positions : en haut / en bas, à gauche / à droite</td></tr>
+<tr><td>« agrandis le graphique 2 » · « réduis le graphique 1 »</td><td>plein écran / un quart de l’écran</td></tr>
+<tr><td>« mémo » · « fermer le mémo »</td><td>affiche ou cache ce mémo (aussi : bouton ?, touche F1)</td></tr>
+<tr><td colspan="2" class="t">ORDRES (suivis de « exécuter ») — chaque ordre ajoute un graphique, l’écran en garde 4</td></tr>
+<tr><td>courbe de la STB du 1er décembre au 21 décembre</td><td>courbe sur ces dates (ou : 20 séances, 3 mois, 1 an, depuis le début de l’année)</td></tr>
+<tr><td>ajoute la BNA (au graphique 1)</td><td>une valeur de plus sur la même courbe (base 100)</td></tr>
+<tr><td>tableau de la BIAT sur 20 séances</td><td>tableau des séances : date, cours, variation, volume</td></tr>
+<tr><td>camembert des volumes de BIAT, STB et BNA sur 1 mois</td><td>graphique en disque : part de chaque valeur dans les capitaux échangés</td></tr>
+<tr><td>moyenne du cours de SFBT sur 3 mois</td><td>calculs : moyenne, somme, plus haut, plus bas, volatilité, séances en hausse…</td></tr>
 </table>
-<div style="color:#8a8a8a;font-size:12px;margin-top:8px">Au clavier : Entrée = exécuter · Échap = supprimer tout · F1 = mémo</div>`;
+<div style="color:#8a8a8a;font-size:12px;margin-top:8px">Si une valeur n’est pas reconnue, le Labo Plus propose des noms proches : dis « un », « deux » ou « trois », ou « annuler ».<br>Au clavier : Entrée = exécuter · Échap = supprimer tout · F1 = mémo</div>`;
+const LP_POS={hg:'en haut à gauche',hd:'en haut à droite',bg:'en bas à gauche',bd:'en bas à droite'};
+function lpPosition(t){const h=/en haut|haut/.test(t),b=/en bas|bas/.test(t),g=/gauche/.test(t),d=/droite/.test(t);if((h||b)&&(g||d))return(h?'h':'b')+(g?'g':'d');if(g)return'hg';if(d)return'hd';return null}
+function lpNumero(t){const m=t.match(/\b(?:graphique|courbe|tableau|camembert|disque|fenetre|cadre|numero)\s*(?:numero\s*)?(\d+|un|une|deux|trois|quatre)\b/);return m?(/^\d+$/.test(m[1])?+m[1]:LP_NB[m[1]]):null}
+/* valeurs proches d'un mot mal transcrit (distance d'édition sur les noms sans espaces) */
+function lpLev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+const LP_VIDES=new Set('courbe graphique tableau camembert disque trace tracer de la le les des du au sur mois an ans annee seances seance jours jour semaine semaines moyenne somme cours volume volumes ajoute ajouter et avec pour depuis debut premier er decembre novembre octobre janvier fevrier mars avril mai juin juillet aout septembre executer execute un une deux trois quatre cinq six plus haut bas variation variations hausse baisse combien nombre ecart type volatilite comparé compare dernier en a l d'.split(' '));
+function lpProches(t){const w=lpLettres(t).split(' ').filter(x=>x&&!LP_VIDES.has(x)&&!/^\d+$/.test(x));const sc={};
+  const cands=[...TRADABLE,...INDICES_VISIBLES];
+  for(let i=0;i<w.length;i++)for(const g of [w[i],w[i]+(w[i+1]||'')]){if(g.length<2)continue;
+    for(const n of cands){const k=lpNorm(n).replace(/ /g,''),k1=lpNorm(n).split(' ')[0];const dd=Math.min(lpLev(g,k)/Math.max(k.length,g.length),k1.length>=3?lpLev(g,k1)/Math.max(k1.length,g.length):1);if(dd<=.5&&(sc[n]==null||dd<sc[n]))sc[n]=dd}}
+  return Object.entries(sc).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0])}
+function lpActions(t){t=lpLettres(t);const tt=' '+t+' ',found=[];
+  for(const n of [...TRADABLE,...INDICES_VISIBLES].sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
+  if(!found.length){const n=lpAction(t);return n?[n]:[]}return found.sort((a,b)=>a.i-b.i).map(f=>f.n)}
 function lpMorceau(brut){let m=String(brut||'').trim();if(!m)return;const t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
+  if(LPP.choix){const c=LPP.choix;if(/\b(annule|annuler|annulez|non|aucun)\b/.test(t)){LPP.choix=null;LPP.txt='';lpRendreSortie();lpNotif('Ordre annulé');return}
+    const k=t.match(/\b(1|2|3|un|une|deux|trois|premier|premiere|deuxieme|second|troisieme)\b/);let n=null;
+    if(k){const i={1:0,un:0,une:0,premier:0,premiere:0,2:1,deux:1,deuxieme:1,second:1,3:2,trois:2,troisieme:2}[k[1]];n=c.cands[i]}
+    if(!n)n=lpAction(t);
+    if(n){LPP.choix=null;LPP.txt=c.ordre+' '+n;lpNotif(`✔  ${n}`);lpExecuter();return}}
   if(/\b(memo|aide|liste des commandes|les commandes)\b/.test(t)&&!/fermer|ferme|cacher|cache/.test(t)){LPP.memo=true;lpRendreSortie();lpNotif('📋  Mémo des commandes');return}
   if(/\b(ferme|fermer|fermez|cache|cacher)\b.*\b(memo|aide)\b/.test(t)){LPP.memo=false;lpRendreSortie();lpNotif('Mémo fermé');return}
-  if(new RegExp('\\b'+V_+' (l )?ecran\\b|\\b(vide|vider|videz|nettoie|nettoyer) (l )?ecran\\b').test(t)){LPP.sortie='';LPP.graph=null;LPP.dernier='';lpRendreSortie();lpNotif('🧹  Écran effacé');return}
+  if(new RegExp('\\b'+V_+' (l )?ecran\\b|\\b(vide|vider|videz|nettoie|nettoyer) (l )?ecran\\b').test(t)){LPP.pan=[];LPP.dernier='';LPP.choix=null;lpRendreSortie();lpNotif('🧹  Écran effacé');return}
+  // mise en page : ferme / déplace / agrandis / réduis le graphique N
+  const num=lpNumero(t);
+  if(num!=null&&/\b(ferme|fermer|fermez|enleve|enlever|retire|retirer|supprime|supprimer|efface|effacer)\b/.test(t)){if(LPP.pan[num-1]){LPP.pan.splice(num-1,1);lpRendreSortie();lpNotif(`✖  Graphique ${num} fermé`)}else lpNotif(`Il n’y a pas de graphique ${num}`,false);return}
+  if(num!=null&&/\b(deplace|deplacer|deplacez|mets|mettre|place|placer|bouge|bouger)\b/.test(t)){const p=lpPosition(t),P=LPP.pan[num-1];if(!P){lpNotif(`Il n’y a pas de graphique ${num}`,false);return}if(!p){lpNotif('Position non comprise : en haut / en bas, à gauche / à droite',false);return}
+    LPP.pan.forEach(x=>{if(x!==P&&x.pos===p)x.pos=P.pos&&P.pos!=='plein'?P.pos:null});P.pos=p;lpRendreSortie();lpNotif(`↔  Graphique ${num} ${LP_POS[p]}`);return}
+  if(num!=null&&/\b(agrandi|agrandis|agrandir|agrandissez|plein ecran|maximise)\b/.test(t)){const P=LPP.pan[num-1];if(!P){lpNotif(`Il n’y a pas de graphique ${num}`,false);return}LPP.pan.forEach(x=>{if(x.pos==='plein')x.pos=null});P.pos='plein';lpRendreSortie();lpNotif(`⤢  Graphique ${num} en plein écran`);return}
+  if(num!=null&&/\b(reduis|reduire|reduisez|diminue|quart|petit)\b/.test(t)){const P=LPP.pan[num-1];if(!P){lpNotif(`Il n’y a pas de graphique ${num}`,false);return}const libre=['hg','hd','bg','bd'].find(q=>!LPP.pan.some(x=>x!==P&&x.pos===q));P.pos=lpPosition(t)||libre||'hg';lpRendreSortie();lpNotif(`⤡  Graphique ${num} réduit ${LP_POS[P.pos]}`);return}
   if(new RegExp('\\b'+V_+' tout\\b').test(t)){LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
   if(new RegExp('\\b'+V_+' le dernier mot\\b').test(t)){const w=LPP.txt.split(/\s+/).filter(Boolean),x=w.pop();LPP.txt=w.join(' ');lpAfficher();lpNotif(x?`✂  Dernier mot supprimé : « ${x} »`:'Il n’y a rien à supprimer',!!x);return}
   const sm=t.match(new RegExp('\\b'+V_+' le mot ([a-z0-9%]+)'));
@@ -3768,36 +3798,65 @@ function lpMorceau(brut){let m=String(brut||'').trim();if(!m)return;const t=lpNo
   if(ex)m=m.replace(/\s*\S*\s*$/,'');   // retire le mot « exécuter »
   if(m)LPP.txt=(LPP.txt+' '+m).trim();lpAfficher();
   if(ex)lpExecuter()}
-function lpBornes(n,dt,p){const S=DATA.stocks[n];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
+function lpBornes(n,dt,p,defaut){const S=DATA.stocks[n];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
   if(dt){A=D.findIndex(d=>d>=dt[0]);let bb=-1;for(let i=D.length-1;i>=0;i--)if(D[i]<=dt[1]&&S.c[i]!=null){bb=i;break}if(A<0||bb<0||bb<A)return null;b=bb}
-  else{const per=p?p[0]:labPer;if(per>0){let c=0;A=b;while(A>0&&c<per-1){A--;if(S.c[A]!=null)c++}}else if(per===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}}
+  else{const per=p?p[0]:(defaut||labPer);if(per>0){let c=0;A=b;while(A>0&&c<per-1){A--;if(S.c[A]!=null)c++}}else if(per===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}}
   while(A<b&&S.c[A]==null)A++;return[A,b]}
-function lpNonCompris(ordre,pourquoi){lpNotif(pourquoi||'Ordre non compris',false);
-  LPP.sortie=`<div style="color:#ff5c5c">${esc(pourquoi||'Ordre non compris')} : « ${esc(ordre)} »</div><div style="color:#8a8a8a;margin-top:6px">Dis « mémo » pour voir les commandes. Les ordres libres viendront avec l’IA (partie 2).</div>`;LPP.graph=null;LPP.txt='';lpRendreSortie()}
-/* Partie 1 : ordres simples (valeur, période ou dates, formule du labo, courbe, « ajoute ») ; l'IA viendra en partie 2 */
+function lpNonCompris(ordre,pourquoi){lpNotif(pourquoi||'Ordre non compris',false);LPP.txt='';
+  LPP.msg=`<span style="color:#ff5c5c">${esc(pourquoi||'Ordre non compris')} : « ${esc(ordre)} »</span> <span style="color:#8a8a8a">· dis « mémo » pour voir les commandes</span>`;lpRendreSortie()}
+function lpAjouterPanneau(P){LPP.pan.push(P);if(LPP.pan.length>4){LPP.pan.shift();lpNotif('L’écran garde 4 graphiques : le plus ancien est fermé',false)}}
+/* Partie 1 : ordres simples ; l'IA viendra en partie 2 */
 function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){lpNotif('Aucun ordre à exécuter',false);return}
-  const t=lpNorm(ordre),n=lpAction(t),dt=lpDates(t),p=lpPeriode(t);
-  // « ajoute la BNA » : une valeur de plus sur la courbe affichée
-  if(/\b(ajoute|ajouter|ajoutez|rajoute|superpose|compare avec|meme courbe)\b/.test(t)&&LPP.graph){
-    if(!n)return lpNonCompris(ordre,'Valeur non reconnue');
-    if(!LPP.graph.series.includes(n))LPP.graph.series.push(n);
-    LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`➕  ${n} ajoutée à la courbe`);return}
-  if(!n)return lpNonCompris(ordre,'Valeur non reconnue');
-  const bo=lpBornes(n,dt,p);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');const [A,b]=bo,S=DATA.stocks[n];labName=n;
-  const r=lpFormule(t);
-  const v0=S.c[A],v1=S.c[b],varP=v0?v1/v0-1:null;let lignes=`<div style="font-size:22px;font-weight:800;color:#fff">${esc(n)} <span style="font-size:14px;color:#8a8a8a;font-weight:400">du ${dfr(D[A])} au ${dfr(D[b])}</span></div>
-    <div style="margin-top:4px;color:#ccc">De ${px(v0)} DT à ${px(v1)} DT · <span class="${varP>0?'up':varP<0?'down':''}" style="font-weight:700">${pct(varP)}</span></div>`;
-  if(r&&!(r.o==='mean'&&r.d==='c'&&!/moyen/.test(t))){const o=labRun(n,A,b,r);lignes+=`<div style="margin-top:8px;font-size:17px;color:#39ff14">${esc(labLabel(r))} : <b>${labFmt(LAB_DATA[r.d][1],o.res,r.o)}</b>${o.ecart!=null?` <span style="color:#ccc;font-size:14px">(écart avec la référence ${pct(o.ecart)})</span>`:''}</div>`}
-  LPP.dernier=ordre;LPP.sortie=lignes;LPP.graph={series:[n],d0:D[A],d1:D[b]};LPP.txt='';lpRendreSortie();lpNotif('▶  Ordre exécuté')}
-function lpRendreSortie(){const o=$('lppSortie');if(!o)return;const g=LPP.graph;
-  o.innerHTML=(LPP.memo?`<div style="border:1px solid #39ff14;padding:12px 14px;margin-bottom:14px;background:#050505">${LP_MEMO}</div>`:'')+(LPP.dernier?`<div style="color:#8a8a8a;font-size:12px;margin-bottom:8px">Dernier ordre : « ${esc(LPP.dernier)} »</div>`:'')+
-    (LPP.sortie||(LPP.memo?'':`<div style="color:#555;text-align:center;margin-top:12vh;font-size:15px">Écran prêt.<br>Active le micro et donne ton ordre, puis dis « exécuter ».<br>Dis « mémo » pour voir les commandes.</div>`))+
-    (g?`${g.series.length>1?`<div style="margin-top:8px;color:#ccc;font-size:13px">${g.series.map((x,i)=>`<span style="color:${LP_COUL[i%LP_COUL.length]}">■ ${esc(x)}</span>`).join(' &nbsp; ')} · <span style="color:#8a8a8a">base 100 au ${dfr(g.d0)}</span></div>`:''}<div id="lppCv" style="margin-top:12px"></div>`:'');
-  lpAfficher();const cv=$('lppCv');if(g&&cv){
-    const A=D.findIndex(d=>d>=g.d0);let b=D.length-1;while(b>0&&D[b]>g.d1)b--;
-    const multi=g.series.length>1,lines=g.series.map((n,i)=>{const c=DATA.stocks[n].c;let base=null;for(let j=A;j<=b;j++)if(c[j]!=null){base=c[j];break}
-      return{v:D.map((_,j)=>c[j]==null?null:multi?(base?c[j]/base*100:null):c[j]),color:LP_COUL[i%LP_COUL.length],label:n}});
-    try{chart(cv,{from:A,to:b,panels:[{h:Math.max(220,Math.round(window.innerHeight*.45)),title:multi?'Base 100':'Cours de clôture',fmt:v=>multi?F2.format(v):px(v),lines}]})}catch(e){cv.innerHTML='<div style="color:#8a8a8a">Courbe indisponible.</div>'}}}
+  const t=lpNorm(ordre),noms=lpActions(t),n=noms[0]||null,dt=lpDates(t),p=lpPeriode(t);LPP.msg='';
+  const demander=()=>{const c=lpProches(t);if(c.length){LPP.choix={ordre:ordre.replace(/\s*\S+\s*$/,''),cands:c};LPP.txt='';
+      LPP.msg=`<span style="color:#ffd400">Je n’ai pas reconnu la valeur dans « ${esc(ordre)} ». Tu voulais dire :</span> ${c.map((x,i)=>`<b style="color:#39ff14">${i+1}. ${esc(x)}</b>`).join(' &nbsp; ')} <span style="color:#8a8a8a">· dis le numéro, le nom, ou « annuler »</span>`;lpRendreSortie();lpNotif('❓  Valeur à confirmer',false)}
+    else lpNonCompris(ordre,'Valeur non reconnue')};
+  // « ajoute la BNA (au graphique 1) »
+  if(/\b(ajoute|ajouter|ajoutez|rajoute|superpose|meme courbe)\b/.test(t)&&!/\b(tableau|camembert|disque)\b/.test(t)){
+    const num=lpNumero(t),C=num?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type==='courbe');
+    if(!C||C.type!=='courbe')return lpNonCompris(ordre,'Pas de courbe à compléter');if(!n)return demander();
+    noms.forEach(x=>{if(!C.series.includes(x))C.series.push(x)});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`➕  ${noms.join(', ')} ajouté à la courbe`);return}
+  // camembert des volumes
+  if(/\b(camembert|disque|secteur|secteurs|repartition|circulaire)\b/.test(t)){
+    const L=noms.length?noms:(([...LPP.pan].reverse().find(x=>x.type==='courbe')||{}).series||[]);if(L.length<2){if(!L.length)return demander();return lpNonCompris(ordre,'Il faut au moins deux valeurs pour un camembert')}
+    const bo=lpBornes(L[0],dt,p,21);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');
+    lpAjouterPanneau({type:'camembert',series:L,d0:D[bo[0]],d1:D[bo[1]],pos:null});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('◔  Camembert ajouté');return}
+  if(!n)return demander();
+  if(/\b(tableau|liste|historique des seances)\b/.test(t)){const bo=lpBornes(n,dt,p,20);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');
+    lpAjouterPanneau({type:'tableau',series:[n],d0:D[bo[0]],d1:D[bo[1]],pos:null});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('▦  Tableau ajouté');return}
+  const bo=lpBornes(n,dt,p);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');const [A,b]=bo;labName=n;
+  const r=lpFormule(t);let calc='';
+  if(r&&!(r.o==='mean'&&r.d==='c'&&!/moyen/.test(t))){const o=labRun(n,A,b,r);calc=`${esc(labLabel(r))} : <b>${labFmt(LAB_DATA[r.d][1],o.res,r.o)}</b>${o.ecart!=null?` (écart ${pct(o.ecart)})`:''}`}
+  lpAjouterPanneau({type:'courbe',series:noms,d0:D[A],d1:D[b],calc,pos:null});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('▶  Ordre exécuté')}
+/* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
+function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
+  const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
+  if(n===1&&!P[0].pos){out.set(P[0],'1 / 1 / 3 / 3');return out}
+  if(n===2&&!P[0].pos&&!P[1].pos){out.set(P[0],'1 / 1 / 3 / 2');out.set(P[1],'1 / 2 / 3 / 3');return out}
+  const pris=new Set(P.filter(x=>x.pos&&area[x.pos]).map(x=>x.pos));const libres=['hg','hd','bg','bd'].filter(q=>!pris.has(q));
+  P.forEach(x=>{const q=x.pos&&area[x.pos]?x.pos:libres.shift();out.set(x,q?area[q]:'none')});
+  // une case seule sur sa ligne s'étale en largeur
+  return out}
+function lpTitre(P,i){const per=`du ${dfr(P.d0)} au ${dfr(P.d1)}`;return`<span class="lpn">${i+1}</span> ${P.type==='camembert'?'Capitaux échangés':P.type==='tableau'?'Séances':'Courbe'} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${per}</span>`}
+function lpRendreSortie(){const o=$('lppSortie');if(!o)return;const G=lpGrille();
+  o.innerHTML=(LPP.memo?`<div class="lpmemo">${LP_MEMO}</div>`:'')+
+    `<div class="lpinfo">${LPP.msg||(LPP.dernier?`Dernier ordre : « ${esc(LPP.dernier)} »`:'')}</div>`+
+    (LPP.pan.length?`<div id="lppGrille">${LPP.pan.map((P,i)=>`<div class="lpcase" data-i="${i}" style="grid-area:${G.get(P)};${G.get(P)==='none'?'display:none':''}"><div class="lpct">${lpTitre(P,i)}</div><div class="lpcc" id="lppC${i}"></div></div>`).join('')}</div>`
+      :(LPP.memo?'':`<div style="color:#555;text-align:center;margin-top:12vh;font-size:15px">Écran prêt.<br>Active le micro et donne ton ordre, puis dis « exécuter ».<br>Dis « mémo » pour voir les commandes.</div>`));
+  lpAfficher();LPP.pan.forEach((P,i)=>{const el=$('lppC'+i);if(!el||G.get(P)==='none')return;try{lpDessiner(P,el)}catch(e){console.warn(e);el.innerHTML='<div style="color:#8a8a8a">Affichage indisponible.</div>'}})}
+function lpDessiner(P,el){const A=D.findIndex(d=>d>=P.d0);let b=D.length-1;while(b>0&&D[b]>P.d1)b--;const H=Math.max(140,el.clientHeight-28);
+  if(P.type==='tableau'){const n=P.series[0],S=DATA.stocks[n],rows=[];let prev=null;for(let i=A;i<=b;i++){if(S.c[i]==null)continue;const v=prev?S.c[i]/prev-1:null;rows.push(`<tr><td>${dfr(D[i])}</td><td class="num">${px(S.c[i])}</td><td class="num ${v>0?'up':v<0?'down':''}">${v==null?'–':pct(v)}</td><td class="num">${F0.format(S.v[i]||0)}</td></tr>`);prev=S.c[i]}
+    el.innerHTML=`<div style="height:100%;overflow:auto"><table class="lpt"><thead><tr><th>Date</th><th class="num">Cours</th><th class="num">Variation</th><th class="num">Volume</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;return}
+  if(P.type==='camembert'){const parts=P.series.map((n,k)=>{const S=DATA.stocks[n];let x=0;for(let i=A;i<=b;i++)if(S.c[i]!=null)x+=(S.v[i]||0)*S.c[i];return{n,x,c:LP_COUL[k%LP_COUL.length]}}),tot=parts.reduce((s,q)=>s+q.x,0)||1;
+    const R=Math.min(H/2-6,el.clientWidth/4),cx=R+8,cy=H/2;let a0=-Math.PI/2,sv='';
+    parts.forEach(q=>{const a1=a0+q.x/tot*2*Math.PI,big=a1-a0>Math.PI?1:0;sv+=parts.length===1||q.x===tot?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${q.c}"/>`:`<path d="M${cx},${cy} L${cx+R*Math.cos(a0)},${cy+R*Math.sin(a0)} A${R},${R} 0 ${big} 1 ${cx+R*Math.cos(a1)},${cy+R*Math.sin(a1)} Z" fill="${q.c}" stroke="#000" stroke-width="2"/>`;a0=a1});
+    el.innerHTML=`<div style="display:flex;align-items:center;gap:16px;height:100%"><svg width="${2*R+16}" height="${H}">${sv}</svg><div style="font-size:13px;line-height:1.8">${parts.map(q=>`<div><span style="color:${q.c}">■</span> ${esc(q.n)} : <b>${F1.format(q.x/tot*100)} %</b> <span style="color:#8a8a8a">(${F0.format(q.x)} DT)</span></div>`).join('')}</div></div>`;return}
+  const multi=P.series.length>1,lines=P.series.map((n,k)=>{const c=DATA.stocks[n].c;let base=null;for(let j=A;j<=b;j++)if(c[j]!=null){base=c[j];break}
+    return{v:D.map((_,j)=>c[j]==null?null:multi?(base?c[j]/base*100:null):c[j]),color:LP_COUL[k%LP_COUL.length],label:n}});
+  const S=DATA.stocks[P.series[0]];let i0=A,i1=b;while(i0<b&&S.c[i0]==null)i0++;while(i1>A&&S.c[i1]==null)i1--;const vr=S.c[i0]?S.c[i1]/S.c[i0]-1:null;
+  const leg=`<div class="lpleg">${P.series.map((n,k)=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;const v=c[a]?c[z]/c[a]-1:null;return`<span style="color:${LP_COUL[k%LP_COUL.length]}">■ ${esc(n)}</span> ${px(c[a])} → ${px(c[z])} DT <span class="${v>0?'up':v<0?'down':''}">${pct(v)}</span>`}).join(' &nbsp; ')}${multi?' <span style="color:#8a8a8a">· base 100</span>':''}${P.calc?`<div style="color:#39ff14;margin-top:2px">${P.calc}</div>`:''}</div>`;
+  el.innerHTML=leg+'<div class="lpcv"></div>';const cv=el.querySelector('.lpcv');
+  chart(cv,{from:A,to:b,panels:[{h:Math.max(110,H-(P.calc?62:40)),title:multi?'Base 100':'Cours de clôture',fmt:v=>multi?F2.format(v):px(v),lines}]})}
 const LP_COUL=['#39ff14','#ffd400','#00e5ff','#ff4fd8','#ff8c00'];
 function lpMicro(on){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,btn=$('lppMic');
   if(!SR){lpNotif('Micro non disponible sur ce navigateur (utilise Chrome)',false);return}
@@ -3818,22 +3877,36 @@ function pageLaboPlus(){
   #lppZone .pr{opacity:.8;margin-right:6px}
   #lppCur{display:inline-block;width:.62em;height:1.05em;background:#39ff14;vertical-align:-2px;margin-left:2px;animation:lppBlink 1s steps(1) infinite}
   @keyframes lppBlink{50%{opacity:0}}
-  #lppNotif{position:absolute;right:96px;top:-26px;font-size:13px;transition:opacity .4s;opacity:0;background:#000;padding:2px 8px;border:1px solid currentColor;border-radius:4px}
+  #lppNotif{position:absolute;right:110px;top:-28px;font-size:13px;transition:opacity .4s;opacity:0;background:#000;padding:2px 8px;border:1px solid currentColor;border-radius:3px}
   body:has(#lppEcran) #aiFab,body:has(#lppEcran) #newsBar{display:none!important}
-  #lppAide{flex:none;width:56px;border:0;border-left:2px solid #39ff14;background:#000;color:#39ff14;font-size:24px;font-weight:700;cursor:pointer;font-family:inherit}
-  #lppMic{flex:none;width:84px;border:0;border-left:2px solid #39ff14;background:#000;color:#39ff14;font-size:26px;cursor:pointer}
-  #lppMic.on{background:#39ff14;color:#000;animation:lppPulse 1.4s infinite}
-  @keyframes lppPulse{50%{box-shadow:inset 0 0 0 6px #000}}
+  #lppBoutons{flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;border-left:1px solid #1f6f12}
+  .lpb{width:40px;height:40px;border-radius:50%;border:1px solid #39ff14;background:transparent;color:#39ff14;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .2s,color .2s}
+  .lpb:hover{background:rgba(57,255,20,.12)}
+  .lpb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #lppMic.on{background:#39ff14;color:#000;box-shadow:0 0 0 0 rgba(57,255,20,.6);animation:lppPulse 1.4s infinite}
+  @keyframes lppPulse{70%{box-shadow:0 0 0 10px rgba(57,255,20,0)}100%{box-shadow:0 0 0 0 rgba(57,255,20,0)}}
+  .lpinfo{font-size:13px;color:#8a8a8a;min-height:18px;margin-bottom:6px}
+  .lpmemo{border:1px solid #39ff14;padding:12px 14px;margin-bottom:12px;background:#050505}
+  .lpm{border-collapse:collapse;font-size:13px;line-height:1.6}.lpm td{padding:1px 18px 1px 0;color:#ccc;vertical-align:top}.lpm td:first-child{color:#39ff14}.lpm .t{color:#8a8a8a!important;padding-top:8px}
+  #lppGrille{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;height:calc(100% - 26px);min-height:300px}
+  .lpcase{border:1px solid #1f6f12;display:flex;flex-direction:column;min-width:0;min-height:0;padding:6px 10px}
+  .lpct{font-size:13px;font-weight:700;color:#e6e6e6;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lpn{display:inline-block;min-width:18px;text-align:center;background:#39ff14;color:#000;border-radius:3px;margin-right:4px}
+  .lpcc{flex:1;min-height:0;position:relative}.lpleg{font-size:12px;color:#ccc;margin-bottom:2px}
+  .lpt{width:100%;border-collapse:collapse;font-size:12px}.lpt th{position:sticky;top:0;background:#000;color:#39ff14;text-align:left;border-bottom:1px solid #1f6f12;padding:3px 6px}.lpt td{padding:2px 6px;border-bottom:1px solid #111;color:#ddd}
   </style>
   <div id="lppEcran"><div id="lppSortie"></div>
    <div id="lppBarre"><span id="lppNotif"></span>
     <div id="lppZone" tabindex="0" title="Tu peux aussi taper ton ordre ici (Entrée = exécuter)"><span class="pr">C:\\LABO+&gt;</span><span id="lppTxt"></span><span id="lppCur"></span></div>
-    <button id="lppAide" title="Mémo des commandes (F1)">?</button><button id="lppMic" title="Activer le micro">🎙</button></div></div>`;
+    <div id="lppBoutons"><button class="lpb" id="lppRot" title="Tourner l’écran (plein écran)" style="display:none"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" transform="rotate(-45 12 12)"/><path d="M3 9a9 9 0 0 1 6-6M21 15a9 9 0 0 1-6 6"/></svg></button><button class="lpb" id="lppAide" title="Mémo des commandes (F1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="lpb" id="lppMic" title="Activer le micro"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></svg></button></div></div></div>`;
   const lpCaler=()=>{const e=$('lppEcran');if(!e)return;const h=document.querySelector('header.top'),nb=document.getElementById('newsBar');e.style.top=(h?Math.round(h.getBoundingClientRect().bottom):64)+'px';e.style.bottom=(nb&&nb.offsetParent!==null?nb.offsetHeight:0)+'px'};
-  lpCaler();window.onresize=lpCaler;setTimeout(lpCaler,800);
+  lpCaler();window.onresize=()=>{lpCaler();clearTimeout(lpCaler.t);lpCaler.t=setTimeout(()=>{if($('lppGrille'))lpRendreSortie()},250)};setTimeout(lpCaler,800);
   lpRendreSortie();
   $('lppMic').onclick=()=>lpMicro(!LPP.ecoute);
   $('lppAide').onclick=()=>{LPP.memo=!LPP.memo;lpRendreSortie()};
+  // téléphone : permettre la rotation de l'écran sur cette page (l'appli installée est bloquée en portrait ailleurs)
+  const tel=matchMedia('(pointer:coarse)').matches;if(tel){$('lppRot').style.display='';try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('any').catch(()=>{})}catch(e){}}
+  $('lppRot').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation.lock('any');lpNotif('⟳  Rotation activée : tourne ton téléphone')}catch(e){try{await screen.orientation.lock('landscape');lpNotif('⟳  Écran en paysage')}catch(e2){lpNotif('La rotation n’est pas permise par ce téléphone',false)}}setTimeout(lpRendreSortie,400)};
   if(LPP.ecoute)lpMicro(true);
   const z=$('lppZone');z.focus();
   z.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
