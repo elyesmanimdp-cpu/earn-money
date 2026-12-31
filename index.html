@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=111d783067"></script>
+<script src="data.js?v=034d2a55da"></script>
 <script>
 
 </script>
@@ -3802,6 +3802,7 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td colspan="2" class="t">ORDRES (suivis de « exécuter ») — chaque ordre ajoute un graphique, l’écran en garde 4</td></tr>
 <tr><td>courbe de la STB du 1er au 21 décembre</td><td>périodes : en décembre, de mars à juin 2025, depuis janvier 2022, en 2024, depuis 2023, ce mois-ci, le mois dernier, cette semaine, cette année, 20 séances, 3 mois, 1 an, depuis le début de l’année</td></tr>
 <tr><td>courbe de la Banque de Tunisie · courbe de Délice · de Poulina</td><td>les noms complets des sociétés et les sigles épelés (« s t b ») sont reconnus</td></tr>
+<tr><td>graphique 1 sur six mois · période du graphique 2 depuis janvier 2025</td><td>change la période d’un graphique déjà affiché</td></tr>
 <tr><td>ajoute la BNA (au graphique 1)</td><td>une valeur de plus sur la même courbe (base 100)</td></tr>
 <tr><td>courbe de la BIAT en décembre avec les actualités · ajoute les actualités</td><td>un point par actualité sur l’axe des dates (vert bonne, rouge mauvaise, jaune neutre) : survole pour lire, clique pour ouvrir</td></tr>
 <tr><td>courbe de la BIAT en séance · séance du 30 décembre de la BNA</td><td>la courbe pendant la séance, à partir des relevés (environ toutes les 2 minutes)</td></tr>
@@ -3877,6 +3878,12 @@ function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){if(Date.now()-(LPP.c
   const actu=/\b(actualite|actualites|actu|actus|news|nouvelles|informations)\b/.test(t);
   if(actu&&!n){const num=lpNumero(t),C=num?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type==='courbe');if(!C||C.type!=='courbe')return lpNonCompris(ordre,'Pas de courbe pour placer les actualités');
     C.actus=true;LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('📰  Actualités placées sur la courbe');return}
+  // changer la période d'un graphique affiché : « graphique 1 sur six mois », « change la période du graphique 2 depuis janvier 2025 »
+  {const num=lpNumero(t),per=lpPeriode(t),dts=lpDates(t);
+   if((num!=null||/\b(periode|duree)\b/.test(t))&&(per||dts)&&!/\b(ajoute|tableau|camembert)\b/.test(t)&&(!n||num!=null)){
+    const P=num!=null?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type!=='seance');if(!P||P.type==='seance')return lpNonCompris(ordre,'Pas de graphique à modifier');
+    const bo=lpBornes(P.series[0],dts,per);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');P.d0=D[bo[0]];P.d1=D[bo[1]];P.news=undefined;
+    LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`🗓  Graphique ${LPP.pan.indexOf(P)+1} : du ${dfr(P.d0)} au ${dfr(P.d1)}`);return}}
   // relevés de la séance (toutes les 2 minutes environ) : « courbe de la BIAT en séance », « relevé horaire de la BNA aujourd'hui », « séance du 30 décembre »
   if(/\b(seance du jour|en seance|intraday|releve|releves|horaire|heure par heure|minute|aujourd hui|cours de la seance|de la seance|pendant la seance)\b/.test(t)&&!/\bseances\b/.test(t)){
     if(!n)return demander();const dt1=lpDates(t);const jour=dt1&&dt1[0]===dt1[1]?dt1[0]:(t.match(/\ble (\d{1,2}|1er|premier) (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/)?(()=>{const q=t.match(/\ble (\d{1,2}|1er|premier) (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/),z=x=>String(x).padStart(2,'0');return `${(D[LAST]||'2026').slice(0,4)}-${z(LP_MOIS[q[2]])}-${z(/^\d+$/.test(q[1])?+q[1]:1)}`})():null);
