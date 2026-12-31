@@ -3934,6 +3934,11 @@ function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now
   const r=lpFormule(t);let calc='';
   if(r&&!(r.o==='mean'&&r.d==='c'&&!/moyen/.test(t))){const o=labRun(n,A,b,r);calc=`${esc(labLabel(r))} : <b>${labFmt(LAB_DATA[r.d][1],o.res,r.o)}</b>${o.ecart!=null?` (écart ${pct(o.ecart)})`:''}`}
   lpAjouterPanneau({type:'courbe',series:noms,d0:D[A],d1:D[b],calc,pos:null,actus:actu,mm:mms.length?mms:undefined,ind:inds.length?inds:undefined});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('▶  Ordre exécuté')}
+/* si un ordre modifie un graphique caché par un autre en plein écran, on sort du plein écran pour le montrer */
+const lpExecuterBase=lpExecuter;
+lpExecuter=function(){const av=LPP.pan.map(p=>JSON.stringify([p.series,p.d0,p.d1,p.mm,p.ind,p.actus])),n0=LPP.pan.length;lpExecuterBase();
+  const plein=LPP.pan.find(x=>x.pos==='plein');if(!plein)return;const touche=LPP.pan.find((p,i)=>i<n0&&av[i]!==JSON.stringify([p.series,p.d0,p.d1,p.mm,p.ind,p.actus]));
+  if(touche&&touche!==plein){plein.pos=null;lpRendreSortie()}};
 /* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
 function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
   const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
