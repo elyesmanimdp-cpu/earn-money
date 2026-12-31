@@ -3818,17 +3818,17 @@ const LP_CORR=[
  [/(?<![\wÀ-ÿ])(?:et |les |l')?(?:ex[ée]cut[\wÀ-ÿ]*|exe ?cut[\wÀ-ÿ]*|ex[ée] cut[\wÀ-ÿ]*|egz[ée]kut[\wÀ-ÿ]*|x[ée]cut[\wÀ-ÿ]*|z[ée]cut[\wÀ-ÿ]*|ex[ée]quot[\wÀ-ÿ]*|ex[ée]cu t[ée]e?s?|l[ée]s? cut[ée]r?|ex[ée]cuter?s?)(?![\wÀ-ÿ])/gi,'exécuter'],
  [/(?<![\wÀ-ÿ])(?:supprim[\wÀ-ÿ]*|efface[rz]?|effacé)\s+(?:et|é|ét|tous|tout|toute|toutes|tou|toux|tour)(?![\wÀ-ÿ])/gi,'supprimer tout'],
  [/(?<![\wÀ-ÿ])(?:corbeaux?|courbes?|courbent|coubes?|courb[ée]e?s?|cour be|kourbe)(?![\wÀ-ÿ])/gi,'courbe'],
- [/(?<![\wÀ-ÿ])(?:tablo|tableaux|ta beau|tabl[ée]au)(?![\wÀ-ÿ])/gi,'tableau'],[/(?<![\wÀ-ÿ])(?:camemberts?|kamembert|camemb[èe]re?|camembaire)(?![\wÀ-ÿ])/gi,'camembert'],
+ [/(?<![\wÀ-ÿ])(?:tablo|tableaux|ta beau|tabl[ée]au|tableaud|table eau|tabeau|tablot|ta blot|tableau\.)(?![\wÀ-ÿ])/gi,'tableau'],[/(?<![\wÀ-ÿ])(?:camemberts?|kamembert|camemb[èe]re?|camembaire)(?![\wÀ-ÿ])/gi,'camembert'],
  [/(?<![\wÀ-ÿ])(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|dix-huit|vingt)\s+(?:moi|mon|moins|mois-ci)(?![\wÀ-ÿ])/gi,'$1 mois'],
  [/(?<![\wÀ-ÿ])(\d+|un|une|deux|trois|cinq|dix|vingt|trente|quarante|cinquante|soixante|cent)\s+(?:sciences?|s[ée]ances?|c[ée]ances?|s[ée]ance)(?![\wÀ-ÿ])/gi,'$1 séances'],
- [/(?<![\wÀ-ÿ])(?:un an|1 ans|un ans|un temps|un tan)(?![\wÀ-ÿ])/gi,'un an'],
+ [/(?<![\wÀ-ÿ])(?:un an|1 ans|un ans|un temps|un tan|un âne|un ane|un anne|un ânes|un en|un and|un ant)(?![\wÀ-ÿ])/gi,'un an'],
  [/(?<![\wÀ-ÿ])(?:graphiques?|graphes?|graph)\s+(?:numéro\s+)?(?:hein|in|un|1er|premier)(?![\wÀ-ÿ])/gi,'graphique 1'],[/(?<![\wÀ-ÿ])(?:graphiques?|graphes?)\s+(?:numéro\s+)?(?:deux|2)(?![\wÀ-ÿ])/gi,'graphique 2'],
  [/(?<![\wÀ-ÿ])(?:graphiques?|graphes?)\s+(?:numéro\s+)?(?:trois|troie|3)(?![\wÀ-ÿ])/gi,'graphique 3'],[/(?<![\wÀ-ÿ])(?:graphiques?|graphes?)\s+(?:numéro\s+)?(?:quatre|cat|catre|4)(?![\wÀ-ÿ])/gi,'graphique 4'],
  [/(?<![\wÀ-ÿ])(?:m[ée]mo|m[ée]mos|m[ée]mot|mais mots?|mes mots?|mes maux|m[ée]m[ée]au|mimos?|m[iy]mo|memot|m[ée]h? ?mo)(?![\wÀ-ÿ])/gi,'mémo'],
  [/(?<![\wÀ-ÿ])(?:réduit|réduis|réduire|r[ée]duits?|r[ée]duise)(?![\wÀ-ÿ])/gi,'réduis'],[/(?<![\wÀ-ÿ])(?:agrandit|agrandis|agrandir|agrandi|agrandissent)(?![\wÀ-ÿ])/gi,'agrandis'],
  [/(?<![\wÀ-ÿ])(?:déplacé|déplacer|déplace|d[ée]placez|d[ée]plass?e)(?![\wÀ-ÿ])/gi,'déplace'],
  [/(?<![\wÀ-ÿ])à gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à gauches?(?![\wÀ-ÿ])/gi,'à gauche'],[/(?<![\wÀ-ÿ])à droite?s?(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a droite(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à droit(?![\wÀ-ÿ])/gi,'à droite'],
- [/(?<![\wÀ-ÿ])(?:b\.?\s?i\.?\s?a\.?\s?t\.?|biate?|biatte|byat|biaa?t)(?![\wÀ-ÿ])/gi,'BIAT'],
+ [/(?<![\wÀ-ÿ])(?:b\.?\s?i\.?\s?a\.?\s?t\.?|biate?|biatte|byat|biaa?t|biatt+|biat+s?|biah?t|biad|byatt?)(?![\wÀ-ÿ])/gi,'BIAT'],
  [/(?<![\wÀ-ÿ])(de la|la|à la|de|du) (?:bien s[uû]rs?|bia sur|bi a|bia|biat?e)(?![\wÀ-ÿ])/gi,'$1 BIAT'],
  [/(?<![\wÀ-ÿ])(?:la |le |l')?(?:appli|applis|plie|pli) (hauts?|bas)(?![\wÀ-ÿ])/gi,'le plus $1'],
  [/(?<![\wÀ-ÿ])(?:de |du )?(?:la |l'|l |à la |de la )?(?:lab[iy][a-zàâçéèêëîïôûù']*|l'?ab[iy]a[a-z]*|l'?habi(?:ll?age|ett?es?|ates?|at|ère|ere|ais|et)|la bi(?:ette?s?|ère|ere|ais|llette|llet))(?![\wÀ-ÿ])/gi,' de la BIAT'],
@@ -3853,7 +3853,12 @@ const LP_CORR=[
  [/(?<![\wÀ-ÿ])(?:o\.?\s?b\.?\s?v\.?|obv|eau b v|au bévé|obé vé)(?![\wÀ-ÿ])/gi,'OBV'],
  [/(?<![\wÀ-ÿ])(?:a\.?\s?t\.?\s?r\.?|atr)(?![\wÀ-ÿ])/gi,'ATR'],
  [/(?<![\wÀ-ÿ])(?:m\.?\s?m\.?|mm|même|mêmes|aime aime|emme emme|em em|haine haine|ème ème|moyennes? mobiles?(?: sur| de)?(?: les)?)\s*(\d+|vingt|cinquante|deux cents?|cent|vingt séances|cinquante séances)(?![\wÀ-ÿ])/gi,(x,n)=>'MM '+({vingt:20,cinquante:50,cent:100,'deux cent':200,'deux cents':200}[n.replace(/ séances/,'')]||parseInt(n))]];
-function lpCorriger(x){let y=String(x||'');for(const [r,v] of LP_CORR)y=y.replace(r,v);return y.replace(/\s+/g,' ').trim()}
+/* noms complets des sociétés (« Banque de Tunisie », « Banque Nationale Agricole »…) → leur sigle, du plus long au plus court : « Banque de Tunisie et des Emirats » (BTE) avant « Banque de Tunisie » (BT) */
+let LP_COMPLETS=null;
+function lpNomsComplets(){if(LP_COMPLETS)return LP_COMPLETS;const N=LP_NOMS();const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  LP_COMPLETS=Object.entries(typeof NOM_COMPLET!=='undefined'?NOM_COMPLET:{}).filter(([k,v])=>N.includes(k)&&String(v).trim().toLowerCase()!==k.toLowerCase()&&/\s/.test(String(v).trim())).sort((a,b)=>String(b[1]).length-String(a[1]).length)
+    .map(([k,v])=>[new RegExp('(?<![\\wÀ-ÿ])'+esc(String(v).trim()).replace(/\s+/g,'\\s+').replace(/[eéèê]/gi,'[eéèê]').replace(/[aàâ]/gi,'[aàâ]')+'(?![\\wÀ-ÿ])','gi'),k]);return LP_COMPLETS}
+function lpCorriger(x){let y=String(x||'');for(const [r,v] of LP_CORR)y=y.replace(r,v);try{for(const [r,k] of lpNomsComplets())y=y.replace(r,k)}catch(e){}return y.replace(/\s+/g,' ').trim()}
 /* parmi les variantes proposées par la reconnaissance, garder celle qui contient le plus de mots connus */
 function lpMeilleure(alts){let best=alts[0]||'',bs=-1;for(const a of alts){const t=lpNorm(lpCorriger(a));let sc=0;
   if(/\b(courbe|tableau|camembert|graphique|ajoute|executer|memo|ecran|seance|actualites|moyenne|somme|volume)\b/.test(t))sc+=2;if(lpActions(t).length)sc+=3;if(lpPeriode(t)||lpDates(t))sc+=1;if(sc>bs){bs=sc;best=a}}return best}
@@ -4082,7 +4087,9 @@ function lpAjouterPanneau(P){LPP.pan.forEach(x=>{if(x.pos==='plein')x.pos=null})
 /* Partie 1 : ordres simples ; l'IA viendra en partie 2 */
 /* dans un long texte (la barre a écouté une discussion), garder seulement le dernier ordre */
 const LP_DEBUT=/^(courbe|tableau|camembert|disque|graphique|graphe|ajoute|ajouter|rajoute|moyenne|somme|combien|volatilite|mediane|releve|change|enleve|retire|trace|tracer|affiche|montre)$/;
-function lpDernierOrdre(txt){const w=txt.split(/\s+/).filter(Boolean);if(w.length<=14)return txt.trim();let k=-1;for(let i=w.length-1;i>=0;i--){if(LP_DEBUT.test(lpNorm(w[i]))){k=i;break}}
+/* mots parasites en tête (voix de l'appel ou du bureau : « je note », « bien reçu », « mm-hm »…) : retirés avant de lire l'ordre, pour ne pas fabriquer une fausse valeur (« note » ≈ SOTEMAIL) */
+const LP_PARASITES=/^(?:(?:je note|bien reçu|bien recu|reçu|recu|compris|d'accord|d accord|je t'écoute|je t ecoute|je t'écoute continue|continue|mm-?hm+|mmh+|hum+|euh+|ok|okay|voilà|voila|alors|donc|et puis|c'est bon|c est bon|vas-y|vas y|je suis là|je suis la|je le transmets|je transmets|oui|non|bon|bien|merci)\s+)+/i;
+function lpDernierOrdre(txt){txt=String(txt||'').trim();for(let i=0;i<3;i++){const r=txt.replace(LP_PARASITES,'');if(r===txt||!r)break;txt=r}const w=txt.split(/\s+/).filter(Boolean);if(w.length<=14)return txt.trim();let k=-1;for(let i=w.length-1;i>=0;i--){if(LP_DEBUT.test(lpNorm(w[i]))){k=i;break}}
   // « cours de la BIAT… » : « cours » ouvre l'ordre s'il est juste avant la valeur (et pas « moyenne du cours »)
   for(let i=w.length-1;i>Math.max(k,0);i--){if(/^cours$/.test(lpNorm(w[i]))&&!/^(du|de|des)$/.test(lpNorm(w[i-1]||''))){k=i;break}}
   return k>=0?w.slice(k).join(' '):w.slice(-14).join(' ')}
