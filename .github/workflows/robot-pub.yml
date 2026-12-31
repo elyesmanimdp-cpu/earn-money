@@ -1,0 +1,54 @@
+name: Robot - vidéo publicitaire de l'appli
+
+# Lancé à la main seulement (onglet Actions > « Robot - vidéo publicitaire de l'appli » > Run workflow).
+# Le robot construit le site, le visite avec un compte de démonstration fictif (local, aucun compte sur le serveur),
+# filme les rubriques, ajoute la voix de Denise et les sous-titres, puis envoie la vidéo par e-mail à l'admin.
+# Rien n'est publié sur Facebook, Instagram ou TikTok.
+
+on:
+  workflow_dispatch:
+    inputs:
+      voix:
+        description: 'Voix (edge-tts)'
+        type: string
+        default: 'fr-FR-DeniseNeural'
+      email:
+        description: 'Envoyer la vidéo par e-mail à l admin'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  pub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Outils (ffmpeg, voix, navigateur)
+        run: |
+          sudo apt-get install -y -qq ffmpeg poppler-utils fonts-noto-color-emoji > /dev/null
+          pip install --quiet edge-tts numpy pillow playwright
+      - name: Construire le site
+        run: python scripts/update.py --build-only
+      - name: Filmer la vidéo
+        run: python scripts/robot/pub_video.py --voix "${{ inputs.voix }}" --chrome /usr/bin/google-chrome --sortie "sortie/Earn Money pub $(TZ=Africa/Tunis date +%Y-%m-%d).mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-pub
+          path: sortie/
+      - name: Envoyer par e-mail
+        if: ${{ inputs.email }}
+        continue-on-error: true
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+        run: |
+          shopt -s nullglob
+          F=(sortie/*.mp4)
+          python scripts/robot/envoi_email.py "Earn Money Robot : vidéo publicitaire du $(TZ=Africa/Tunis date '+%d/%m/%Y')" "${F[@]}"
