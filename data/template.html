@@ -4003,6 +4003,8 @@ function lpTableauCmd(t){if(t.split(' ').length>22)return false;
 function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
   /* « applique la formule … ajoute la colonne … » : ordre de colonne/ligne collé à la fin → séparé */
   {const r=m.match(/^(.+?)\s+((?:ajoute|ajouter|enlève|enlever|retire)\s+(?:la|le|les|une|un)\s+(?:colonnes?|lignes?)\b.*)$/i);if(r&&r[1].split(/\s+/).length>=3){lpMorceau(r[1]);lpMorceau(r[2]);return}}
+  /* « graphique 1 sur 3 mois camembert des… » : nouvel ordre collé après un ordre de graphique → séparé */
+  {const r=m.match(/^(graphiques?\s+\d+\b.+?)\s+((?:courbes?|tableau|camembert|relevé)\s+(?:de|du|des|d')\b.*)$/i);if(r){lpMorceau(r[1]);lpMorceau(r[2]);return}}
   /* « ajoute les actualités courbe de la STB… » : deux ordres collés par la dictée → traités l'un après l'autre */
   {const r=m.match(/^((?:ajoute|ajouter|enlève|enlever|retire|réduis|agrandis|déplace|trie|ferme)\b.+?)\s+((?:courbe|tableau|camembert|relevé)\s+(?:de|du|des|d')\b.*)$/i);if(r){lpMorceau(r[1]);lpMorceau(r[2]);return}}
   /* « ajoute le RSI réduit » : un ordre de mise en page collé à la fin d'une autre phrase est traité à part */
