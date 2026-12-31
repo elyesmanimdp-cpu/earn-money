@@ -3766,6 +3766,8 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>courbe de la Banque de Tunisie · courbe de Délice · de Poulina</td><td>les noms complets des sociétés et les sigles épelés (« s t b ») sont reconnus</td></tr>
 <tr><td>ajoute la BNA (au graphique 1)</td><td>une valeur de plus sur la même courbe (base 100)</td></tr>
 <tr><td>courbe de la BIAT en décembre avec les actualités · ajoute les actualités</td><td>un point par actualité sur l’axe des dates (vert bonne, rouge mauvaise, jaune neutre) : survole pour lire, clique pour ouvrir</td></tr>
+<tr><td>courbe de la BIAT en séance · séance du 30 décembre de la BNA</td><td>la courbe pendant la séance, à partir des relevés (environ toutes les 2 minutes)</td></tr>
+<tr><td>relevé horaire de la BIAT aujourd’hui</td><td>tableau des relevés de la séance : heure, cours, écart, volume</td></tr>
 <tr><td>tableau de la BIAT sur 20 séances</td><td>tableau des séances : date, cours, variation, volume</td></tr>
 <tr><td>camembert des volumes de BIAT, STB et BNA sur 1 mois</td><td>graphique en disque : part de chaque valeur dans les capitaux échangés</td></tr>
 <tr><td>moyenne du cours de SFBT sur 3 mois</td><td>calculs : moyenne, somme, plus haut, plus bas, volatilité, séances en hausse…</td></tr>
@@ -3835,11 +3837,15 @@ function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){if(Date.now()-(LPP.c
   const actu=/\b(actualite|actualites|actu|actus|news|nouvelles|informations)\b/.test(t);
   if(actu&&!n){const num=lpNumero(t),C=num?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type==='courbe');if(!C||C.type!=='courbe')return lpNonCompris(ordre,'Pas de courbe pour placer les actualités');
     C.actus=true;LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('📰  Actualités placées sur la courbe');return}
+  // relevés de la séance (toutes les 2 minutes environ) : « courbe de la BIAT en séance », « relevé horaire de la BNA aujourd'hui », « séance du 30 décembre »
+  if(/\b(seance du jour|en seance|intraday|releve|releves|horaire|heure par heure|minute|aujourd hui|cours de la seance|de la seance|pendant la seance)\b/.test(t)&&!/\bseances\b/.test(t)){
+    if(!n)return demander();const dt1=lpDates(t);const jour=dt1&&dt1[0]===dt1[1]?dt1[0]:(t.match(/\ble (\d{1,2}|1er|premier) (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/)?(()=>{const q=t.match(/\ble (\d{1,2}|1er|premier) (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/),z=x=>String(x).padStart(2,'0');return `${(D[LAST]||'2026').slice(0,4)}-${z(LP_MOIS[q[2]])}-${z(/^\d+$/.test(q[1])?+q[1]:1)}`})():null);
+    lpAjouterPanneau({type:'seance',series:noms,jour,vue:/\b(tableau|releve|releves|liste)\b/.test(t)&&!/\bcourbe\b/.test(t)?'tableau':'courbe',pos:null});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('⏱  Relevés de la séance');return}
   // « ajoute la BNA (au graphique 1) »
   if(/\b(ajoute|ajouter|ajoutez|rajoute|superpose|meme courbe)\b/.test(t)&&!/\b(tableau|camembert|disque)\b/.test(t)){
-    const num=lpNumero(t),C=num?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type==='courbe');
-    if(!C||C.type!=='courbe')return lpNonCompris(ordre,'Pas de courbe à compléter');if(!n)return demander();
-    noms.forEach(x=>{if(!C.series.includes(x))C.series.push(x)});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`➕  ${noms.join(', ')} ajouté à la courbe`);return}
+    const num=lpNumero(t),C=num?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type==='courbe'||x.type==='seance');
+    if(!C||(C.type!=='courbe'&&C.type!=='seance'))return lpNonCompris(ordre,'Pas de courbe à compléter');if(!n)return demander();
+    noms.forEach(x=>{if(!C.series.includes(x))C.series.push(x)});if(C.type==='seance'){C.pts=null;C.charge=0}LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`➕  ${noms.join(', ')} ajouté à la courbe`);return}
   // camembert des volumes
   if(/\b(camembert|disque|secteur|secteurs|repartition|circulaire)\b/.test(t)){
     const L=noms.length?noms:(([...LPP.pan].reverse().find(x=>x.type==='courbe')||{}).series||[]);if(L.length<2){if(!L.length)return demander();return lpNonCompris(ordre,'Il faut au moins deux valeurs pour un camembert')}
@@ -3861,14 +3867,34 @@ function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;co
   P.forEach(x=>{const q=x.pos&&area[x.pos]?x.pos:libres.shift();out.set(x,q?area[q]:'none')});
   // une case seule sur sa ligne s'étale en largeur
   return out}
-function lpTitre(P,i){const per=`du ${dfr(P.d0)} au ${dfr(P.d1)}`;return`<span class="lpn">${i+1}</span> ${P.type==='camembert'?'Capitaux échangés':P.type==='tableau'?'Séances':'Courbe'} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${per}</span>`}
+function lpTitre(P,i){if(P.type==='seance')return`<span class="lpn">${i+1}</span> Séance ${P.vue==='tableau'?'(relevés)':''} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${P.jour?dfr(P.jour):'dernière séance'}</span>`;const per=`du ${dfr(P.d0)} au ${dfr(P.d1)}`;return`<span class="lpn">${i+1}</span> ${P.type==='camembert'?'Capitaux échangés':P.type==='tableau'?'Séances':'Courbe'} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${per}</span>`}
 function lpRendreSortie(){const o=$('lppSortie');if(!o)return;const G=lpGrille();
   o.innerHTML=(LPP.memo?`<div class="lpmemo">${LP_MEMO}</div>`:'')+
     `<div class="lpinfo">${LPP.msg||(LPP.dernier?`Dernier ordre : « ${esc(LPP.dernier)} »`:'')}</div>`+
     (LPP.pan.length?`<div id="lppGrille">${LPP.pan.map((P,i)=>`<div class="lpcase" data-i="${i}" style="grid-area:${G.get(P)};${G.get(P)==='none'?'display:none':''}"><div class="lpct">${lpTitre(P,i)}</div><div class="lpcc" id="lppC${i}"></div></div>`).join('')}</div>`
       :(LPP.memo?'':`<div style="color:#555;text-align:center;margin-top:12vh;font-size:15px">Écran prêt.<br>Active le micro et donne ton ordre, puis dis « exécuter ».<br>Dis « mémo » pour voir les commandes.</div>`));
   lpAfficher();LPP.pan.forEach((P,i)=>{const el=$('lppC'+i);if(!el||G.get(P)==='none')return;try{lpDessiner(P,el)}catch(e){console.warn(e);el.innerHTML='<div style="color:#8a8a8a">Affichage indisponible.</div>'}})}
-function lpDessiner(P,el){const A=D.findIndex(d=>d>=P.d0);let b=D.length-1;while(b>0&&D[b]>P.d1)b--;const H=Math.max(140,el.clientHeight-28);
+/* relevés de la séance lus dans la table cours_seance (même source que « Bourse en direct ») */
+async function lpChargerSeance(P){try{if(typeof sb==='undefined'||!sb)throw 0;let q=sb.from('cours_seance').select('jour,at,rows').order('at',{ascending:true}).limit(400);
+    if(P.jour)q=q.eq('jour',P.jour);else{const z=await sb.from('cours_seance').select('jour').order('at',{ascending:false}).limit(1);if(z.data&&z.data[0]){P.jour=z.data[0].jour;q=q.eq('jour',P.jour)}}
+    const r=await q;if(r.error)throw r.error;const codes=DATA.codes||{},inv={};for(const k in codes)inv[codes[k]]=k;
+    P.pts=P.series.map(n=>(r.data||[]).map(sn=>{const row=(sn.rows||[]).find(x=>codes[x[0]]===n);if(!row)return null;const c=livePn(row[5]);return c>0?{at:sn.at,c,v:livePn(row[4])||0,h:livePn(row[2]),l:livePn(row[3])}:null}).filter(Boolean))}
+  catch(e){console.warn(e);P.pts=P.series.map(()=>[]);P.err='Relevés indisponibles'}lpRendreSortie()}
+function lpDessinerSeance(P,el,H){if(!P.pts){if(!P.charge){P.charge=1;lpChargerSeance(P)}el.innerHTML='<div style="color:#8a8a8a">Chargement des relevés…</div>';return}
+  const hm=a=>new Date(a).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Tunis'});
+  if(!P.pts.some(x=>x.length)){el.innerHTML=`<div style="color:#8a8a8a">${P.err||'Aucun relevé pour cette séance'}${P.jour?' ('+dfr(P.jour)+')':''}. Les relevés sont faits pendant la séance (environ toutes les 2 minutes).</div>`;return}
+  if(P.vue==='tableau'){const L=P.pts[0];let prev=null;const rows=L.map(x=>{const v=prev?x.c/prev-1:null;prev=x.c;return`<tr><td>${hm(x.at)}</td><td class="num">${px(x.c)}</td><td class="num ${v>0?'up':v<0?'down':''}">${v==null?'–':pct(v)}</td><td class="num">${F0.format(x.v)}</td></tr>`});
+    el.innerHTML=`<div style="height:100%;overflow:auto"><table class="lpt"><thead><tr><th>Heure</th><th class="num">Cours</th><th class="num">Écart</th><th class="num">Volume cumulé</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;return}
+  const W=Math.max(300,el.clientWidth),Hh=Math.max(120,H-24),pl=8,pr=60,multi=P.series.length>1;
+  const t0=Math.min(...P.pts.filter(x=>x.length).map(x=>+new Date(x[0].at))),t1=Math.max(...P.pts.filter(x=>x.length).map(x=>+new Date(x[x.length-1].at)));
+  const val=(L,x)=>multi?x.c/L[0].c*100:x.c;let lo=Infinity,hi=-Infinity;P.pts.forEach(L=>L.forEach(x=>{const v=val(L,x);lo=Math.min(lo,v);hi=Math.max(hi,v)}));if(hi===lo){hi+=1;lo-=1}
+  const X=a=>pl+(+new Date(a)-t0)/Math.max(1,t1-t0)*(W-pl-pr),Y=v=>6+(hi-v)/(hi-lo)*(Hh-26);let sv='';
+  [lo,(lo+hi)/2,hi].forEach(v=>{sv+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1a1a1a"/><text x="${W-pr+6}" y="${Y(v)+4}" fill="#8a8a8a" font-size="11">${multi?F2.format(v):px(v)}</text>`});
+  for(let k=0;k<=4;k++){const a=t0+(t1-t0)*k/4;sv+=`<text x="${pl+(W-pl-pr)*k/4}" y="${Hh-4}" fill="#8a8a8a" font-size="11" text-anchor="${k===0?'start':k===4?'end':'middle'}">${hm(a)}</text>`}
+  P.pts.forEach((L,k)=>{if(!L.length)return;sv+=`<polyline fill="none" stroke="${LP_COUL[k%LP_COUL.length]}" stroke-width="1.8" points="${L.map(x=>X(x.at).toFixed(1)+','+Y(val(L,x)).toFixed(1)).join(' ')}"/>`});
+  const leg=P.series.map((n,k)=>{const L=P.pts[k];if(!L.length)return`<span style="color:${LP_COUL[k%LP_COUL.length]}">■ ${esc(n)}</span> pas de relevé`;const v=L[L.length-1].c/L[0].c-1;return`<span style="color:${LP_COUL[k%LP_COUL.length]}">■ ${esc(n)}</span> ${px(L[0].c)} → ${px(L[L.length-1].c)} DT <span class="${v>0?'up':v<0?'down':''}">${pct(v)}</span> · ${L.length} relevés`}).join(' &nbsp; ');
+  el.innerHTML=`<div class="lpleg">${leg}${multi?' <span style="color:#8a8a8a">· base 100</span>':''}</div><svg width="${W}" height="${Hh}">${sv}</svg>`}
+function lpDessiner(P,el){if(P.type==='seance')return lpDessinerSeance(P,el,Math.max(140,el.clientHeight-28));const A=D.findIndex(d=>d>=P.d0);let b=D.length-1;while(b>0&&D[b]>P.d1)b--;const H=Math.max(140,el.clientHeight-28);
   if(P.type==='tableau'){const n=P.series[0],S=DATA.stocks[n],rows=[];let prev=null;for(let i=A;i<=b;i++){if(S.c[i]==null)continue;const v=prev?S.c[i]/prev-1:null;rows.push(`<tr><td>${dfr(D[i])}</td><td class="num">${px(S.c[i])}</td><td class="num ${v>0?'up':v<0?'down':''}">${v==null?'–':pct(v)}</td><td class="num">${F0.format(S.v[i]||0)}</td></tr>`);prev=S.c[i]}
     el.innerHTML=`<div style="height:100%;overflow:auto"><table class="lpt"><thead><tr><th>Date</th><th class="num">Cours</th><th class="num">Variation</th><th class="num">Volume</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;return}
   if(P.type==='camembert'){const parts=P.series.map((n,k)=>{const S=DATA.stocks[n];let x=0;for(let i=A;i<=b;i++)if(S.c[i]!=null)x+=(S.v[i]||0)*S.c[i];return{n,x,c:LP_COUL[k%LP_COUL.length]}}),tot=parts.reduce((s,q)=>s+q.x,0)||1;
