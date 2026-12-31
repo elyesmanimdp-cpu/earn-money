@@ -3883,7 +3883,7 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>« ferme le graphique 2 »</td><td>enlève un seul graphique</td></tr>
 <tr><td>« déplace le graphique 1 en haut à gauche »</td><td>positions : en haut / en bas, à gauche / à droite</td></tr>
 <tr><td>« agrandis le graphique 2 » · « réduis le graphique 1 »</td><td>plein écran / un quart de l’écran</td></tr>
-<tr><td>« annuler »</td><td>enlève le dernier graphique ajouté</td></tr>
+<tr><td>« annuler »</td><td>annule le dernier changement (un graphique ajouté, un indicateur, une colonne, un tri…), un par un</td></tr>
 <tr><td>ajoute la colonne RSI · colonne MM 50 · colonne plus haut</td><td>ajoute des colonnes au dernier tableau (ou « au tableau 2 ») : cours, variation, volume, capitaux, plus haut, plus bas, amplitude, MM 20/50/100/200, RSI, MACD, signal, ADX, stochastique, OBV, ATR, Bollinger sup./inf.</td></tr>
 <tr><td>enlève la colonne volume</td><td>retire une colonne</td></tr>
 <tr><td>applique la formule cours divisé par MM 50</td><td>colonne calculée : plus, moins, fois, divisé par, nombres, « ouvre / ferme la parenthèse », « pour cent »</td></tr>
@@ -4051,7 +4051,7 @@ function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
     if(k){const i={1:0,un:0,une:0,premier:0,premiere:0,2:1,deux:1,deuxieme:1,second:1,3:2,trois:2,troisieme:2}[k[1]];n=c.cands[i]}
     if(!n)n=lpAction(t);
     if(n){LPP.choix=null;LPP.txt=c.ordre+' '+n;lpNotif(`✔  ${n}`);lpExecuter();return}if(!ex){lpNotif('Dis le numéro, le nom, ou « annuler »',false);return}}
-  if(/^(annule|annuler|annulez|retour|defais|defaire)( le dernier ordre| le dernier graphique| ca)?$/.test(t)){const P=LPP.pan.pop();lpRendreSortie();lpNotif(P?'↶  Dernier graphique annulé':'Rien à annuler',!!P);return}
+  if(/^(annule|annuler|annulez|retour|defais|defaire)( le dernier ordre| le dernier graphique| ca)?$/.test(t)){lpRendreSortie();let ok=false;const H=LPP.hist||[];if(H.length){try{LPP.pan=JSON.parse(H.pop());LPP.cur=JSON.stringify(LPP.pan,(k,v)=>k[0]==='_'?undefined:v);ok=true}catch(x){}}else if(LPP.pan.length){LPP.pan.pop();LPP.cur=JSON.stringify(LPP.pan,(k,v)=>k[0]==='_'?undefined:v);ok=true}LPP.dernier='';lpRendreSortie();lpNotif(ok?'↶  Dernier changement annulé':'Rien à annuler',ok);return}
   if(/\b(ferme|fermer|fermez|cache|cacher|masque|masquer)\b/.test(t)&&/\b(memo|aide)\b/.test(t)&&t.split(' ').length<=5){LPP.memo=false;lpRendreSortie();lpNotif('Mémo fermé');return}
   /* le mémo s'ouvre seulement sur un ordre court (« mémo », « affiche le mémo ») : une phrase plus longue qui contient « mémo » (la voix de l'appel, par exemple) ne l'ouvre pas */
   if(/\b(memo|aide|liste des commandes|les commandes)\b/.test(t)&&t.split(' ').length<=4&&!/fermer|ferme|cacher|cache|pour voir/.test(t)){LPP.memo=true;lpRendreSortie();lpNotif('📋  Mémo des commandes');return}
@@ -4161,10 +4161,12 @@ function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;co
   return out}
 function lpTitre(P,i){if(P.type==='seance')return`<span class="lpn">${i+1}</span> Séance ${P.vue==='tableau'?'(relevés)':''} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${P.jour?dfr(P.jour):'dernière séance'}</span>`;const per=`du ${dfr(P.d0)} au ${dfr(P.d1)}`;return`<span class="lpn">${i+1}</span> ${P.type==='camembert'?'Capitaux échangés':P.type==='tableau'?'Séances':'Courbe'} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${per}</span>`}
 function lpRendreSortie(){const o=$('lppSortie');if(!o)return;const G=lpGrille();
+  /* historique : à chaque changement des graphiques, l'état d'avant est gardé pour « annuler » */
+  try{const e=JSON.stringify(LPP.pan,(k,v)=>k[0]==='_'?undefined:v);if(LPP.cur==null)LPP.cur=e;else if(e!==LPP.cur){(LPP.hist=LPP.hist||[]).push(LPP.cur);if(LPP.hist.length>30)LPP.hist.shift();LPP.cur=e}}catch(x){}
   o.innerHTML=(LPP.memo?`<div class="lpmemo">${LP_MEMO}</div>`:'')+
     `<div class="lpinfo">${LPP.msg||(LPP.dernier?`Dernier ordre : « ${esc(LPP.dernier)} »`:'')}</div>`+
     (LPP.pan.length?`<div id="lppGrille">${LPP.pan.map((P,i)=>`<div class="lpcase" data-i="${i}" style="grid-area:${G.get(P)};${G.get(P)==='none'?'display:none':''}"><div class="lpct">${lpTitre(P,i)}</div><div class="lpcc" id="lppC${i}"></div></div>`).join('')}</div>`
-      :(LPP.memo?'':`<div style="color:#555;text-align:center;margin-top:12vh;font-size:15px">Écran prêt.<br>Active le micro et donne ton ordre, puis dis « exécuter ».<br>Dis « mémo » pour voir les commandes.</div>`));
+      :(LPP.memo?'':`<div style="color:#555;text-align:center;margin-top:12vh;font-size:15px">Écran prêt.<br>Active le micro et donne ton ordre, puis dis « exécuter ».<br>Dis « mémo » pour voir les commandes.<br><span style="color:#777;font-size:13px;display:block;margin-top:14px">Conseil : le Labo Plus est plus confortable sur ordinateur ou sur tablette ; sur téléphone, l’affichage est plus réduit.<br>Pour la commande vocale, utilise un casque avec micro : il ne capte que ta voix.</span></div>`));
   lpAfficher();LPP.pan.forEach((P,i)=>{const el=$('lppC'+i);if(!el||G.get(P)==='none')return;try{lpDessiner(P,el)}catch(e){console.warn(e);el.innerHTML='<div style="color:#8a8a8a">Affichage indisponible.</div>'}})}
 /* relevés de la séance lus dans la table cours_seance (même source que « Bourse en direct ») */
 async function lpChargerSeance(P){try{if(typeof sb==='undefined'||!sb)throw 0;let q=sb.from('cours_seance').select('jour,at,rows').order('at',{ascending:true}).limit(400);
@@ -4278,7 +4280,7 @@ function pageLaboPlus(){
   .lpactu{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #000;cursor:pointer;z-index:3;box-shadow:0 0 0 1px currentColor}
   #lppTip{position:fixed;display:none;z-index:60;max-width:320px;background:#050505;color:#e6e6e6;border:1px solid #39ff14;padding:6px 9px;font-size:12px;white-space:pre-line;pointer-events:none}
   @media (orientation:landscape) and (pointer:coarse){body:has(#lppEcran) header.top{display:none}}.lpleg{font-size:12px;color:#ccc;margin-bottom:2px}
-  .lpt{width:100%;border-collapse:collapse;font-size:12px}.lpt th{position:sticky;top:0;background:#000;color:#39ff14;text-align:left;border-bottom:1px solid #1f6f12;padding:3px 6px}.lpt td{padding:2px 6px;border-bottom:1px solid #111;color:#ddd}
+  .lpt{width:100%;border-collapse:collapse;font-size:12px}.lpt th{position:sticky;top:0;background:#000;color:#39ff14;text-align:left;border-bottom:1px solid #1f6f12;padding:3px 6px}.lpt th.num{text-align:right}.lpt td{padding:2px 6px;border-bottom:1px solid #111;color:#ddd}
   </style>
   <div id="lppEcran"><div id="lppTip"></div><div id="lppSortie"></div>
    <div id="lppBarre"><span id="lppNotif"></span>
