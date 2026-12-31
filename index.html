@@ -3718,6 +3718,7 @@ function lpAction(t){t=lpLettres(t);const tt=' '+t+' ',sp=t.replace(/ /g,'');let
   if(!best){const c=LP_NOMS().filter(n=>{const w=lpNorm(n).split(' ')[0];return w.length>=4&&tt.includes(' '+w+' ')});if(c.length===1)best=c[0]}
   if(!best)best=lpSonChoix(lpSonore(t));
   if(!best)best=lpLettresChoix(t);
+  if(!best)best=lpMorceauChoix(t);
   return best}
 function lpPeriode(t){if(/debut de l annee|depuis janvier|cette annee|depuis le 1er janvier|depuis le premier janvier/.test(t))return[-1,'depuis le 1er janvier'];
   if(/tout l historique|tout historique|depuis le debut/.test(t))return[0,'tout l’historique'];
@@ -3764,6 +3765,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:de |du )?(?:la |l')?(?:miettes?|myettes?|mi[ae]tte)(?![\wÀ-ÿ])/gi,' de la BIAT'],
  [/(?<![\wÀ-ÿ])(?:sicav|si cave?|sicave|six caves?|si cav)\s+(?:prosp[ée]rit[ée]|prosperity|pro)(?![\wÀ-ÿ])/gi,'SICAV PRO'],[/(?<![\wÀ-ÿ])(?:sicav|si cave?|sicave|six caves?|si cav)\s+(?:opportunit[ée]|opportunity|opp|op)(?![\wÀ-ÿ])/gi,'SICAV OPP'],[/(?<![\wÀ-ÿ])(?:si cave?|sicave|six caves?|si cav)(?![\wÀ-ÿ])/gi,'SICAV'],
  [/(?<![\wÀ-ÿ])(?:et |les |l')?(?:ex[ée]cut[\wÀ-ÿ]*|exe ?cut[\wÀ-ÿ]*|ex[ée] cut[\wÀ-ÿ]*|egz[ée]kut[\wÀ-ÿ]*|x[ée]cut[\wÀ-ÿ]*|z[ée]cut[\wÀ-ÿ]*|ex[ée]quot[\wÀ-ÿ]*|ex[ée]cu t[ée]e?s?|l[ée]s? cut[ée]r?|ex[ée]cuter?s?)(?![\wÀ-ÿ])/gi,'exécuter'],
  [/(?<![\wÀ-ÿ])(?:supprim[\wÀ-ÿ]*|efface[rz]?|effacé)\s+(?:et|é|ét|tous|tout|toute|toutes|tou|toux|tour)(?![\wÀ-ÿ])/gi,'supprimer tout'],
@@ -3788,7 +3790,7 @@ const LP_CORR=[
  [/(?<![\wÀ-ÿ])(?:s\.?\s?t\.?\s?b\.?|esst[ée]b[ée]|est[ée]b[ée]|esth[ée]tique b|est-ce que t[ée] b[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:s\.?\s?f\.?\s?b\.?\s?t\.?|esse f b t)(?![\wÀ-ÿ])/gi,'SFBT'],
  [/(?<![\wÀ-ÿ])(?:u\.?\s?i\.?\s?b\.?|you i b|ouib|u i b)(?![\wÀ-ÿ])/gi,'UIB'],[/(?<![\wÀ-ÿ])(?:a\.?\s?t\.?\s?b\.?|a t b)(?![\wÀ-ÿ])/gi,'ATB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?h\.?|b ache|b[ée] ach)\s+(?:bank|banque)(?![\wÀ-ÿ])/gi,'BH BANK'],
  [/(?<![\wÀ-ÿ])(?:tunindex|tune index|tunis index|tunin dex|tunisie index|tunindexe|tunine dex|tounindex)(?![\wÀ-ÿ])/gi,'TUNINDEX'],
- [/(?<![\wÀ-ÿ])(?:attijari|atijari|at tijari|attidjari|atidjari|attijeri|attijary)(?![\wÀ-ÿ])/gi,'Attijari'],[/(?<![\wÀ-ÿ])(?:amen bank|amen banque|ameng bank|amène bank)(?![\wÀ-ÿ])/gi,'Amen Bank'],
+ [/(?<![\wÀ-ÿ])(?:attijari|atijari|at tijari|attidjari|atidjari|attijeri|attijary|tijari|tigeri|tidjari|atigeri|attigeri|attijar)(?![\wÀ-ÿ])/gi,'Attijari'],[/(?<![\wÀ-ÿ])(?:amen bank|amen banque|ameng bank|amène bank)(?![\wÀ-ÿ])/gi,'Amen Bank'],
  [/(?<![\wÀ-ÿ])(?:poulina|poulaina|pouline a|poulinat)(?![\wÀ-ÿ])/gi,'Poulina'],[/(?<![\wÀ-ÿ])(?:sotouver|soto ver|sot uver|sotu ver|sotuvert)(?![\wÀ-ÿ])/gi,'Sotuver'],
  [/(?<![\wÀ-ÿ])(?:carthage ciment|carthage cément|cartage cement|carthage cement)(?![\wÀ-ÿ])/gi,'Carthage Cement'],[/(?<![\wÀ-ÿ])(?:tunis air|tunisaire|tunisa ir)(?![\wÀ-ÿ])/gi,'Tunisair'],
  [/(?<![\wÀ-ÿ])(?:mono prix|monoprixe)(?![\wÀ-ÿ])/gi,'Monoprix'],[/(?<![\wÀ-ÿ])(?:en nakl|ennakel|enakl|ennakl)(?![\wÀ-ÿ])/gi,'Ennakl'],[/(?<![\wÀ-ÿ])(?:tel net|telnet|tél net)(?![\wÀ-ÿ])/gi,'Telnet'],
@@ -3825,7 +3827,7 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>applique la formule cours divisé par MM 50</td><td>colonne calculée : plus, moins, fois, divisé par, nombres, « ouvre / ferme la parenthèse », « pour cent »</td></tr>
 <tr><td>ajoute la ligne moyenne · total · maximum · minimum</td><td>ligne de synthèse en bas du tableau (« enlève la ligne total »)</td></tr>
 <tr><td>trie par volume · trie par RSI croissant · trie par date</td><td>change l’ordre des lignes</td></tr>
-<tr><td>nom mal entendu</td><td>le Labo Plus cherche la valeur qui sonne pareil (« labiette », « la boîte » → BIAT ; « esstébé » → STB), puis celle qui a presque les mêmes lettres (« biad » → BIAT) ; s’il hésite entre deux, il demande</td></tr>
+<tr><td>nom mal entendu</td><td>le Labo Plus cherche la valeur qui sonne pareil (« labiette », « la boîte » → BIAT ; « esstébé » → STB), puis celle qui a presque les mêmes lettres (« biad » → BIAT), puis celle qui contient le plus long morceau du mot, au moins 3 lettres (« monoprisse » → MONOPRIX) ; s’il hésite entre deux, il demande</td></tr>
 <tr><td>« mémo » · « fermer le mémo »</td><td>affiche ou cache ce mémo (aussi : bouton ?, touche F1)</td></tr>
 <tr><td colspan="2" class="t">ORDRES (suivis de « exécuter ») — chaque ordre ajoute un graphique, l’écran en garde 4</td></tr>
 <tr><td>courbe de la STB du 1er au 21 décembre</td><td>périodes : en décembre, de mars à juin 2025, depuis janvier 2022, en 2024, depuis 2023, ce mois-ci, le mois dernier, cette semaine, cette année, 20 séances, 3 mois, 1 an, depuis le début de l’année</td></tr>
@@ -3883,11 +3885,23 @@ function lpLettresChoix(t){const w=lpNorm(t).split(' ').filter(x=>x&&!LP_VIDES.h
     for(const c of new Set([k,k1])){if(c.length<3||Math.abs(c.length-x.length)>2)continue;const d=lpLev(x,c),lim=c.length>=7?2:1;if(d>lim)continue;
       if(d<bd){bd=d;best=n;ex=0}else if(d===bd&&n!==best)ex++}}
   return best&&!ex?best:null}
+/* règle du morceau commun (idée de l'admin) : le mot entendu est raccourci peu à peu, et on cherche les noms de valeurs qui contiennent le morceau.
+   Test 1 : le mot entier. Test 2 : une lettre de moins de chaque côté, puis deux… Test 3 : seulement à droite. Test 4 : seulement à gauche.
+   On s'arrête à 3 lettres. Chaque test rapporte la longueur du plus long morceau trouvé ; la valeur au plus gros score l'emporte si elle est seule en tête. */
+function lpMorceauCommun(t){const w=lpNorm(t).split(' ').filter(x=>x&&!LP_VIDES.has(x)&&!/^\d+$/.test(x));const sc={},lg={};
+  const cles=LP_NOMS().map(n=>[n,lpNorm(n).replace(/ /g,'')]);
+  for(let i=0;i<w.length;i++)for(const g0 of [w[i],w[i]+(w[i+1]&&!LP_VIDES.has(w[i+1])?w[i+1]:'')]){
+    const g=g0.replace(/^(la|le|de|du|l)(?=[a-z]{4})/,'');if(g.length<4)continue;
+    const tests=[[g],[],[],[]];for(let k=1;g.length-2*k>=3;k++)tests[1].push(g.slice(k,g.length-k));for(let k=1;g.length-k>=3;k++){tests[2].push(g.slice(0,g.length-k));tests[3].push(g.slice(k))}
+    for(const T of tests){const vu={};for(const m of T){for(const [n,c] of cles){if(vu[n]||!c.includes(m))continue;vu[n]=m.length}if(Object.keys(vu).length)break}
+      for(const n in vu){sc[n]=(sc[n]||0)+vu[n];lg[n]=Math.max(lg[n]||0,vu[n]/g.length)}}}
+  const r=Object.entries(sc).filter(([n])=>lg[n]>=0.7).sort((a,b)=>b[1]-a[1]);return r}
+function lpMorceauChoix(t){const r=lpMorceauCommun(t);if(!r.length)return null;return(!r[1]||r[0][1]>r[1][1])?r[0][0]:null}
 function lpProches(t){const w=lpLettres(t).split(' ').filter(x=>x&&!LP_VIDES.has(x)&&!/^\d+$/.test(x));const sc={};
   const cands=LP_NOMS();
   for(let i=0;i<w.length;i++)for(const g of [w[i],w[i]+(w[i+1]||'')]){if(g.length<2)continue;
     for(const n of cands){const k=lpNorm(n).replace(/ /g,''),k1=lpNorm(n).split(' ')[0],ep=k.length<=5?[...k].map(c=>LP_EPEL[c]||c).join(''):'';const dd=Math.min(lpLev(g,k)/Math.max(k.length,g.length),k1.length>=4&&k1!==k?1.2*lpLev(g,k1)/Math.max(k1.length,g.length):1,ep?lpLev(g,ep)/Math.max(ep.length,g.length):1);if(dd<=.5&&(sc[n]==null||dd<sc[n]))sc[n]=dd}}
-  const so=lpSonore(t).map(x=>x[0]);return [...new Set([...so,...Object.entries(sc).sort((a,b)=>a[1]-b[1]).map(x=>x[0])])].slice(0,3)}
+  const so=[...lpSonore(t).map(x=>x[0]),...lpMorceauCommun(t).slice(0,2).map(x=>x[0])];return [...new Set([...so,...Object.entries(sc).sort((a,b)=>a[1]-b[1]).map(x=>x[0])])].slice(0,3)}
 function lpActions(t){t=lpLettres(t);const tt=' '+t+' ',found=[];
   for(const n of LP_NOMS().sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
   if(!found.length){const n=lpAction(t);if(n&&!/ et /.test(t))return[n];
