@@ -3946,7 +3946,9 @@ function lpTableauCmd(t){if(t.split(' ').length>22)return false;
     lpNotif('Quelle colonne ? par exemple RSI, MM 50, plus haut, volume',false);return true}
   if(retire.test(t2)&&!ajout.test(t2.replace(retire,''))){P.cols=P.cols.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif('✂  Colonne enlevée : '+ks.map(k=>LP_COLS[k][0]).join(', '));return true}
   const nv=ks.filter(k=>!P.cols.includes(k));nv.forEach(k=>P.cols.push(k));lpRendreSortie();lpNotif(nv.length?'➕  Colonne ajoutée : '+nv.map(k=>LP_COLS[k][0]).join(', '):'Cette colonne est déjà dans le tableau',!!nv.length);return true}
-function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;let t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
+function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
+  /* « … sur six mois exécuté on ajoute le RSI » : « exécuter » au milieu du morceau → l'ordre avant est exécuté, la suite est traitée comme un nouveau morceau */
+  {const r=m.match(/^(.*?\S)\s+(ex[ée]cut(?:er|ez|é|ée|ées|és|e|ion))\s+(\S.*)$/i);if(r&&r[1].split(/\s+/).length>=2){lpMorceau(r[1]+' exécuter');lpMorceau(r[3]);return}}let t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
   const ex=/\bexecut[a-z]*\s*$/.test(t);   // exécuter, exécuté, exécutée, exécutez, exécution…
   if(ex){m=m.replace(/\s*\S*\s*$/,'');t=lpNorm(m)}   // retire le mot « exécuter »
   if(!t&&!ex)return;
