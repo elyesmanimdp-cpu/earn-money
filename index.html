@@ -3767,10 +3767,11 @@ function lpNumero(t){const m=t.match(/\b(?:graphique|courbe|tableau|camembert|di
 function lpLev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;
   for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
 const LP_VIDES=new Set('courbe graphique tableau camembert disque trace tracer de la le les des du au sur mois an ans annee seances seance jours jour semaine semaines moyenne somme cours volume volumes ajoute ajouter et avec pour depuis debut premier er decembre novembre octobre janvier fevrier mars avril mai juin juillet aout septembre executer execute un une deux trois quatre cinq six plus haut bas variation variations hausse baisse combien nombre ecart type volatilite comparé compare dernier en a l d'.split(' '));
+const LP_EPEL={a:'a',b:'be',c:'ce',d:'de',e:'e',f:'ef',g:'ge',h:'ach',i:'i',j:'ji',k:'ka',l:'el',m:'em',n:'en',o:'o',p:'pe',q:'ku',r:'er',s:'es',t:'te',u:'u',v:'ve',w:'w',x:'ix',y:'y',z:'zed'};
 function lpProches(t){const w=lpLettres(t).split(' ').filter(x=>x&&!LP_VIDES.has(x)&&!/^\d+$/.test(x));const sc={};
   const cands=[...TRADABLE,...INDICES_VISIBLES];
   for(let i=0;i<w.length;i++)for(const g of [w[i],w[i]+(w[i+1]||'')]){if(g.length<2)continue;
-    for(const n of cands){const k=lpNorm(n).replace(/ /g,''),k1=lpNorm(n).split(' ')[0];const dd=Math.min(lpLev(g,k)/Math.max(k.length,g.length),k1.length>=3?lpLev(g,k1)/Math.max(k1.length,g.length):1);if(dd<=.5&&(sc[n]==null||dd<sc[n]))sc[n]=dd}}
+    for(const n of cands){const k=lpNorm(n).replace(/ /g,''),k1=lpNorm(n).split(' ')[0],ep=k.length<=5?[...k].map(c=>LP_EPEL[c]||c).join(''):'';const dd=Math.min(lpLev(g,k)/Math.max(k.length,g.length),k1.length>=4&&k1!==k?1.2*lpLev(g,k1)/Math.max(k1.length,g.length):1,ep?lpLev(g,ep)/Math.max(ep.length,g.length):1);if(dd<=.5&&(sc[n]==null||dd<sc[n]))sc[n]=dd}}
   return Object.entries(sc).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0])}
 function lpActions(t){t=lpLettres(t);const tt=' '+t+' ',found=[];
   for(const n of [...TRADABLE,...INDICES_VISIBLES].sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
@@ -3911,7 +3912,7 @@ function pageLaboPlus(){
   if(LPP.ecoute)lpMicro(true);
   const z=$('lppZone');z.focus();
   z.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if(e.key==='Enter'){e.preventDefault();lpExecuter();return}
+    if(e.key==='Enter'){e.preventDefault();if(LPP.choix){const v=LPP.txt;LPP.txt='';lpMorceau(v)}else lpExecuter();return}
     if(e.key==='Backspace'){e.preventDefault();LPP.txt=LPP.txt.slice(0,-1);lpAfficher();return}
     if(e.key==='Escape'){e.preventDefault();LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
     if(e.key==='F1'){e.preventDefault();LPP.memo=!LPP.memo;lpRendreSortie();return}
