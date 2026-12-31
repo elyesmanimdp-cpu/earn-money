@@ -3796,6 +3796,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:tunnel|tune|tunis|tuni|toune) ?index(?![\wÀ-ÿ])/gi,'TUNINDEX'],
  [/(?<![\wÀ-ÿ])(?:de la |la )?(?:6e|6 e|sixième|six|si|cie|ses?|c)\s*(?:cave|caves|cav|café|cafés)?\s+(?:opportunit[ée]s?|opportunity)(?![\wÀ-ÿ])/gi,' de la SICAV OPP'],[/(?<![\wÀ-ÿ])(?:de la |la )?(?:6e|6 e|sixième|six|si|cie|ses?|c)\s*(?:cave|caves|cav|café|cafés)?\s+(?:prosp[ée]rit[ée]|prosperity)(?![\wÀ-ÿ])/gi,' de la SICAV PRO'],
  [/(?<![\wÀ-ÿ])(?:pris|prie|tri|tris|tries|trient|trier) par(?![\wÀ-ÿ])/gi,'trie par'],[/(?<![\wÀ-ÿ])table de(?![\wÀ-ÿ])/gi,'tableau de'],[/(?<![\wÀ-ÿ])(?:la |de la )?(?:bille|billes|vie|bi|via|billet) attend(?![\wÀ-ÿ])/gi,' de la BIAT en'],[/(?<![\wÀ-ÿ])(?:la )?vill?ett?e(?![\wÀ-ÿ])/gi,'la BIAT'],
  [/(?<![\wÀ-ÿ])(?:de |du )?(?:la |l')?(?:miettes?|myettes?|mi[ae]tte)(?![\wÀ-ÿ])/gi,' de la BIAT'],
