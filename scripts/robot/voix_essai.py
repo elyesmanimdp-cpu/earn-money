@@ -4,8 +4,10 @@ import asyncio, os, subprocess, sys, traceback
 LOG = []
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'voix'); os.makedirs(OUT, exist_ok=True)
-TXT = ("Salut tout le monde ! Moi, c'est l'Apprenti ! Je vis dans l'application Earn Money ! "
-       "Chaque soir, je calcule les statistiques de la Bourse de Tunis. Et voici mes prédictions pour aujourd'hui ! C'est parti !")
+PREFIXE = 'Pub voix'   # essais du 31/12/2026 : voix de femme pour la vidéo publicitaire
+TXT = ("Entraîne-toi à investir à la Bourse de Tunis, sans risquer un seul dinar. "
+       "Dès l'inscription, tu reçois un portefeuille fictif de quarante mille dinars. "
+       "Essaie gratuitement pendant quatorze jours, sur earnmoney point t n.")
 
 
 def mp3(src, dst, filtre=None):
@@ -20,16 +22,13 @@ async def edge(voice, dst, pitch='+0Hz', rate='+0%'):
 
 ROBOT = 'asetrate=44100*1.18,aresample=44100,atempo=0.85,aecho=0.8:0.5:6:0.35'
 essais = [
-    ('14 - Eloise pleine d energie', lambda f: asyncio.run(edge('fr-FR-EloiseNeural', f, pitch='+15Hz', rate='+12%')), None),
-    ('15 - Eloise tres enthousiaste', lambda f: asyncio.run(edge('fr-FR-EloiseNeural', f, pitch='+30Hz', rate='+18%')), None),
-    ('16 - Petit garcon Henri', lambda f: asyncio.run(edge('fr-FR-HenriNeural', f, pitch='+55Hz', rate='+15%')), None),
-    ('17 - Petit garcon Remy', lambda f: asyncio.run(edge('fr-FR-RemyMultilingualNeural', f, pitch='+50Hz', rate='+12%')), None),
-    ('18 - Vivienne jeune et joyeuse', lambda f: asyncio.run(edge('fr-FR-VivienneMultilingualNeural', f, pitch='+35Hz', rate='+12%')), None),
-    ('19 - Petit garcon robot', lambda f: asyncio.run(edge('fr-FR-HenriNeural', f, pitch='+55Hz', rate='+15%')), 'aecho=0.8:0.5:6:0.3'),
+    ('1 - Denise posee et professionnelle', lambda f: asyncio.run(edge('fr-FR-DeniseNeural', f)), None),
+    ('2 - Vivienne chaleureuse', lambda f: asyncio.run(edge('fr-FR-VivienneMultilingualNeural', f)), None),
+    ('3 - Eloise jeune et dynamique', lambda f: asyncio.run(edge('fr-FR-EloiseNeural', f)), None),
 ]
 for nom, fab, filtre in essais:
     try:
-        tmp = f'/tmp/{nom}.mp3'; fab(tmp); mp3(tmp, os.path.join(OUT, f'Apprenti voix {nom}.mp3'), filtre); print('ok', nom)
+        tmp = f'/tmp/{nom}.mp3'; fab(tmp); mp3(tmp, os.path.join(OUT, f'{PREFIXE} {nom}.mp3'), filtre); print('ok', nom)
     except Exception as e:
         LOG.append(f'raté {nom} : {traceback.format_exc()[-800:]}')
 # voix hors ligne (piper), au cas où le service en ligne ne répondrait plus un jour
