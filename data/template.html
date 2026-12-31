@@ -3910,7 +3910,7 @@ function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now
   // changer la période d'un graphique affiché : « graphique 1 sur six mois », « change la période du graphique 2 depuis janvier 2025 »
   {const num=lpNumero(t),per=lpPeriode(t),dts=lpDates(t);
    if((num!=null||/\b(periode|duree)\b/.test(t))&&(per||dts)&&!/\b(ajoute|tableau|camembert)\b/.test(t)&&(!n||num!=null)){
-    const P=num!=null?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type!=='seance');if(!P||P.type==='seance')return lpNonCompris(ordre,'Pas de graphique à modifier');
+    const P=num!=null?LPP.pan[num-1]:(LPP.pan.find(x=>x.pos==='plein'&&x.type!=='seance')||[...LPP.pan].reverse().find(x=>x.type==='courbe')||[...LPP.pan].reverse().find(x=>x.type!=='seance'));if(!P||P.type==='seance')return lpNonCompris(ordre,'Pas de graphique à modifier');
     const bo=lpBornes(P.series[0],dts,per);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');P.d0=D[bo[0]];P.d1=D[bo[1]];P.news=undefined;
     LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`🗓  Graphique ${LPP.pan.indexOf(P)+1} : du ${dfr(P.d0)} au ${dfr(P.d1)}`);return}}
   // relevés de la séance (toutes les 2 minutes environ) : « courbe de la BIAT en séance », « relevé horaire de la BNA aujourd'hui », « séance du 30 décembre »
