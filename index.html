@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=1e4965884f"></script>
+<script src="data.js?v=111d783067"></script>
 <script>
 
 </script>
@@ -3756,6 +3756,37 @@ function lpBip(f){try{const c=new (window.AudioContext||window.webkitAudioContex
 function lpNotif(msg,ok=true){if(ok)LPP.cmdT=Date.now();const n=$('lppNotif');if(!n)return;n.textContent=msg;n.style.color=ok?'#39ff14':'#ff5c5c';n.style.opacity=1;lpBip(ok?880:300);clearTimeout(lpNotif.t);lpNotif.t=setTimeout(()=>{if($('lppNotif'))$('lppNotif').style.opacity=0},3500)}
 function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(LPP.txt+(interim?' '+interim:'')).trim();const z=$('lppZone');if(z)z.scrollTop=z.scrollHeight}
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
+/* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
+const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:et |les |l')?(?:ex[ée]cut[\wÀ-ÿ]*|exe ?cut[\wÀ-ÿ]*|ex[ée] cut[\wÀ-ÿ]*|egz[ée]kut[\wÀ-ÿ]*|x[ée]cut[\wÀ-ÿ]*|z[ée]cut[\wÀ-ÿ]*|ex[ée]quot[\wÀ-ÿ]*|ex[ée]cu t[ée]e?s?|l[ée]s? cut[ée]r?|ex[ée]cuter?s?)(?![\wÀ-ÿ])/gi,'exécuter'],
+ [/(?<![\wÀ-ÿ])(?:corbeaux?|courbes?|courbent|coubes?|courb[ée]e?s?|cour be|kourbe)(?![\wÀ-ÿ])/gi,'courbe'],
+ [/(?<![\wÀ-ÿ])(?:tablo|tableaux|ta beau|tabl[ée]au)(?![\wÀ-ÿ])/gi,'tableau'],[/(?<![\wÀ-ÿ])(?:camemberts?|kamembert|camemb[èe]re?|camembaire)(?![\wÀ-ÿ])/gi,'camembert'],
+ [/(?<![\wÀ-ÿ])(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|dix-huit|vingt)\s+(?:moi|mon|moins|mois-ci)(?![\wÀ-ÿ])/gi,'$1 mois'],
+ [/(?<![\wÀ-ÿ])(\d+|un|une|deux|trois|cinq|dix|vingt|trente|quarante|cinquante|soixante|cent)\s+(?:sciences?|s[ée]ances?|c[ée]ances?|s[ée]ance)(?![\wÀ-ÿ])/gi,'$1 séances'],
+ [/(?<![\wÀ-ÿ])(?:un an|1 ans|un ans|un temps|un tan)(?![\wÀ-ÿ])/gi,'un an'],
+ [/(?<![\wÀ-ÿ])(?:graphiques?|graphes?|graph)\s+(?:numéro\s+)?(?:hein|in|un|1er|premier)(?![\wÀ-ÿ])/gi,'graphique 1'],[/(?<![\wÀ-ÿ])(?:graphiques?|graphes?)\s+(?:numéro\s+)?(?:deux|2)(?![\wÀ-ÿ])/gi,'graphique 2'],
+ [/(?<![\wÀ-ÿ])(?:graphiques?|graphes?)\s+(?:numéro\s+)?(?:trois|troie|3)(?![\wÀ-ÿ])/gi,'graphique 3'],[/(?<![\wÀ-ÿ])(?:graphiques?|graphes?)\s+(?:numéro\s+)?(?:quatre|cat|catre|4)(?![\wÀ-ÿ])/gi,'graphique 4'],
+ [/(?<![\wÀ-ÿ])(?:m[ée]mo|m[ée]mos|mais mots?|m[ée]m[ée]au)(?![\wÀ-ÿ])/gi,'mémo'],
+ [/(?<![\wÀ-ÿ])(?:réduit|réduis|réduire|r[ée]duits?|r[ée]duise)(?![\wÀ-ÿ])/gi,'réduis'],[/(?<![\wÀ-ÿ])(?:agrandit|agrandis|agrandir|agrandi|agrandissent)(?![\wÀ-ÿ])/gi,'agrandis'],
+ [/(?<![\wÀ-ÿ])(?:déplacé|déplacer|déplace|d[ée]placez|d[ée]plass?e)(?![\wÀ-ÿ])/gi,'déplace'],
+ [/(?<![\wÀ-ÿ])à gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à gauches?(?![\wÀ-ÿ])/gi,'à gauche'],[/(?<![\wÀ-ÿ])à droite?s?(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a droite(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à droit(?![\wÀ-ÿ])/gi,'à droite'],
+ [/(?<![\wÀ-ÿ])(?:b\.?\s?i\.?\s?a\.?\s?t\.?|biate?|biatte|byat|biaa?t)(?![\wÀ-ÿ])/gi,'BIAT'],[/(?<![\wÀ-ÿ])(?:b\.?\s?n\.?\s?a\.?|b[ée]na|bienna|b[ée] [èe]n a)(?![\wÀ-ÿ])/gi,'BNA'],
+ [/(?<![\wÀ-ÿ])(?:s\.?\s?t\.?\s?b\.?|esst[ée]b[ée]|est[ée]b[ée]|esth[ée]tique b|est-ce que t[ée] b[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:s\.?\s?f\.?\s?b\.?\s?t\.?|esse f b t)(?![\wÀ-ÿ])/gi,'SFBT'],
+ [/(?<![\wÀ-ÿ])(?:u\.?\s?i\.?\s?b\.?|you i b|ouib|u i b)(?![\wÀ-ÿ])/gi,'UIB'],[/(?<![\wÀ-ÿ])(?:a\.?\s?t\.?\s?b\.?|a t b)(?![\wÀ-ÿ])/gi,'ATB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?h\.?|b ache|b[ée] ach)\s+(?:bank|banque)(?![\wÀ-ÿ])/gi,'BH BANK'],
+ [/(?<![\wÀ-ÿ])(?:tunindex|tune index|tunis index|tunin dex|tunisie index|tunindexe|tunine dex|tounindex)(?![\wÀ-ÿ])/gi,'TUNINDEX'],
+ [/(?<![\wÀ-ÿ])(?:attijari|atijari|at tijari|attidjari|atidjari|attijeri|attijary)(?![\wÀ-ÿ])/gi,'Attijari'],[/(?<![\wÀ-ÿ])(?:amen bank|amen banque|ameng bank|amène bank)(?![\wÀ-ÿ])/gi,'Amen Bank'],
+ [/(?<![\wÀ-ÿ])(?:poulina|poulaina|pouline a|poulinat)(?![\wÀ-ÿ])/gi,'Poulina'],[/(?<![\wÀ-ÿ])(?:sotouver|soto ver|sot uver|sotu ver|sotuvert)(?![\wÀ-ÿ])/gi,'Sotuver'],
+ [/(?<![\wÀ-ÿ])(?:carthage ciment|carthage cément|cartage cement|carthage cement)(?![\wÀ-ÿ])/gi,'Carthage Cement'],[/(?<![\wÀ-ÿ])(?:tunis air|tunisaire|tunisa ir)(?![\wÀ-ÿ])/gi,'Tunisair'],
+ [/(?<![\wÀ-ÿ])(?:mono prix|monoprixe)(?![\wÀ-ÿ])/gi,'Monoprix'],[/(?<![\wÀ-ÿ])(?:en nakl|ennakel|enakl|ennakl)(?![\wÀ-ÿ])/gi,'Ennakl'],[/(?<![\wÀ-ÿ])(?:tel net|telnet|tél net)(?![\wÀ-ÿ])/gi,'Telnet'],
+ [/(?<![\wÀ-ÿ])(?:one tech|wan tech|one tek|ouane tech)(?![\wÀ-ÿ])/gi,'One Tech'],[/(?<![\wÀ-ÿ])(?:euro cycles|eurocycles|euro cycle)(?![\wÀ-ÿ])/gi,'Euro-Cycles'],[/(?<![\wÀ-ÿ])(?:cel com|selcom|cellcom)(?![\wÀ-ÿ])/gi,'Cellcom'],
+ [/(?<![\wÀ-ÿ])(?:wifak|wifaq|wi fak)(?![\wÀ-ÿ])/gi,'Wifack'],[/(?<![\wÀ-ÿ])(?:délices|délice|délisse|d[ée]lice holding)(?![\wÀ-ÿ])/gi,'Délice'],[/(?<![\wÀ-ÿ])(?:sah lilas|sa lilas|lilas)(?![\wÀ-ÿ])/gi,'SAH Lilas'],
+ [/(?<![\wÀ-ÿ])(?:actualités?|actus?|nouvelles|news)(?![\wÀ-ÿ])/gi,'actualités']];
+function lpCorriger(x){let y=String(x||'');for(const [r,v] of LP_CORR)y=y.replace(r,v);return y.replace(/\s+/g,' ').trim()}
+/* parmi les variantes proposées par la reconnaissance, garder celle qui contient le plus de mots connus */
+function lpMeilleure(alts){let best=alts[0]||'',bs=-1;for(const a of alts){const t=lpNorm(lpCorriger(a));let sc=0;
+  if(/\b(courbe|tableau|camembert|graphique|ajoute|executer|memo|ecran|seance|actualites|moyenne|somme|volume)\b/.test(t))sc+=2;if(lpActions(t).length)sc+=3;if(lpPeriode(t)||lpDates(t))sc+=1;if(sc>bs){bs=sc;best=a}}return best}
+/* journal de la dictée (sur cet appareil seulement) pour améliorer le dictionnaire */
+function lpJournal(alts,choisi){try{const J=JSON.parse(localStorage.getItem('lp_journal')||'[]');J.push({t:new Date().toISOString(),alts,choisi});localStorage.setItem('lp_journal',JSON.stringify(J.slice(-400)))}catch(e){}}
 /* traite un morceau de phrase reconnu (ou tapé) : commandes immédiates (sans « exécuter ») ou texte de l'ordre */
 const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉMO DES COMMANDES</div>
 <table class="lpm"><tr><td colspan="2" class="t">COMMANDES IMMÉDIATES</td></tr>
@@ -3796,7 +3827,7 @@ function lpProches(t){const w=lpLettres(t).split(' ').filter(x=>x&&!LP_VIDES.has
 function lpActions(t){t=lpLettres(t);const tt=' '+t+' ',found=[];
   for(const n of [...TRADABLE,...INDICES_VISIBLES].sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
   if(!found.length){const n=lpAction(t);return n?[n]:[]}return found.sort((a,b)=>a.i-b.i).map(f=>f.n)}
-function lpMorceau(brut){let m=String(brut||'').trim();if(!m)return;let t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
+function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;let t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
   const ex=/\bexecut[a-z]*\s*$/.test(t);   // exécuter, exécuté, exécutée, exécutez, exécution…if(ex){m=m.replace(/\s*\S*\s*$/,'');t=lpNorm(m)}   // retire le mot « exécuter »
   if(!t&&!ex)return;
   if(LPP.choix&&(t.split(' ').length>3||/\b(courbe|tableau|camembert|disque|graphique|ajoute|moyenne|somme|memo|aide|ecran)\b/.test(t))){LPP.choix=null;LPP.msg=''}
@@ -3933,9 +3964,9 @@ function lpMicro(on){const SR=window.SpeechRecognition||window.webkitSpeechRecog
   if(!SR){lpNotif('Micro non disponible sur ce navigateur (utilise Chrome)',false);return}
   LPP.ecoute=on;if(btn){btn.classList.toggle('on',on);btn.title=on?'Couper le micro':'Activer le micro'}
   if(!on){try{LPP.rec&&LPP.rec.stop()}catch(e){}LPP.rec=null;lpAfficher();lpNotif('Micro coupé');return}
-  const r=new SR();LPP.rec=r;r.lang='fr-FR';r.continuous=true;r.interimResults=true;
-  try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...TRADABLE,...INDICES_VISIBLES,'exécuter','supprimer tout','supprimer le mot','effacer l’écran','mémo','ajoute','volatilité','écart type','séances','courbe'].slice(0,400).map(x=>new SpeechRecognitionPhrase(x,5))}catch(e){}
-  r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)lpMorceau(x[0].transcript);else tmp+=x[0].transcript}lpAfficher(tmp)};
+  const r=new SR();LPP.rec=r;r.lang='fr-FR';r.continuous=true;r.interimResults=true;r.maxAlternatives=5;
+  try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...TRADABLE,...INDICES_VISIBLES,'exécuter','supprimer tout','supprimer le mot','supprimer le dernier mot','effacer l’écran','mémo','fermer le mémo','ajoute','annuler','courbe','tableau','camembert','graphique','réduis','agrandis','déplace','ferme','en haut à gauche','en haut à droite','en bas à gauche','en bas à droite','actualités','en séance','relevé horaire','sur trois mois','sur six mois','sur un an','séances','moyenne','volatilité','écart type','depuis le début de l’année'].slice(0,400).map(x=>new SpeechRecognitionPhrase(x,5))}catch(e){}
+  r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){const alts=[...x].map(a=>a.transcript.trim()),ch=lpMeilleure(alts);lpJournal(alts,ch);lpMorceau(ch)}else tmp+=lpCorriger(x[0].transcript)}lpAfficher(tmp)};
   r.onerror=e=>{if(e.error==='not-allowed'){LPP.ecoute=false;$('lppMic')&&$('lppMic').classList.remove('on');lpNotif('Autorise le micro pour ce site',false)}};
   r.onend=()=>{if(LPP.ecoute&&LPP.rec===r&&location.hash==='#laboplus'){try{r.start()}catch(e){}}};   // Chrome coupe après un silence : on relance
   try{r.start();lpNotif('🎙  Micro activé : je t’écoute')}catch(e){}}
