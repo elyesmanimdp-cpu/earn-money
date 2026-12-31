@@ -127,7 +127,10 @@ def main():
 
     k = os.environ.get('BREVO_API_KEY', '').strip()
     if k:
-        essai('Clé Brevo (e-mails)', lambda: (get('https://api.brevo.com/v3/account', {'api-key': k}), ajoute('Clé Brevo (e-mails)', 'vert', 'valide')))
+        n0 = len(R)
+        essai('Clé Brevo (e-mails, secours)', lambda: (get('https://api.brevo.com/v3/account', {'api-key': k}), ajoute('Clé Brevo (e-mails, secours)', 'vert', 'valide')))
+        if R[n0:] and R[-1]['etat'] == 'rouge':   # les lettres partent par la boîte e-mail du domaine : Brevo n'est qu'un secours
+            R[-1]['etat'] = 'orange'; R[-1]['detail'] += " Brevo ne sert qu'en secours : les lettres partent par la boîte e-mail du domaine."
     k = os.environ.get('GEMINI_API_KEY', '').strip()
     if k:
         essai('Clé Gemini (assistant IA)', lambda: (get('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=' + urllib.parse.quote(k)), ajoute('Clé Gemini (assistant IA)', 'vert', 'valide')))
