@@ -3796,6 +3796,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:de )?(?:la diète|la diette|l'adiète)(?![\wÀ-ÿ])/gi,'de la BIAT'],
  [/formule (?:pour|pourquoi|pur|court|coup|cour)\s+(divis\w*|moins|plus|fois|multipli\w*)/gi,'formule cours $1'],
  [/(?<![\wÀ-ÿ])court(?![\wÀ-ÿ])/gi,'cours'],[/plus haut est plus bas/gi,'plus haut et plus bas'],
  [/(?<![\wÀ-ÿ])(?:de )?(?:l'agate|l agate|la gate|lagate|agate)(?![\wÀ-ÿ])/gi,'de la BIAT'],[/(?<![\wÀ-ÿ])graphites?(?![\wÀ-ÿ])/gi,'graphique'],
@@ -4006,6 +4007,8 @@ function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
   {const r=m.match(/^(.+?)\s+((?:ajoute|ajouter|enlève|enlever|retire)\s+(?:la|le|les|une|un)\s+(?:colonnes?|lignes?)\b.*)$/i);if(r&&r[1].split(/\s+/).length>=3){lpMorceau(r[1]);lpMorceau(r[2]);return}}
   /* « graphique 1 sur 3 mois camembert des… » : nouvel ordre collé après un ordre de graphique → séparé */
   {const r=m.match(/^(graphiques?\s+\d+\b.+?)\s+((?:courbes?|tableau|camembert|relevé)\s+(?:de|du|des|d')\b.*)$/i);if(r){lpMorceau(r[1]);lpMorceau(r[2]);return}}
+  /* « enlève le RSI ajoute les actualités » : deux ordres d'ajout/retrait collés → séparés */
+  {const r=m.match(/^((?:ajoute|ajouter|enlève|enlever|retire)\b.+?)\s+((?:ajoute|ajouter|enlève|enlever|retire)\s+(?:la|le|les|l'|une|un)\b.*)$/i);if(r){lpMorceau(r[1]);lpMorceau(r[2]);return}}
   /* « ajoute les actualités courbe de la STB… » : deux ordres collés par la dictée → traités l'un après l'autre */
   {const r=m.match(/^((?:ajoute|ajouter|enlève|enlever|retire|réduis|agrandis|déplace|trie|ferme)\b.+?)\s+((?:courbe|tableau|camembert|relevé)\s+(?:de|du|des|d')\b.*)$/i);if(r){lpMorceau(r[1]);lpMorceau(r[2]);return}}
   /* « ajoute le RSI réduit » : un ordre de mise en page collé à la fin d'une autre phrase est traité à part */
