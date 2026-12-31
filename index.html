@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=1dfe9a226a"></script>
+<script src="data.js?v=0eba4a887c"></script>
 <script>
 
 </script>
@@ -3759,6 +3759,7 @@ function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNo
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
  [/(?<![\wÀ-ÿ])(?:et |les |l')?(?:ex[ée]cut[\wÀ-ÿ]*|exe ?cut[\wÀ-ÿ]*|ex[ée] cut[\wÀ-ÿ]*|egz[ée]kut[\wÀ-ÿ]*|x[ée]cut[\wÀ-ÿ]*|z[ée]cut[\wÀ-ÿ]*|ex[ée]quot[\wÀ-ÿ]*|ex[ée]cu t[ée]e?s?|l[ée]s? cut[ée]r?|ex[ée]cuter?s?)(?![\wÀ-ÿ])/gi,'exécuter'],
+ [/(?<![\wÀ-ÿ])(?:supprim[\wÀ-ÿ]*|efface[rz]?|effacé)\s+(?:et|é|ét|tous|tout|toute|toutes|tou|toux|tour)(?![\wÀ-ÿ])/gi,'supprimer tout'],
  [/(?<![\wÀ-ÿ])(?:corbeaux?|courbes?|courbent|coubes?|courb[ée]e?s?|cour be|kourbe)(?![\wÀ-ÿ])/gi,'courbe'],
  [/(?<![\wÀ-ÿ])(?:tablo|tableaux|ta beau|tabl[ée]au)(?![\wÀ-ÿ])/gi,'tableau'],[/(?<![\wÀ-ÿ])(?:camemberts?|kamembert|camemb[èe]re?|camembaire)(?![\wÀ-ÿ])/gi,'camembert'],
  [/(?<![\wÀ-ÿ])(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|dix-huit|vingt)\s+(?:moi|mon|moins|mois-ci)(?![\wÀ-ÿ])/gi,'$1 mois'],
@@ -3864,7 +3865,8 @@ const LP_IND={boll:['Bandes de Bollinger',/\bbollinger\b/],rsi:['RSI (14)',/\brs
 function lpIndSerie(n){return S(n)}
 function lpIndics(t){return Object.keys(LP_IND).filter(k=>LP_IND[k][1].test(t))}
 /* mise en page : ferme / déplace / agrandis / réduis le graphique N (sans numéro : le dernier graphique) ; renvoie true si c'était une commande */
-function lpMiseEnPage(t){if(/\ble mot\b|\bdernier mot\b/.test(t))return false;const verbe=/\b(ferm|enlev|retir|supprim|effac|deplac|met|mets|mettre|plac|boug|envoi|agrandi|plein ecran|maximis|grand|redui|reduct|diminu|quart|petit|rapetiss)/.test(t);
+function lpMiseEnPage(t){if(/\ble mot\b|\bdernier mot\b/.test(t))return false;if(t.split(' ').length>14)return false;
+  if(!/\b(ferm|enlev|retir|supprim|effac|deplac|met|mets|mettre|plac|boug|envoi|agrandi|plein|maximis|grand|redui|reduct|diminu|quart|petit|rapetiss)[a-z]*\s+(?:\S+\s+){0,4}(graphique|graphe|graph|courbe|tableau|camembert|disque|fenetre|cadre)s?\b/.test(t)&&!/\b(premier|deuxieme|troisieme|quatrieme|1er) (graphique|courbe|tableau)\b/.test(t))return false;const verbe=/\b(ferm|enlev|retir|supprim|effac|deplac|met|mets|mettre|plac|boug|envoi|agrandi|plein ecran|maximis|grand|redui|reduct|diminu|quart|petit|rapetiss)/.test(t);
   if(!verbe||!/\b(graphique|graphe|graph|courbe|tableau|camembert|disque|fenetre|cadre)s?\b/.test(t))return false;
   if(/\b(graphique|graphe|graph|courbe|tableau|camembert|disque|numero)s?\s*$/.test(t))return false;   // le numéro va suivre dans le morceau suivant
   if(/\b(deplac|met|mets|mettre|plac|boug|envoi)/.test(t)&&!lpPosition(t)&&!/\b(agrandi|redui|ferm)/.test(t))return false;   // la position va suivre
@@ -3883,7 +3885,10 @@ function lpNonCompris(ordre,pourquoi){lpNotif(pourquoi||'Ordre non compris',fals
   LPP.msg=`<span style="color:#ff5c5c">${esc(pourquoi||'Ordre non compris')} : « ${esc(ordre)} »</span> <span style="color:#8a8a8a">· dis « mémo » pour voir les commandes</span>`;lpRendreSortie()}
 function lpAjouterPanneau(P){LPP.pan.forEach(x=>{if(x.pos==='plein')x.pos=null});LPP.pan.push(P);if(LPP.pan.length>4){LPP.pan.shift();lpNotif('L’écran garde 4 graphiques : le plus ancien est fermé',false)}}
 /* Partie 1 : ordres simples ; l'IA viendra en partie 2 */
-function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){if(Date.now()-(LPP.cmdT||0)>6000)lpNotif('Aucun ordre à exécuter',false);return}
+/* dans un long texte (la barre a écouté une discussion), garder seulement le dernier ordre */
+const LP_DEBUT=/^(courbe|tableau|camembert|disque|graphique|graphe|ajoute|ajouter|rajoute|moyenne|somme|combien|volatilite|mediane|releve|change|enleve|retire|trace|tracer|affiche|montre)$/;
+function lpDernierOrdre(txt){const w=txt.split(/\s+/).filter(Boolean);if(w.length<=14)return txt.trim();let k=-1;for(let i=w.length-1;i>=0;i--){if(LP_DEBUT.test(lpNorm(w[i]))){k=i;break}}return k>=0?w.slice(k).join(' '):w.slice(-14).join(' ')}
+function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now()-(LPP.cmdT||0)>6000)lpNotif('Aucun ordre à exécuter',false);return}
   const t=lpNorm(ordre),noms=lpActions(t),n=noms[0]||null,dt=lpDates(t),p=lpPeriode(t);LPP.msg='';
   const demander=()=>{const c=lpProches(t);if(c.length){LPP.choix={ordre,cands:c};LPP.txt='';
       LPP.msg=`<span style="color:#ffd400">Je n’ai pas reconnu la valeur dans « ${esc(ordre)} ». Tu voulais dire :</span> ${c.map((x,i)=>`<b style="color:#39ff14">${i+1}. ${esc(x)}</b>`).join(' &nbsp; ')} <span style="color:#8a8a8a">· dis le numéro, le nom, ou « annuler »</span>`;lpRendreSortie();lpNotif('❓  Valeur à confirmer',false)}
