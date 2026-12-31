@@ -3796,6 +3796,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/formule (?:pour|pourquoi|pur|court|coup|cour)\s+(divis\w*|moins|plus|fois|multipli\w*)/gi,'formule cours $1'],
  [/(?<![\wÀ-ÿ])court(?![\wÀ-ÿ])/gi,'cours'],[/plus haut est plus bas/gi,'plus haut et plus bas'],
  [/(?<![\wÀ-ÿ])(?:de )?(?:l'agate|l agate|la gate|lagate|agate)(?![\wÀ-ÿ])/gi,'de la BIAT'],[/(?<![\wÀ-ÿ])graphites?(?![\wÀ-ÿ])/gi,'graphique'],
  [/(?<![\wÀ-ÿ])(?:elle-même|elle même|elles-mêmes|aime aime|m m|aime)\s+(\d+)(?![\wÀ-ÿ])/gi,'MM $1'],
@@ -3967,7 +3968,7 @@ function lpColsCitees(t){const tt=' '+t+' ',hits=[];const al=[];for(const[k,[,a]
   return hits.sort((a,b)=>a[0]-b[0]).map(h=>h[1]).filter((k,i,A)=>A.indexOf(k)===i)}
 /* formule dictée : « cours divisé par MM 50 », « (plus haut moins plus bas) fois 100 », « volume fois cours » */
 function lpFormuleCol(t){t=(' '+t+' ').replace(/ (ouvre|ouvrir|ouvrez|ouvert) (la )?parentheses? /g,' ( ').replace(/ (ferme|fermer|fermez|fermee) (la )?parentheses? /g,' ) ');let x=' '+t.replace(/\bformules?\b|\b(applique|appliquer|appliquez|ajoute|ajouter|calcule|calculer)\b|\b(la|le|les|une|un|du|de|des|suivante|colonne|colonnes)\b/g,' ')+' ';
-  x=x.replace(/\s+/g,' ').replace(/ (divise|divisee|divises|divisez) par /g,' / ').replace(/ (multiplie|multipliee|multiplies) par /g,' * ').replace(/ (fois|x) /g,' * ').replace(/ (plus) (?!haut|bas)/g,' + ').replace(/ moins /g,' - ').replace(/ sur (?=\S)/g,' / ')
+  x=x.replace(/\s+/g,' ').replace(/ (divise|divisee|divises|divisez|diviser|divisé|divisée) par /g,' / ').replace(/ (multiplie|multipliee|multiplies) par /g,' * ').replace(/ (fois|x) /g,' * ').replace(/ (plus) (?!haut|bas)/g,' + ').replace(/ moins /g,' - ').replace(/ sur (?=\S)/g,' / ')
    .replace(/ (ouvre|ouvrir|ouvrez) (la )?parenthese /g,' ( ').replace(/ (ferme|fermer|fermez) (la )?parenthese /g,' ) ').replace(/ pour ?cent /g,' / 100 ');
   const tt=x,al=[];for(const[k,[,a]]of Object.entries(LP_COLS))for(const y of a)al.push([k,y]);al.sort((a,b)=>b[1].length-a[1].length);
   for(const[k,y]of al)x=x.split(' '+y+' ').join(' §'+k+' ');
