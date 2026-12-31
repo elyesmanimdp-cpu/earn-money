@@ -1,0 +1,31 @@
+name: Robot - publications planifiées (Facebook + Instagram)
+
+# Chaque heure : publie sur le mur de la page Facebook et sur Instagram les publications
+# que l'admin a cochées et planifiées dans la page admin « Publications ». Rien n'est publié sans sa planification.
+on:
+  schedule:
+    - cron: '11 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publications
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow
+      - name: Publier les publications dont l'heure est arrivée
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/robot/publications.py
