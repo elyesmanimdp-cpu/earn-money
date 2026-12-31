@@ -3840,7 +3840,8 @@ function lpActions(t){t=lpLettres(t);const tt=' '+t+' ',found=[];
   for(const n of [...TRADABLE,...INDICES_VISIBLES].sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
   if(!found.length){const n=lpAction(t);return n?[n]:[]}return found.sort((a,b)=>a.i-b.i).map(f=>f.n)}
 function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;let t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
-  const ex=/\bexecut[a-z]*\s*$/.test(t);   // exécuter, exécuté, exécutée, exécutez, exécution…if(ex){m=m.replace(/\s*\S*\s*$/,'');t=lpNorm(m)}   // retire le mot « exécuter »
+  const ex=/\bexecut[a-z]*\s*$/.test(t);   // exécuter, exécuté, exécutée, exécutez, exécution…
+  if(ex){m=m.replace(/\s*\S*\s*$/,'');t=lpNorm(m)}   // retire le mot « exécuter »
   if(!t&&!ex)return;
   if(LPP.choix&&(t.split(' ').length>3||/\b(courbe|tableau|camembert|disque|graphique|ajoute|moyenne|somme|memo|aide|ecran)\b/.test(t))){LPP.choix=null;LPP.msg=''}
   if(LPP.choix){const c=LPP.choix;if(/\b(annule|annuler|annulez|non|aucun)\b/.test(t)){LPP.choix=null;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('Ordre annulé');return}
