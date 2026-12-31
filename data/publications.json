@@ -1,14 +1,32 @@
 [
- {"id":"2026-12-31-labo-plus","titre":"Labo Plus : la Bourse à la voix",
-  "texte":"🎙️ Nouveau dans Earn Money : le Labo Plus.\nTu parles, et l'appli trace tes courbes, tes tableaux et tes camemberts : « courbe de la BIAT sur six mois », « ajoute le RSI », « tableau de la STB sur vingt séances »…\nIndicateurs, formules (moyenne, somme, écart type), séance du jour : tout se commande à la voix.\n👉 earnmoney.tn\n#Bourse #Tunisie #BVMT #EarnMoney"},
- {"id":"2026-12-31-noms-ressemblance","titre":"La dictée comprend les noms mal prononcés",
-  "texte":"🧠 Le Labo Plus reconnaît les valeurs même mal entendues : « la biette », « la boîte » ou « viat » deviennent la BIAT, « esstébé » la STB, « monoprisse » Monoprix.\nTrois règles travaillent ensemble : le son, les lettres et le plus long morceau commun. S'il hésite, il te demande laquelle.\n👉 earnmoney.tn\n#Bourse #Tunisie #EarnMoney"},
- {"id":"2026-12-31-tableaux","titre":"Tableaux : colonnes, lignes et formules",
-  "texte":"📊 Dans Earn Money, tes tableaux de cours deviennent de vrais outils d'analyse : ajoute une colonne RSI, MM 50 ou plus haut, une ligne moyenne ou total, trie par volume, et applique tes propres formules (cours divisé par MM 50…).\n👉 earnmoney.tn\n#Bourse #Tunisie #BVMT #EarnMoney"},
- {"id":"2026-12-31-sicav","titre":"SICAV : la valeur liquidative officielle",
-  "texte":"💼 Les SICAV Prosperity et Opportunity suivent maintenant chaque jour leur valeur liquidative officielle, publiée par le CMF. Tes simulations collent à la réalité.\n👉 earnmoney.tn\n#SICAV #Bourse #Tunisie #EarnMoney"},
- {"id":"2026-12-31-veille","titre":"Clôtures vérifiées chaque jour",
-  "texte":"✅ Chaque matin, Earn Money compare ses cours de clôture à la référence officielle de la Bourse et corrige tout écart automatiquement. Des données fiables pour bien t'entraîner.\n👉 earnmoney.tn\n#Bourse #Tunisie #BVMT #EarnMoney"},
- {"id":"2026-12-31-assistant","titre":"L'assistant IA trace des graphiques et fait des PDF",
-  "texte":"🤖 Pose ta question à l'assistant IA d'Earn Money : il analyse une action, compare deux valeurs en graphique, résume la séance… et tu télécharges sa réponse en PDF.\n👉 earnmoney.tn\n#IA #Bourse #Tunisie #EarnMoney"}
+ {
+  "id": "2026-12-31-labo-plus",
+  "titre": "Labo Plus : la Bourse à la voix",
+  "texte": "🎙️ Nouveau dans Earn Money : le Labo Plus.\nTu parles, et l'appli trace tes courbes, tes tableaux et tes camemberts : « courbe de la BIAT sur six mois », « ajoute le RSI », « tableau de la STB sur vingt séances »…\nIndicateurs, formules (moyenne, somme, écart type), séance du jour : tout se commande à la voix.\n#Bourse #Tunisie #BVMT #EarnMoney"
+ },
+ {
+  "id": "2026-12-31-noms-ressemblance",
+  "titre": "La dictée comprend les noms mal prononcés",
+  "texte": "🧠 Le Labo Plus reconnaît les valeurs même mal entendues : « la biette », « la boîte » ou « viat » deviennent la BIAT, « esstébé » la STB, « monoprisse » Monoprix.\nTrois règles travaillent ensemble : le son, les lettres et le plus long morceau commun. S'il hésite, il te demande laquelle.\n#Bourse #Tunisie #EarnMoney"
+ },
+ {
+  "id": "2026-12-31-tableaux",
+  "titre": "Tableaux : colonnes, lignes et formules",
+  "texte": "📊 Dans Earn Money, tes tableaux de cours deviennent de vrais outils d'analyse : ajoute une colonne RSI, MM 50 ou plus haut, une ligne moyenne ou total, trie par volume, et applique tes propres formules (cours divisé par MM 50…).\n#Bourse #Tunisie #BVMT #EarnMoney"
+ },
+ {
+  "id": "2026-12-31-sicav",
+  "titre": "SICAV : la valeur liquidative officielle",
+  "texte": "💼 Les SICAV Prosperity et Opportunity suivent maintenant chaque jour leur valeur liquidative officielle, publiée par le CMF. Tes simulations collent à la réalité.\n#SICAV #Bourse #Tunisie #EarnMoney"
+ },
+ {
+  "id": "2026-12-31-veille",
+  "titre": "Clôtures vérifiées chaque jour",
+  "texte": "✅ Chaque matin, Earn Money compare ses cours de clôture à la référence officielle de la Bourse et corrige tout écart automatiquement. Des données fiables pour bien t'entraîner.\n#Bourse #Tunisie #BVMT #EarnMoney"
+ },
+ {
+  "id": "2026-12-31-assistant",
+  "titre": "L'assistant IA trace des graphiques et fait des PDF",
+  "texte": "🤖 Pose ta question à l'assistant IA d'Earn Money : il analyse une action, compare deux valeurs en graphique, résume la séance… et tu télécharges sa réponse en PDF.\n#IA #Bourse #Tunisie #EarnMoney"
+ }
 ]

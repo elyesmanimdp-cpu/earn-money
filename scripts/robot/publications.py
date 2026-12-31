@@ -14,6 +14,11 @@ ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.dirname(os.pa
 sys.path.insert(0, ICI)
 SB_URL = 'https://ddlpozknvfrmnzvoloqv.supabase.co'
 ESSAI = '--essai' in sys.argv
+LIEN = '\n\n👉 Essaie gratuitement l’application : https://earnmoney.tn'   # toujours à la fin de la publication
+
+
+def avec_lien(t, instagram=False):
+    return t.rstrip() + LIEN + (' (lien dans la bio)' if instagram else '')
 
 
 def sb(method, path, body=None):
@@ -88,12 +93,12 @@ def main():
         maj(p['id'], statut='en_cours', erreur=None)
         try:
             img = os.path.join(RACINE, 'sortie', f"pub-{p['id']}-{int(time.time())}.jpg"); image(x['titre'], img); lien = heberger(img)
-            fb = pf.appel('POST', f'{pf.API}/{pid}/photos', {'url': lien, 'caption': x['texte'], 'published': 'true', 'access_token': pf.TOKEN})
+            fb = pf.appel('POST', f'{pf.API}/{pid}/photos', {'url': lien, 'caption': avec_lien(x['texte']), 'published': 'true', 'access_token': pf.TOKEN})
             post_fb = fb.get('post_id') or fb.get('id')
             v = pf.appel('GET', f'{pf.API}/{post_fb}?fields=permalink_url&access_token={T}')
             champs = {'fb_id': post_fb, 'lien_fb': v.get('permalink_url')}
             if igid:
-                c = pf.appel('POST', f'{pf.API}/{igid}/media', {'image_url': lien, 'caption': x['texte'], 'access_token': pf.TOKEN})
+                c = pf.appel('POST', f'{pf.API}/{igid}/media', {'image_url': lien, 'caption': avec_lien(x['texte'], True), 'access_token': pf.TOKEN})
                 for _ in range(20):
                     st = pf.appel('GET', f"{pf.API}/{c['id']}?fields=status_code&access_token={T}")
                     if st.get('status_code') == 'FINISHED': break

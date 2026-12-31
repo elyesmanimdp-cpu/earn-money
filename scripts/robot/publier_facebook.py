@@ -152,7 +152,7 @@ def legende_bilan():
     j = (datetime.datetime.utcnow() + datetime.timedelta(hours=1)).strftime('%d/%m/%Y')
     return (f"📊 Bilan de la séance du {j} à la Bourse de Tunis, avec Nour et l'Apprenti.\n"
             "Plus fortes hausses, plus fortes baisses et résultat des prédictions du matin.\n"
-            "👉 earnmoney.tn\n#Bourse #Tunisie #BVMT #EarnMoney")
+            "#Bourse #Tunisie #BVMT #EarnMoney\n\n👉 Essaie gratuitement l’application : https://earnmoney.tn")
 
 
 def reel_facebook(pid, chemin, texte):
