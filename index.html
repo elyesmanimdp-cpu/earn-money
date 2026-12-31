@@ -2347,8 +2347,8 @@ let AU=null;
 function auInit(){if(AU)return;try{const C=new(window.AudioContext||window.webkitAudioContext)();const n=C.createBuffer(1,C.sampleRate,C.sampleRate),d=n.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}
   const src=C.createBufferSource();src.buffer=n;src.loop=true;const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=260;const g=C.createGain();g.gain.value=0;src.connect(f);f.connect(g);g.connect(C.destination);src.start();AU={C,g,f}}catch(e){AU=null}}
 ['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{auInit();if(AU&&AU.C.state==='suspended')AU.C.resume()},{passive:true}));
-function auRoll(speed){if(!AU)return;const t=AU.C.currentTime,v=document.hidden?0:Math.min(.03,Math.max(0,speed-25)/1600*.03);AU.g.gain.setTargetAtTime(v,t,.06);AU.f.frequency.setTargetAtTime(180+Math.min(500,speed*.35),t,.08)}
-function auBump(v){if(!AU||document.hidden)return;const vol=Math.min(.07,Math.abs(v)/14000);if(vol<.008)return;const C=AU.C,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.12);
+function auRoll(speed){if(!AU)return;const t=AU.C.currentTime,v=(document.hidden||$('lppEcran'))?0:Math.min(.03,Math.max(0,speed-25)/1600*.03);AU.g.gain.setTargetAtTime(v,t,.06);AU.f.frequency.setTargetAtTime(180+Math.min(500,speed*.35),t,.08)}
+function auBump(v){if(!AU||document.hidden||$('lppEcran'))return;const vol=Math.min(.07,Math.abs(v)/14000);if(vol<.008)return;const C=AU.C,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.12);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(C.destination);o.start(t);o.stop(t+.18)}
 const BALL={x:null,y:null,vx:0,vy:0,rot:0,gx:0,gy:1800,b0:null,ok:false,run:false,drag:false,asked:false,last:0,R:31};
 function ballBounds(){const R=BALL.R,nb=$('newsBar'),floor=(nb&&nb.isConnected&&getComputedStyle(nb).display!=='none'?nb.getBoundingClientRect().top:innerHeight)-4;return{minX:4,maxX:innerWidth-2*R-4,minY:4,maxY:floor-2*R}}
@@ -2360,7 +2360,7 @@ function ballInit(b){if(BALL.run)return;BALL.run=true;const reduce=matchMedia('(
       const sx=x*Math.cos(ang)+y*Math.sin(ang),sy=-x*Math.sin(ang)+y*Math.cos(ang);BALL.gx=sx/9.81*2000;BALL.gy=sy/9.81*2000}
     const a=e.acceleration;if(a&&a.x!=null){const m=Math.hypot(a.x,a.y||0,a.z||0),t=performance.now();if(m>14&&t-lastShake>350){lastShake=t;ballDribble(m)}}});
   addEventListener('resize',()=>{const B=ballBounds();if(BALL.x!=null){BALL.x=Math.min(Math.max(BALL.x,B.minX),B.maxX);BALL.y=Math.min(Math.max(BALL.y,B.minY),B.maxY)}});
-  const step=t=>{const f=$('aiFab');if(!f){BALL.run=false;return}const dt=Math.min(.033,(t-(BALL.last||t))/1000);BALL.last=t;
+  const step=t=>{const f=$('aiFab');if(!f){BALL.run=false;return}if($('lppEcran')){auRoll(0);BALL.last=t;requestAnimationFrame(step);return}const dt=Math.min(.033,(t-(BALL.last||t))/1000);BALL.last=t;
     if(BALL.x==null){const r=f.getBoundingClientRect();BALL.x=r.left;BALL.y=r.top}
     const B=ballBounds();
     if(!BALL.drag&&!reduce&&!document.hidden&&f.style.display!=='none'){
