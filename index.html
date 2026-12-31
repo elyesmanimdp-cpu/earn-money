@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=1d70cb64e2"></script>
+<script src="data.js?v=491a6bffb9"></script>
 <script>
 
 </script>
@@ -3818,9 +3818,9 @@ function lpMiseEnPage(t){if(/\ble mot\b|\bdernier mot\b/.test(t))return false;co
   let num=lpNumero(t);if(num==null){if(!LPP.pan.length){lpNotif('Il n’y a aucun graphique à l’écran',false);return true}num=LPP.pan.length}
   if(/\b(ferm|enlev|retir|supprim|effac)/.test(t)&&!/\b(redui|deplac|agrandi)/.test(t)){if(LPP.pan[num-1]){LPP.pan.splice(num-1,1);lpRendreSortie();lpNotif(`✖  Graphique ${num} fermé`)}else lpNotif(`Il n’y a pas de graphique ${num}`,false);return true}
   if(/\b(deplac|met|mets|mettre|plac|boug|envoi)/.test(t)){const p=lpPosition(t),P=LPP.pan[num-1];if(!P){lpNotif(`Il n’y a pas de graphique ${num}`,false);return true}if(!p){lpNotif('Position non comprise : en haut / en bas, à gauche / à droite',false);return true}
-    LPP.pan.forEach(x=>{if(x!==P&&x.pos===p)x.pos=P.pos&&P.pos!=='plein'?P.pos:null});P.pos=p;lpRendreSortie();lpNotif(`↔  Graphique ${num} ${LP_POS[p]}`);return true}
+    LPP.pan.forEach(x=>{if(x.pos==='plein')x.pos=null});LPP.pan.forEach(x=>{if(x!==P&&x.pos===p)x.pos=P.pos&&P.pos!=='plein'?P.pos:null});P.pos=p;lpRendreSortie();lpNotif(`↔  Graphique ${num} ${LP_POS[p]}`);return true}
   if(/\b(agrandi|plein ecran|maximis|grand)/.test(t)){const P=LPP.pan[num-1];if(!P){lpNotif(`Il n’y a pas de graphique ${num}`,false);return true}LPP.pan.forEach(x=>{if(x.pos==='plein')x.pos=null});P.pos='plein';lpRendreSortie();lpNotif(`⤢  Graphique ${num} en plein écran`);return true}
-  if(/\b(redui|reduct|diminu|quart|petit|rapetiss)/.test(t)){const P=LPP.pan[num-1];if(!P){lpNotif(`Il n’y a pas de graphique ${num}`,false);return true}const libre=['hg','hd','bg','bd'].find(q=>!LPP.pan.some(x=>x!==P&&x.pos===q));P.pos=lpPosition(t)||libre||'hg';lpRendreSortie();lpNotif(`⤡  Graphique ${num} réduit ${LP_POS[P.pos]}`);return true}
+  if(/\b(redui|reduct|diminu|quart|petit|rapetiss)/.test(t)){const P=LPP.pan[num-1];if(!P){lpNotif(`Il n’y a pas de graphique ${num}`,false);return true}LPP.pan.forEach(x=>{if(x.pos==='plein')x.pos=null});const libre=['hg','hd','bg','bd'].find(q=>!LPP.pan.some(x=>x!==P&&x.pos===q));P.pos=lpPosition(t)||libre||'hg';lpRendreSortie();lpNotif(`⤡  Graphique ${num} réduit ${LP_POS[P.pos]}`);return true}
   return false}
 function lpBornes(n,dt,p,defaut){const S=DATA.stocks[n];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
   if(dt){A=D.findIndex(d=>d>=dt[0]);let bb=-1;for(let i=D.length-1;i>=0;i--)if(D[i]<=dt[1]&&S.c[i]!=null){bb=i;break}if(A<0||bb<0||bb<A)return null;b=bb}
@@ -3828,7 +3828,7 @@ function lpBornes(n,dt,p,defaut){const S=DATA.stocks[n];let b=LAST;while(b>0&&S.
   while(A<b&&S.c[A]==null)A++;return[A,b]}
 function lpNonCompris(ordre,pourquoi){lpNotif(pourquoi||'Ordre non compris',false);LPP.txt='';
   LPP.msg=`<span style="color:#ff5c5c">${esc(pourquoi||'Ordre non compris')} : « ${esc(ordre)} »</span> <span style="color:#8a8a8a">· dis « mémo » pour voir les commandes</span>`;lpRendreSortie()}
-function lpAjouterPanneau(P){LPP.pan.push(P);if(LPP.pan.length>4){LPP.pan.shift();lpNotif('L’écran garde 4 graphiques : le plus ancien est fermé',false)}}
+function lpAjouterPanneau(P){LPP.pan.forEach(x=>{if(x.pos==='plein')x.pos=null});LPP.pan.push(P);if(LPP.pan.length>4){LPP.pan.shift();lpNotif('L’écran garde 4 graphiques : le plus ancien est fermé',false)}}
 /* Partie 1 : ordres simples ; l'IA viendra en partie 2 */
 function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){if(Date.now()-(LPP.cmdT||0)>6000)lpNotif('Aucun ordre à exécuter',false);return}
   const t=lpNorm(ordre),noms=lpActions(t),n=noms[0]||null,dt=lpDates(t),p=lpPeriode(t);LPP.msg='';
