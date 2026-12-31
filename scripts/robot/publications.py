@@ -97,8 +97,10 @@ def main():
         maj(p['id'], statut='en_cours', erreur=None)
         try:
             img = os.path.join(RACINE, 'sortie', f"pub-{p['id']}-{int(time.time())}.jpg"); image(x['titre'], img); lien = heberger(img)
-            fb = pf.appel('POST', f'{pf.API}/{pid}/photos', {'url': lien, 'caption': avec_lien(x['texte']), 'published': 'true', 'access_token': pf.TOKEN})
-            post_fb = fb.get('post_id') or fb.get('id')
+            # Facebook : publication texte sur le mur (sans image), avec le lien de l'appli → aperçu du site.
+            # Une photo publiée par l'API allait dans la rubrique Photos sans toujours paraître sur le mur.
+            fb = pf.appel('POST', f'{pf.API}/{pid}/feed', {'message': avec_lien(x['texte']), 'link': 'https://earnmoney.tn', 'access_token': pf.TOKEN})
+            post_fb = fb.get('id')
             v = pf.appel('GET', f'{pf.API}/{post_fb}?fields=permalink_url&access_token={T}')
             champs = {'fb_id': post_fb, 'lien_fb': v.get('permalink_url')}
             if igid:
