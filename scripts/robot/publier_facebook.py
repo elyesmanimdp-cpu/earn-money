@@ -147,6 +147,52 @@ def publier(pid, chemin):
     print(f'  story Facebook publiée : {os.path.basename(chemin)} -> {fin.get("post_id") or fin}')
 
 
+def legende_bilan():
+    import datetime
+    j = (datetime.datetime.utcnow() + datetime.timedelta(hours=1)).strftime('%d/%m/%Y')
+    return (f"📊 Bilan de la séance du {j} à la Bourse de Tunis, avec Nour et l'Apprenti.\n"
+            "Plus fortes hausses, plus fortes baisses et résultat des prédictions du matin.\n"
+            "👉 earnmoney.tn\n#Bourse #Tunisie #BVMT #EarnMoney")
+
+
+def reel_facebook(pid, chemin, texte):
+    """Reel sur la page Facebook (reste sur la page, contrairement à la story)."""
+    taille = os.path.getsize(chemin)
+    d = appel('POST', f'{API}/{pid}/video_reels', {'upload_phase': 'start', 'access_token': TOKEN})
+    vid, url = d['video_id'], d['upload_url']
+    with open(chemin, 'rb') as f:
+        r = appel('POST', url, entetes={'Authorization': 'OAuth ' + TOKEN, 'offset': '0', 'file_size': str(taille)}, corps=f.read())
+    if not r.get('success', True): raise SystemExit(f'Envoi du Reel refusé : {r}')
+    for essai in range(6):
+        try:
+            fin = appel('POST', f'{API}/{pid}/video_reels', {'upload_phase': 'finish', 'video_id': vid, 'video_state': 'PUBLISHED',
+                                                             'description': texte, 'access_token': TOKEN})
+            break
+        except SystemExit as e:
+            if essai == 5: raise
+            print('  traitement du Reel en cours, nouvel essai dans 20 s…', e); time.sleep(20)
+    print(f'  Reel Facebook publié : {os.path.basename(chemin)} -> {fin.get("post_id") or vid}')
+
+
+def reel_instagram(pid, igid, chemin, texte):
+    """Reel Instagram (reste sur le profil et dans le fil)."""
+    if os.environ.get('GITHUB_TOKEN') and os.environ.get('GITHUB_REPOSITORY'):
+        lien = heberger_github(format_instagram(chemin))
+    else:
+        raise SystemExit('Hébergement de la vidéo impossible hors de GitHub.')
+    c = appel('POST', f'{API}/{igid}/media', {'media_type': 'REELS', 'video_url': lien, 'caption': texte, 'share_to_feed': 'true', 'access_token': TOKEN})
+    cid = c['id']
+    for _ in range(36):
+        st = appel('GET', f'{API}/{cid}?fields=status_code,status&access_token={urllib.parse.quote(TOKEN)}')
+        if st.get('status_code') == 'FINISHED': break
+        if st.get('status_code') in ('ERROR', 'EXPIRED'): raise SystemExit(f'Instagram a refusé le Reel : {st.get("status")}')
+        time.sleep(10)
+    else:
+        raise SystemExit('Instagram met trop de temps à traiter le Reel.')
+    fin = appel('POST', f'{API}/{igid}/media_publish', {'creation_id': cid, 'access_token': TOKEN})
+    print(f'  Reel Instagram publié : {os.path.basename(chemin)} -> {fin.get("id") or fin}')
+
+
 def main():
     pid, nom = page()
     print(f'Page Facebook : {nom} ({pid})')
@@ -156,6 +202,17 @@ def main():
         print('Jeton valide : rien n\'a été publié (simple vérification).'); return
     fichiers = [a for a in sys.argv[1:] if a.endswith('.mp4') and os.path.exists(a)]
     if not fichiers: print('Aucune vidéo à publier.'); return
+    if '--reel-seul' in sys.argv:   # bilan de 18 h 30 : le même film publié aussi en Reel (reste sur la page et le profil)
+        ko = 0
+        for f in fichiers:
+            if '--instagram-seul' not in sys.argv:
+                try: reel_facebook(pid, f, legende_bilan())
+                except SystemExit as e: ko += 1; print(f'  ÉCHEC Reel Facebook : {e}')
+            if igid and '--facebook-seul' not in sys.argv:
+                try: reel_instagram(pid, igid, f, legende_bilan())
+                except SystemExit as e: ko += 1; print(f'  ÉCHEC Reel Instagram : {e}')
+        if ko: sys.exit(1)
+        return
     fb = '--instagram-seul' not in sys.argv
     ig = '--facebook-seul' not in sys.argv and igid
     ko = 0

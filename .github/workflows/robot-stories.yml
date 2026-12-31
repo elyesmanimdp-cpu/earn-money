@@ -70,6 +70,13 @@ jobs:
           shopt -s nullglob
           F=(sortie/*.mp4)
           python scripts/robot/publier_facebook.py "${F[@]}"
+      - name: Publier aussi le bilan de 18 h 30 en Reel (Facebook et Instagram)
+        if: (steps.q.outputs.quoi == 'bilan' || steps.q.outputs.quoi == 'les-deux') && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publier)) && hashFiles('sortie/Earn Money bilan du jour.mp4') != ''
+        continue-on-error: true
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/robot/publier_facebook.py --reel-seul "sortie/Earn Money bilan du jour.mp4"
       - name: Envoyer par e-mail
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
