@@ -3857,7 +3857,9 @@ function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
     if(!n)n=lpAction(t);
     if(n){LPP.choix=null;LPP.txt=c.ordre+' '+n;lpNotif(`✔  ${n}`);lpExecuter();return}if(!ex){lpNotif('Dis le numéro, le nom, ou « annuler »',false);return}}
   if(/^(annule|annuler|annulez|retour|defais|defaire)( le dernier ordre| le dernier graphique| ca)?$/.test(t)){const P=LPP.pan.pop();lpRendreSortie();lpNotif(P?'↶  Dernier graphique annulé':'Rien à annuler',!!P);return}
-  if(/\b(memo|aide|liste des commandes|les commandes)\b/.test(t)&&!/fermer|ferme|cacher|cache/.test(t)){LPP.memo=true;lpRendreSortie();lpNotif('📋  Mémo des commandes');return}
+  if(/\b(ferme|fermer|fermez|cache|cacher|masque|masquer)\b/.test(t)&&/\b(memo|aide)\b/.test(t)&&t.split(' ').length<=5){LPP.memo=false;lpRendreSortie();lpNotif('Mémo fermé');return}
+  /* le mémo s'ouvre seulement sur un ordre court (« mémo », « affiche le mémo ») : une phrase plus longue qui contient « mémo » (la voix de l'appel, par exemple) ne l'ouvre pas */
+  if(/\b(memo|aide|liste des commandes|les commandes)\b/.test(t)&&t.split(' ').length<=4&&!/fermer|ferme|cacher|cache|pour voir/.test(t)){LPP.memo=true;lpRendreSortie();lpNotif('📋  Mémo des commandes');return}
   if(/\b(ferme|fermer|fermez|cache|cacher)\b.*\b(memo|aide)\b/.test(t)){LPP.memo=false;lpRendreSortie();lpNotif('Mémo fermé');return}
   if(new RegExp('\\b'+V_+' (l )?ecran\\b|\\b(vide|vider|videz|nettoie|nettoyer) (l )?ecran\\b').test(t)){LPP.pan=[];LPP.dernier='';LPP.choix=null;lpRendreSortie();lpNotif('🧹  Écran effacé');return}
   if(lpMiseEnPage(t)){return}
