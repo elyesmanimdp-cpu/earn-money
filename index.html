@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=01a4345b21"></script>
+<script src="data.js?v=1dfe9a226a"></script>
 <script>
 
 </script>
@@ -3861,6 +3861,7 @@ function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
   if(ex)lpExecuter()}
 /* indicateurs de la page Analyse reconnus dans un ordre */
 const LP_IND={boll:['Bandes de Bollinger',/\bbollinger\b/],rsi:['RSI (14)',/\brsi\b/],macd:['MACD',/\bmacd\b/],adx:['ADX (14)',/\badx\b/],stoch:['Stochastique',/\bstochastique\b/],obv:['OBV',/\bobv\b/],atr:['ATR (14)',/\batr\b/],vol:['Volume',/\b(?:ajoute|avec|et) (?:le |les )?volumes?\b/]};
+function lpIndSerie(n){return S(n)}
 function lpIndics(t){return Object.keys(LP_IND).filter(k=>LP_IND[k][1].test(t))}
 /* mise en page : ferme / déplace / agrandis / réduis le graphique N (sans numéro : le dernier graphique) ; renvoie true si c'était une commande */
 function lpMiseEnPage(t){if(/\ble mot\b|\bdernier mot\b/.test(t))return false;const verbe=/\b(ferm|enlev|retir|supprim|effac|deplac|met|mets|mettre|plac|boug|envoi|agrandi|plein ecran|maximis|grand|redui|reduct|diminu|quart|petit|rapetiss)/.test(t);
@@ -3975,7 +3976,7 @@ function lpDessiner(P,el){if(P.type==='seance')return lpDessinerSeance(P,el,Math
   const S=DATA.stocks[P.series[0]];let i0=A,i1=b;while(i0<b&&S.c[i0]==null)i0++;while(i1>A&&S.c[i1]==null)i1--;const vr=S.c[i0]?S.c[i1]/S.c[i0]-1:null;
   const leg=`<div class="lpleg">${P.series.map((n,k)=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;const v=c[a]?c[z]/c[a]-1:null;return`<span style="color:${LP_COUL[k%LP_COUL.length]}">■ ${esc(n)}</span> ${px(c[a])} → ${px(c[z])} DT <span class="${v>0?'up':v<0?'down':''}">${pct(v)}</span>`}).join(' &nbsp; ')}${multi?' <span style="color:#8a8a8a">· base 100</span>':''}${(P.mm||[]).map((w,q)=>` <span style="color:${['#ffffff','#ff8c00','#00e5ff','#ff4fd8'][q%4]}">┄ MM ${w}</span>`).join('')}${(P.ind||[]).map(k=>` <span style="color:#bbb">· ${LP_IND[k][0]}</span>`).join('')}${P.calc?`<div style="color:#39ff14;margin-top:2px">${P.calc}</div>`:''}</div>`;
   el.innerHTML=leg+'<div class="lpcv"></div>';const cv=el.querySelector('.lpcv'),lg=el.querySelector('.lpleg'),dispo=el.clientHeight-(lg?lg.offsetHeight:0)-30;
-  const I=S(P.series[0]),ind=P.ind||[],subs=ind.filter(k=>k!=='boll'),hs=subs.length?Math.max(55,Math.min(90,Math.round(dispo*0.22))):0,hm=Math.max(90,dispo-subs.length*(hs+18));
+  const I=lpIndSerie(P.series[0]),ind=P.ind||[],subs=ind.filter(k=>k!=='boll'),hs=subs.length?Math.max(55,Math.min(90,Math.round(dispo*0.22))):0,hm=Math.max(90,dispo-subs.length*(hs+18));
   const main={h:hm,title:multi?'Base 100':'Cours de clôture',fmt:v=>multi?F2.format(v):px(v),lines};
   if(ind.includes('boll')&&!multi){main.band=[I.bu,I.bl];lines.push({v:I.bu,color:'#7d7d7d',w:1,label:'Bollinger sup.'},{v:I.bl,color:'#7d7d7d',w:1,label:'Bollinger inf.'})}
   const panels=[main];
