@@ -4008,9 +4008,13 @@ function lpActusSurCourbe(P,cv,A,b){const n=P.series[0];
   if(P.news===undefined){P.news=null;socItems(n).then(it=>{P.news=it||[];lpRendreSortie()}).catch(()=>{P.news=[];lpRendreSortie()});return}
   if(!P.news)return;const svg=cv.querySelector('svg');if(!svg)return;const W=svg.getBoundingClientRect().width||cv.clientWidth,Hs=svg.getBoundingClientRect().height,X=i=>8+(i-A)/Math.max(1,b-A)*(W-70);
   cv.style.position='relative';let nb=0;lpActusSurCourbe.p={};
+  // points de la courbe principale (pour poser chaque actualité sur la courbe, à sa date)
+  const chemin=[...svg.querySelectorAll('path')].find(e=>(e.getAttribute('stroke')||'').toLowerCase()===LP_COUL[0]);const pts=chemin?[...chemin.getAttribute('d').matchAll(/[ML]\s*([\d.]+)[ ,]([\d.]+)/g)].map(q=>[+q[1],+q[2]]):[];
+  const yCourbe=x=>{let best=null,bd=1e9;for(const q of pts){const d=Math.abs(q[0]-x);if(d<bd){bd=d;best=q}}return best?best[1]:Hs-30};
+  const sy=svg.getBoundingClientRect().top-cv.getBoundingClientRect().top;
   P.news.forEach(x=>{if(!x||!x.d)return;const dd=new Date(x.d),iso=`${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
     let i=D.findIndex(d=>d>=iso);if(i<0||i<A||i>b)return;nb++;const pile=(lpActusSurCourbe.p[i]=(lpActusSurCourbe.p[i]||0)+1)-1;const col=x.ton>0?'#39ff14':x.ton<0?'#ff5c5c':'#ffd400';
-    const m=document.createElement('a');m.href=x.u||'#';m.target='_blank';m.rel='noopener';m.className='lpactu';m.style.cssText=`left:${X(i)-6}px;top:${Hs-30-pile*15}px;background:${col}`;
+    const m=document.createElement('a');m.href=x.u||'#';m.target='_blank';m.rel='noopener';m.className='lpactu';m.style.cssText=`left:${X(i)-6}px;top:${sy+yCourbe(X(i))-6-pile*15}px;background:${col}`;const tr=document.createElement('div');tr.style.cssText=`position:absolute;left:${X(i)}px;top:${sy+yCourbe(X(i))+6}px;height:${Math.max(0,Hs-28-yCourbe(X(i))-6)}px;border-left:1px dashed ${col};opacity:.55;pointer-events:none`;cv.appendChild(tr);
     m.dataset.t=`${dfr(iso)} · ${x.s||''}\n${x.t||''}`;m.onmouseenter=m.ontouchstart=()=>{const tip=$('lppTip');if(!tip)return;tip.textContent=m.dataset.t;tip.style.display='block';const r=m.getBoundingClientRect();tip.style.left=Math.min(innerWidth-330,Math.max(8,r.left-150))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-10)+'px'};
     m.onmouseleave=()=>{const tip=$('lppTip');if(tip)tip.style.display='none'};cv.appendChild(m)});
   const leg=cv.parentElement.querySelector('.lpleg');if(leg&&!leg.querySelector('.lpan'))leg.insertAdjacentHTML('beforeend',`<div class="lpan" style="color:#8a8a8a;margin-top:2px">📰 ${nb} actualité${nb>1?'s':''} de ${esc(n)} sur la période · <span style="color:#39ff14">●</span> bonne <span style="color:#ff5c5c">●</span> mauvaise <span style="color:#ffd400">●</span> neutre · survole un point pour lire</div>`)}
