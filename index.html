@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=3343244505"></script>
+<script src="data.js?v=d1e073350e"></script>
 <script>
 
 </script>
@@ -3702,6 +3702,8 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
 /* =========================================================
    Labo Plus (test admin) : le labo commandé à la voix
    ========================================================= */
+/* toutes les valeurs que le Labo Plus connaît : actions, indices et les deux SICAV (SICAV PRO, SICAV OPP) */
+const LP_NOMS=()=>[...TRADABLE,...INDICES_VISIBLES,...(typeof FONDS!=='undefined'?FONDS:[])];
 const lpNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9%]+/g,' ').trim();
 const LP_NB={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
 /* la voix épelle souvent les sigles : « s t b », « esse té bé », « b. n. a. » → « stb », « bna » */
@@ -3710,10 +3712,10 @@ function lpLettres(t){const w=t.split(' '),out=[];let run=[];
   const flush=()=>{if(run.length>=2)out.push(run.map(x=>x.length===1?x:LP_LETTRES[x]).join(''));else out.push(...run);run=[]};
   for(const x of w){if(x.length===1||LP_LETTRES[x])run.push(x);else{flush();out.push(x)}}flush();return out.join(' ')}
 function lpAction(t){t=lpLettres(t);const tt=' '+t+' ',sp=t.replace(/ /g,'');let best=null,bl=0;
-  for(const n of [...TRADABLE,...INDICES_VISIBLES]){const k=lpNorm(n);if(!k)continue;const ks=k.replace(/ /g,'');
+  for(const n of LP_NOMS()){const k=lpNorm(n);if(!k)continue;const ks=k.replace(/ /g,'');
     const ok=tt.includes(' '+k+' ')||(ks.length>=4&&sp.includes(ks));if(ok&&ks.length>bl){best=n;bl=ks.length}}
   if(!best&&typeof SOC_ALIAS!=='undefined'){for(const [n0,al] of Object.entries(SOC_ALIAS)){const n=DATA.stocks[n0]?n0:[...TRADABLE].find(x=>lpNorm(x)===lpNorm(n0));if(!n)continue;for(const a of al){const k=lpNorm(a);if(k.length>=4&&tt.includes(' '+k+' ')&&k.length>bl){best=n;bl=k.length}}}}
-  if(!best){const c=[...TRADABLE,...INDICES_VISIBLES].filter(n=>{const w=lpNorm(n).split(' ')[0];return w.length>=4&&tt.includes(' '+w+' ')});if(c.length===1)best=c[0]}
+  if(!best){const c=LP_NOMS().filter(n=>{const w=lpNorm(n).split(' ')[0];return w.length>=4&&tt.includes(' '+w+' ')});if(c.length===1)best=c[0]}
   if(!best)best=lpSonChoix(lpSonore(t));
   if(!best)best=lpLettresChoix(t);
   return best}
@@ -3762,6 +3764,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:sicav|si cave?|sicave|six caves?|si cav)\s+(?:prosp[ée]rit[ée]|prosperity|pro)(?![\wÀ-ÿ])/gi,'SICAV PRO'],[/(?<![\wÀ-ÿ])(?:sicav|si cave?|sicave|six caves?|si cav)\s+(?:opportunit[ée]|opportunity|opp|op)(?![\wÀ-ÿ])/gi,'SICAV OPP'],[/(?<![\wÀ-ÿ])(?:si cave?|sicave|six caves?|si cav)(?![\wÀ-ÿ])/gi,'SICAV'],
  [/(?<![\wÀ-ÿ])(?:et |les |l')?(?:ex[ée]cut[\wÀ-ÿ]*|exe ?cut[\wÀ-ÿ]*|ex[ée] cut[\wÀ-ÿ]*|egz[ée]kut[\wÀ-ÿ]*|x[ée]cut[\wÀ-ÿ]*|z[ée]cut[\wÀ-ÿ]*|ex[ée]quot[\wÀ-ÿ]*|ex[ée]cu t[ée]e?s?|l[ée]s? cut[ée]r?|ex[ée]cuter?s?)(?![\wÀ-ÿ])/gi,'exécuter'],
  [/(?<![\wÀ-ÿ])(?:supprim[\wÀ-ÿ]*|efface[rz]?|effacé)\s+(?:et|é|ét|tous|tout|toute|toutes|tou|toux|tour)(?![\wÀ-ÿ])/gi,'supprimer tout'],
  [/(?<![\wÀ-ÿ])(?:corbeaux?|courbes?|courbent|coubes?|courb[ée]e?s?|cour be|kourbe)(?![\wÀ-ÿ])/gi,'courbe'],
@@ -3860,7 +3863,7 @@ function lpFormes(n){const k=lpNorm(n),ks=k.replace(/ /g,'');const f=[lpSon(ks)]
 let FORMES=null;
 const lpSousSuite=(a,b)=>{let j=0;for(const c of b)if(c===a[j])j++;return j>=a.length};
 function lpSonChoix(r){if(!r.length)return null;const[a,b]=r;if(a[1]===0&&(!b||b[1]>0))return a[0];if(!b||(a[1]<=.35&&b[1]-a[1]>=.15))return a[0];return null}
-function lpSonore(t){const vides=LP_VIDES;if(!FORMES){FORMES=[...TRADABLE,...INDICES_VISIBLES].map(n=>[n,lpFormes(n)])}
+function lpSonore(t){const vides=LP_VIDES;if(!FORMES){FORMES=LP_NOMS().map(n=>[n,lpFormes(n)])}
   const w=lpNorm(t).split(' ').filter(Boolean);const res={};
   for(let i=0;i<w.length;i++){if(vides.has(w[i]))continue;
     for(const g0 of [w[i],w[i]+(w[i+1]&&!vides.has(w[i+1])?w[i+1]:'')]){
@@ -3876,17 +3879,17 @@ function lpSonore(t){const vides=LP_VIDES;if(!FORMES){FORMES=[...TRADABLE,...IND
    « biad » → BIAT (1 lettre), « stp » → STB. Accepté seulement si une seule valeur est la plus proche, avec 1 lettre d'écart
    (2 pour les noms de 7 lettres ou plus) ; sinon le Labo Plus propose les valeurs proches. */
 function lpLettresChoix(t){const w=lpNorm(t).split(' ').filter(x=>x&&!LP_VIDES.has(x)&&!/^\d+$/.test(x)&&x.length>=3);if(!w.length)return null;
-  let best=null,bd=9,ex=0;for(const x of w)for(const n of [...TRADABLE,...INDICES_VISIBLES]){const k=lpNorm(n).replace(/ /g,''),k1=lpNorm(n).split(' ')[0];
+  let best=null,bd=9,ex=0;for(const x of w)for(const n of LP_NOMS()){const k=lpNorm(n).replace(/ /g,''),k1=lpNorm(n).split(' ')[0];
     for(const c of new Set([k,k1])){if(c.length<3||Math.abs(c.length-x.length)>2)continue;const d=lpLev(x,c),lim=c.length>=7?2:1;if(d>lim)continue;
       if(d<bd){bd=d;best=n;ex=0}else if(d===bd&&n!==best)ex++}}
   return best&&!ex?best:null}
 function lpProches(t){const w=lpLettres(t).split(' ').filter(x=>x&&!LP_VIDES.has(x)&&!/^\d+$/.test(x));const sc={};
-  const cands=[...TRADABLE,...INDICES_VISIBLES];
+  const cands=LP_NOMS();
   for(let i=0;i<w.length;i++)for(const g of [w[i],w[i]+(w[i+1]||'')]){if(g.length<2)continue;
     for(const n of cands){const k=lpNorm(n).replace(/ /g,''),k1=lpNorm(n).split(' ')[0],ep=k.length<=5?[...k].map(c=>LP_EPEL[c]||c).join(''):'';const dd=Math.min(lpLev(g,k)/Math.max(k.length,g.length),k1.length>=4&&k1!==k?1.2*lpLev(g,k1)/Math.max(k1.length,g.length):1,ep?lpLev(g,ep)/Math.max(ep.length,g.length):1);if(dd<=.5&&(sc[n]==null||dd<sc[n]))sc[n]=dd}}
   const so=lpSonore(t).map(x=>x[0]);return [...new Set([...so,...Object.entries(sc).sort((a,b)=>a[1]-b[1]).map(x=>x[0])])].slice(0,3)}
 function lpActions(t){t=lpLettres(t);const tt=' '+t+' ',found=[];
-  for(const n of [...TRADABLE,...INDICES_VISIBLES].sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
+  for(const n of LP_NOMS().sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
   if(!found.length){const n=lpAction(t);if(n&&!/ et /.test(t))return[n];
     const L=[...new Set(t.split(/ et | puis /).map(x=>lpAction(x)).filter(Boolean))];return L.length?L:(n?[n]:[])}return found.sort((a,b)=>a.i-b.i).map(f=>f.n)}
 /* ===== colonnes et lignes des tableaux (« ajoute la colonne RSI », « applique la formule cours divisé par MM 50 », « ajoute la ligne moyenne ») ===== */
@@ -4145,7 +4148,7 @@ function lpMicro(on){const SR=window.SpeechRecognition||window.webkitSpeechRecog
   LPP.ecoute=on;if(btn){btn.classList.toggle('on',on);btn.title=on?'Couper le micro':'Activer le micro'}
   if(!on){try{LPP.rec&&LPP.rec.stop()}catch(e){}LPP.rec=null;lpAfficher();lpNotif('Micro coupé');return}
   const r=new SR();LPP.rec=r;r.lang='fr-FR';r.continuous=true;r.interimResults=true;r.maxAlternatives=5;
-  try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...TRADABLE,...INDICES_VISIBLES,'exécuter','supprimer tout','supprimer le mot','supprimer le dernier mot','effacer l’écran','mémo','fermer le mémo','ajoute','annuler','courbe','tableau','camembert','graphique','réduis','agrandis','déplace','ferme','en haut à gauche','en haut à droite','en bas à gauche','en bas à droite','actualités','en séance','relevé horaire','sur trois mois','sur six mois','sur un an','séances','moyenne','volatilité','écart type','depuis le début de l’année'].slice(0,400).map(x=>new SpeechRecognitionPhrase(x,5))}catch(e){}
+  try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...LP_NOMS(),'SICAV Prosperity','SICAV Opportunity','exécuter','supprimer tout','supprimer le mot','supprimer le dernier mot','effacer l’écran','mémo','fermer le mémo','ajoute','annuler','courbe','tableau','camembert','graphique','réduis','agrandis','déplace','ferme','en haut à gauche','en haut à droite','en bas à gauche','en bas à droite','actualités','en séance','relevé horaire','sur trois mois','sur six mois','sur un an','séances','moyenne','volatilité','écart type','depuis le début de l’année'].slice(0,400).map(x=>new SpeechRecognitionPhrase(x,5))}catch(e){}
   r.onresult=e=>{let tmp='',brut='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){const alts=[...x].map(a=>a.transcript.trim()),ch=lpMeilleure(alts);lpJournal(alts,ch);LPP.interim='';lpMorceau(ch)}else{brut+=x[0].transcript;tmp+=lpCorriger(x[0].transcript)}}LPP.interim=brut.trim();lpAfficher(tmp)};
   r.onerror=e=>{if(e.error==='not-allowed'){LPP.ecoute=false;$('lppMic')&&$('lppMic').classList.remove('on');lpNotif('Autorise le micro pour ce site',false)}};
   r.onend=()=>{if(LPP.interim){const x=LPP.interim;LPP.interim='';lpJournal([x+' (fin coupée)'],x);lpMorceau(x)}   // la reconnaissance s'est arrêtée avant la fin : on garde ce qui était entendu
