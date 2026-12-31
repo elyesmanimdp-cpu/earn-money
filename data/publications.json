@@ -1,27 +1,32 @@
 [
- {
-  "id": "2026-12-31-apprenti-apprend",
-  "titre": "L'Apprenti apprend chaque jour",
-  "texte": "🆕 Mise à jour Earn Money\n\nNous avons fait évoluer la prédiction : chaque matin, notre Apprenti annonce ses alertes d'achat et de vente pour la séance. Le soir, il vérifie lui-même s'il avait raison, puis il ajuste un peu sa façon de calculer.\n\nCe qui change pour toi : des prédictions qui s'améliorent séance après séance, et un bilan honnête publié chaque soir à 18 h 30, réussites comme erreurs.\n\n#Bourse #Tunisie #BVMT #EarnMoney"
- },
- {
-  "id": "2026-12-31-intervenants",
-  "titre": "Le comportement des intervenants",
-  "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté l'analyse du comportement des intervenants : pendant chaque séance, Earn Money observe le carnet d'ordres et repère la pression des acheteurs ou des vendeurs, les gros ordres, et les titres bloqués au seuil haut ou bas.\n\nCe qui change pour toi : chaque soir, ces signaux sont comparés à ce qui se passe le lendemain, pour savoir lesquels annoncent vraiment une hausse ou une baisse.\n\n#Bourse #Tunisie #BVMT #EarnMoney"
- },
- {
-  "id": "2026-12-31-actualites",
-  "titre": "Les actualités prises en compte",
-  "texte": "🆕 Mise à jour Earn Money\n\nNous avons intégré les actualités des sociétés cotées : chaque nouvelle est classée bonne, mauvaise ou neutre, et fait désormais partie des mesures suivies par notre système de prédiction.\n\nCe qui change pour toi : tu vois les actualités sur la courbe de chaque action, et leur effet réel sur le cours est mesuré séance après séance.\n\n#Bourse #Tunisie #BVMT #EarnMoney"
- },
- {
-  "id": "2026-12-31-filtre-marche",
-  "titre": "Un filtre de prudence sur le marché",
-  "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté un filtre de prudence à la prédiction : quand le marché est nettement orienté à la baisse (TUNINDEX à plus de 2 % sous sa moyenne mobile 50), les alertes d'achat sont suspendues.\n\nCe qui change pour toi : moins d'achats à contre-courant quand toute la Bourse recule.\n\n#Bourse #Tunisie #TUNINDEX #EarnMoney"
- },
- {
-  "id": "2026-12-31-score-20-mesures",
-  "titre": "Un score sur 20 mesures",
-  "texte": "🆕 Mise à jour Earn Money\n\nNous avons renforcé notre score d'analyse : chaque action est jugée sur 20 mesures (tendance, moyennes mobiles, RSI, MACD, ADX, volumes, dividende…), chacune avec son poids selon sa fiabilité.\n\nCe qui change pour toi : une conclusion claire pour chaque valeur (acheter, attendre ou vendre), expliquée en mots simples.\n\n#Bourse #Tunisie #BVMT #EarnMoney"
- }
+  {
+    "id": "2026-12-31-apprenti-apprend",
+    "titre": "L'Apprenti apprend chaque jour",
+    "texte": "🆕 Mise à jour Earn Money\n\nNous avons fait évoluer la prédiction : chaque matin, notre Apprenti annonce ses alertes d'achat et de vente pour la séance. Le soir, il vérifie lui-même s'il avait raison, puis il ajuste un peu sa façon de calculer.\n\nCe qui change pour toi : des prédictions qui s'améliorent séance après séance, et un bilan honnête publié chaque soir à 18 h 30, réussites comme erreurs.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Apprenti"
+  },
+  {
+    "id": "2026-12-31-intervenants",
+    "titre": "Le comportement des intervenants",
+    "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté l'analyse du comportement des intervenants : pendant chaque séance, Earn Money observe le carnet d'ordres et repère la pression des acheteurs ou des vendeurs, les gros ordres, et les titres bloqués au seuil haut ou bas.\n\nCe qui change pour toi : chaque soir, ces signaux sont comparés à ce qui se passe le lendemain, pour savoir lesquels annoncent vraiment une hausse ou une baisse.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Apprenti"
+  },
+  {
+    "id": "2026-12-31-actualites",
+    "titre": "Les actualités prises en compte",
+    "texte": "🆕 Mise à jour Earn Money\n\nNous avons intégré les actualités des sociétés cotées : chaque nouvelle est classée bonne, mauvaise ou neutre, et fait désormais partie des mesures suivies par notre système de prédiction.\n\nCe qui change pour toi : tu vois les actualités sur la courbe de chaque action, et leur effet réel sur le cours est mesuré séance après séance.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Prédiction"
+  },
+  {
+    "id": "2026-12-31-filtre-marche",
+    "titre": "Un filtre de prudence sur le marché",
+    "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté un filtre de prudence à la prédiction : quand le marché est nettement orienté à la baisse (TUNINDEX à plus de 2 % sous sa moyenne mobile 50), les alertes d'achat sont suspendues.\n\nCe qui change pour toi : moins d'achats à contre-courant quand toute la Bourse recule.\n\n#Bourse #Tunisie #TUNINDEX #EarnMoney",
+    "categorie": "Prédiction"
+  },
+  {
+    "id": "2026-12-31-score-20-mesures",
+    "titre": "Un score sur 20 mesures",
+    "texte": "🆕 Mise à jour Earn Money\n\nNous avons renforcé notre score d'analyse : chaque action est jugée sur 20 mesures (tendance, moyennes mobiles, RSI, MACD, ADX, volumes, dividende…), chacune avec son poids selon sa fiabilité.\n\nCe qui change pour toi : une conclusion claire pour chaque valeur (acheter, attendre ou vendre), expliquée en mots simples.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Analyse et score"
+  }
 ]
