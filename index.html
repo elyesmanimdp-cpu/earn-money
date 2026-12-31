@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=adbe4afa81"></script>
+<script src="data.js?v=8f4aa08c3b"></script>
 <script>
 
 </script>
@@ -3732,7 +3732,9 @@ function lpFormule(t){const has=r=>r.test(t);let d=null,o=null,f='all',k='none';
   if(has(/variation sur la periode|evolution sur la periode/))return{d:'c',f:'all',o:'first',k:'last'};
   if(!o&&!d)return null;return{d:d||'c',f,o:o||(f!=='all'?'count':'mean'),k}}
 const LP_MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
-function lpDates(t){const M='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)';
+function lpDates(t){{const M0='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)',r=t.match(new RegExp('(?:a partir du|a partir de|a partir d|depuis le|des le|commencer au|commence au|commencer le|commence le) (\\d{1,2}|1er|premier) '+M0+'(?: (\\d{4}))?'));
+    if(r){const z=n=>String(n).padStart(2,'0'),L=D[LAST]||'2026-12-31',mo=LP_MOIS[r[2]],y=r[3]?+r[3]:(mo>+L.slice(5,7)?+L.slice(0,4)-1:+L.slice(0,4));return[`${y}-${z(mo)}-${z(/^\d+$/.test(r[1])?+r[1]:1)}`,L]}}
+  const M='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)';
   const m=t.match(new RegExp('du (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))? (?:au|jusqu au) (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))?'));
   if(!m){const z=n=>String(n).padStart(2,'0'),L=D[LAST]||'2026-12-31',ly=+L.slice(0,4),lm=+L.slice(5,7),fin=(y,mo)=>`${y}-${z(mo)}-31`;
     let r=t.match(new RegExp('(?:de|du mois de|depuis) '+M+'(?: (\\d{4}))? (?:a|au|jusqu a|jusqu en|jusqu au mois de) '+M+'(?: (\\d{4}))?'));
@@ -3773,6 +3775,8 @@ const LP_CORR=[
  [/(?<![\wÀ-ÿ])à gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à gauches?(?![\wÀ-ÿ])/gi,'à gauche'],[/(?<![\wÀ-ÿ])à droite?s?(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a droite(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à droit(?![\wÀ-ÿ])/gi,'à droite'],
  [/(?<![\wÀ-ÿ])(?:b\.?\s?i\.?\s?a\.?\s?t\.?|biate?|biatte|byat|biaa?t)(?![\wÀ-ÿ])/gi,'BIAT'],
  [/(?<![\wÀ-ÿ])(de la|la|à la|de|du) (?:bien s[uû]rs?|bia sur|bi a|bia|biat?e)(?![\wÀ-ÿ])/gi,'$1 BIAT'],
+ [/(?<![\wÀ-ÿ])(?:de |du )?(?:l'habillage|l habillage|habillage|la biage|labiat|l'abiat|alabiat|à la biat|alla biat|la biat|l'a biat)(?![\wÀ-ÿ])/gi,' de la BIAT'],
+ [/(?<![\wÀ-ÿ])(?:le|la|du|au) (?:moins?|mois|moi) de (?:10 ans|dix ans|des cendres|décembres?|décembre)(?![\wÀ-ÿ])/gi,'le mois de décembre'],[/(?<![\wÀ-ÿ])mois de (?:10 ans|dix ans)(?![\wÀ-ÿ])/gi,'mois de décembre'],
  [/(?<![\wÀ-ÿ])(?:biotes?|biottes?|bio te|biot|byote|biettes?|biet|biat te|biyat|bia te|biatt?es?|byette|biyette|biette|vi[ae]tte|b[iy]atte)(?![\wÀ-ÿ])/gi,'BIAT'],[/(?<![\wÀ-ÿ])(?:std|s t d|esst[ée]d[ée]|est[ée]d[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?n\.?\s?a\.?|b[ée]na|bienna|b[ée] [èe]n a)(?![\wÀ-ÿ])/gi,'BNA'],
  [/(?<![\wÀ-ÿ])(?:s\.?\s?t\.?\s?b\.?|esst[ée]b[ée]|est[ée]b[ée]|esth[ée]tique b|est-ce que t[ée] b[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:s\.?\s?f\.?\s?b\.?\s?t\.?|esse f b t)(?![\wÀ-ÿ])/gi,'SFBT'],
  [/(?<![\wÀ-ÿ])(?:u\.?\s?i\.?\s?b\.?|you i b|ouib|u i b)(?![\wÀ-ÿ])/gi,'UIB'],[/(?<![\wÀ-ÿ])(?:a\.?\s?t\.?\s?b\.?|a t b)(?![\wÀ-ÿ])/gi,'ATB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?h\.?|b ache|b[ée] ach)\s+(?:bank|banque)(?![\wÀ-ÿ])/gi,'BH BANK'],
@@ -3815,6 +3819,7 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>courbe de la Banque de Tunisie · courbe de Délice · de Poulina</td><td>les noms complets des sociétés et les sigles épelés (« s t b ») sont reconnus</td></tr>
 <tr><td>graphique 1 sur six mois · période du graphique 2 depuis janvier 2025</td><td>change la période d’un graphique déjà affiché</td></tr>
 <tr><td>ajoute la MM 50 · courbe de la BIAT avec la MM 50 et la MM 200</td><td>moyennes mobiles en pointillé sur la courbe (« même 50 », « moyenne mobile 50 » sont compris)</td></tr>
+<tr><td>avec le plus haut et le plus bas</td><td>les plus hauts et plus bas de chaque séance en pointillé (vert / rouge)</td></tr>
 <tr><td>ajoute le RSI · l’ADX · le MACD · les bandes de Bollinger · la stochastique · l’OBV · l’ATR · le volume</td><td>les indicateurs de la page Analyse, sous la courbe (Bollinger : autour du cours) · « enlève le RSI » pour l’enlever</td></tr>
 <tr><td>ajoute la BNA (au graphique 1)</td><td>une valeur de plus sur la même courbe (base 100)</td></tr>
 <tr><td>courbe de la BIAT en décembre avec les actualités · ajoute les actualités</td><td>un point par actualité sur l’axe des dates (vert bonne, rouge mauvaise, jaune neutre) : survole pour lire, clique pour ouvrir</td></tr>
@@ -3865,7 +3870,7 @@ function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
   if(m)LPP.txt=(LPP.txt+' '+m).trim();lpAfficher();
   if(ex)lpExecuter()}
 /* indicateurs de la page Analyse reconnus dans un ordre */
-const LP_IND={boll:['Bandes de Bollinger',/\bbollinger\b/],rsi:['RSI (14)',/\brsi\b/],macd:['MACD',/\bmacd\b/],adx:['ADX (14)',/\badx\b/],stoch:['Stochastique',/\bstochastique\b/],obv:['OBV',/\bobv\b/],atr:['ATR (14)',/\batr\b/],vol:['Volume',/\b(?:ajoute|avec|et) (?:le |les )?volumes?\b/]};
+const LP_IND={boll:['Bandes de Bollinger',/\bbollinger\b/],rsi:['RSI (14)',/\brsi\b/],macd:['MACD',/\bmacd\b/],adx:['ADX (14)',/\badx\b/],stoch:['Stochastique',/\bstochastique\b/],obv:['OBV',/\bobv\b/],atr:['ATR (14)',/\batr\b/],vol:['Volume',/\b(?:ajoute|avec|et) (?:le |les )?volumes?\b/],hl:['Plus haut / plus bas du jour',/\bplus hauts? et (?:les? )?plus bas\b|\bhaut et (?:le )?bas\b|\bplus bas et (?:les? )?plus hauts?\b/]};
 function lpIndSerie(n){return S(n)}
 function lpIndics(t){return Object.keys(LP_IND).filter(k=>LP_IND[k][1].test(t))}
 /* mise en page : ferme / déplace / agrandis / réduis le graphique N (sans numéro : le dernier graphique) ; renvoie true si c'était une commande */
@@ -3891,7 +3896,10 @@ function lpAjouterPanneau(P){LPP.pan.forEach(x=>{if(x.pos==='plein')x.pos=null})
 /* Partie 1 : ordres simples ; l'IA viendra en partie 2 */
 /* dans un long texte (la barre a écouté une discussion), garder seulement le dernier ordre */
 const LP_DEBUT=/^(courbe|tableau|camembert|disque|graphique|graphe|ajoute|ajouter|rajoute|moyenne|somme|combien|volatilite|mediane|releve|change|enleve|retire|trace|tracer|affiche|montre)$/;
-function lpDernierOrdre(txt){const w=txt.split(/\s+/).filter(Boolean);if(w.length<=14)return txt.trim();let k=-1;for(let i=w.length-1;i>=0;i--){if(LP_DEBUT.test(lpNorm(w[i]))){k=i;break}}return k>=0?w.slice(k).join(' '):w.slice(-14).join(' ')}
+function lpDernierOrdre(txt){const w=txt.split(/\s+/).filter(Boolean);if(w.length<=14)return txt.trim();let k=-1;for(let i=w.length-1;i>=0;i--){if(LP_DEBUT.test(lpNorm(w[i]))){k=i;break}}
+  // « cours de la BIAT… » : « cours » ouvre l'ordre s'il est juste avant la valeur (et pas « moyenne du cours »)
+  for(let i=w.length-1;i>Math.max(k,0);i--){if(/^cours$/.test(lpNorm(w[i]))&&!/^(du|de|des)$/.test(lpNorm(w[i-1]||''))){k=i;break}}
+  return k>=0?w.slice(k).join(' '):w.slice(-14).join(' ')}
 function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now()-(LPP.cmdT||0)>6000)lpNotif('Aucun ordre à exécuter',false);return}
   const t=lpNorm(ordre),noms=lpActions(t),n=noms[0]||null,dt=lpDates(t),p=lpPeriode(t);LPP.msg='';
   const demander=()=>{const c=lpProches(t);if(c.length){LPP.choix={ordre,cands:c};LPP.txt='';
@@ -3910,8 +3918,8 @@ function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now
     C.mm=[...new Set([...(C.mm||[]),...mms])];C.ind=[...new Set([...(C.ind||[]),...inds])];LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`〰  ${noms_.join(', ')} ajouté`);return}
   // changer la période d'un graphique affiché : « graphique 1 sur six mois », « change la période du graphique 2 depuis janvier 2025 »
   {const num=lpNumero(t),per=lpPeriode(t),dts=lpDates(t);
-   if((num!=null||/\b(periode|duree)\b/.test(t))&&(per||dts)&&!/\b(ajoute|tableau|camembert)\b/.test(t)&&(!n||num!=null)){
-    const P=num!=null?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type!=='seance');if(!P||P.type==='seance')return lpNonCompris(ordre,'Pas de graphique à modifier');
+   if((num!=null||/\b(periode|duree|commence|commencer|a partir|debut)\b/.test(t))&&(per||dts)&&!/\b(ajoute|tableau|camembert)\b/.test(t)&&(!n||num!=null)){
+    const P=num!=null?LPP.pan[num-1]:(LPP.pan.find(x=>x.pos==='plein'&&x.type!=='seance')||[...LPP.pan].reverse().find(x=>x.type==='courbe')||[...LPP.pan].reverse().find(x=>x.type!=='seance'));if(!P||P.type==='seance')return lpNonCompris(ordre,'Pas de graphique à modifier');
     const bo=lpBornes(P.series[0],dts,per);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');P.d0=D[bo[0]];P.d1=D[bo[1]];P.news=undefined;
     LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`🗓  Graphique ${LPP.pan.indexOf(P)+1} : du ${dfr(P.d0)} au ${dfr(P.d1)}`);return}}
   // relevés de la séance (toutes les 2 minutes environ) : « courbe de la BIAT en séance », « relevé horaire de la BNA aujourd'hui », « séance du 30 décembre »
@@ -3932,7 +3940,7 @@ function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now
   if(/\b(tableau|liste|historique des seances)\b/.test(t)){const bo=lpBornes(n,dt,p,20);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');
     lpAjouterPanneau({type:'tableau',series:[n],d0:D[bo[0]],d1:D[bo[1]],pos:null});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('▦  Tableau ajouté');return}
   const bo=lpBornes(n,dt,p);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');const [A,b]=bo;labName=n;
-  const r=lpFormule(t);let calc='';
+  const r=inds.includes('hl')?null:lpFormule(t);let calc='';
   if(r&&!(r.o==='mean'&&r.d==='c'&&!/moyen/.test(t))){const o=labRun(n,A,b,r);calc=`${esc(labLabel(r))} : <b>${labFmt(LAB_DATA[r.d][1],o.res,r.o)}</b>${o.ecart!=null?` (écart ${pct(o.ecart)})`:''}`}
   lpAjouterPanneau({type:'courbe',series:noms,d0:D[A],d1:D[b],calc,pos:null,actus:actu,mm:mms.length?mms:undefined,ind:inds.length?inds:undefined});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('▶  Ordre exécuté')}
 /* si un ordre modifie un graphique caché par un autre en plein écran, on sort du plein écran pour le montrer */
@@ -3991,9 +3999,10 @@ function lpDessiner(P,el){if(P.type==='seance')return lpDessinerSeance(P,el,Math
   const S=DATA.stocks[P.series[0]];let i0=A,i1=b;while(i0<b&&S.c[i0]==null)i0++;while(i1>A&&S.c[i1]==null)i1--;const vr=S.c[i0]?S.c[i1]/S.c[i0]-1:null;
   const leg=`<div class="lpleg">${P.series.map((n,k)=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;const v=c[a]?c[z]/c[a]-1:null;return`<span style="color:${LP_COUL[k%LP_COUL.length]}">■ ${esc(n)}</span> ${px(c[a])} → ${px(c[z])} DT <span class="${v>0?'up':v<0?'down':''}">${pct(v)}</span>`}).join(' &nbsp; ')}${multi?' <span style="color:#8a8a8a">· base 100</span>':''}${(P.mm||[]).map((w,q)=>` <span style="color:${['#ffffff','#ff8c00','#00e5ff','#ff4fd8'][q%4]}">┄ MM ${w}</span>`).join('')}${(P.ind||[]).map(k=>` <span style="color:#bbb">· ${LP_IND[k][0]}</span>`).join('')}${P.calc?`<div style="color:#39ff14;margin-top:2px">${P.calc}</div>`:''}</div>`;
   el.innerHTML=leg+'<div class="lpcv"></div>';const cv=el.querySelector('.lpcv'),lg=el.querySelector('.lpleg'),dispo=el.clientHeight-(lg?lg.offsetHeight:0)-30;
-  const I=lpIndSerie(P.series[0]),ind=P.ind||[],subs=ind.filter(k=>k!=='boll'),hs=subs.length?Math.max(55,Math.min(90,Math.round(dispo*0.22))):0,hm=Math.max(90,dispo-subs.length*(hs+18));
+  const I=lpIndSerie(P.series[0]),ind=P.ind||[],subs=ind.filter(k=>k!=='boll'&&k!=='hl'),hs=subs.length?Math.max(55,Math.min(90,Math.round(dispo*0.22))):0,hm=Math.max(90,dispo-subs.length*(hs+18));
   const main={h:hm,title:multi?'Base 100':'Cours de clôture',fmt:v=>multi?F2.format(v):px(v),lines};
   if(ind.includes('boll')&&!multi){main.band=[I.bu,I.bl];lines.push({v:I.bu,color:'#7d7d7d',w:1,label:'Bollinger sup.'},{v:I.bl,color:'#7d7d7d',w:1,label:'Bollinger inf.'})}
+  if(ind.includes('hl')&&!multi){lines.push({v:I.h,color:'#39ff14',w:1,dash:'2 3',label:'Plus haut du jour'},{v:I.l,color:'#ff5c5c',w:1,dash:'2 3',label:'Plus bas du jour'})}
   const panels=[main];P._hm=hm;
   subs.forEach(k=>{if(k==='rsi')panels.push({h:hs,title:'RSI (14)',fixed:[0,100],ticks:[30,70],refs:[30,70],fmt:v=>F0.format(v),lines:[{v:I.rsi,color:'#00e5ff',label:'RSI'}]});
     else if(k==='macd')panels.push({h:hs,title:'MACD (12, 26, 9)',fmt:v=>F2.format(v),bars:I.macd.h,lines:[{v:I.macd.m,color:'#00e5ff',label:'MACD'},{v:I.macd.s,color:'#ff8c00',label:'Signal'}]});
