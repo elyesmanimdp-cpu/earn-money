@@ -145,7 +145,7 @@ jobs:
           NOUV=$(python3 -c "import json,subprocess;a=json.loads(subprocess.check_output(['git','show','HEAD:data/raw.json']))['dates'][-1];b=json.load(open('data/raw.json'))['dates'][-1];print(1 if a!=b else 0)")
           echo "nouvelle=$NOUV" >> "$GITHUB_OUTPUT"
           # si un autre envoi est arrive entre-temps sur GitHub : on se remet a jour et on reessaie (3 fois)
-          git diff --cached --quiet || (git commit -m "Cours du $(TZ=Africa/Tunis date +%d/%m/%Y)" && for i in 1 2 3; do git push && break; sleep 5; git pull --rebase -X theirs || exit 1; done; git status -sb | head -1 | grep -qv ahead)
+          git diff --cached --quiet || (git commit -m "Cours du $(TZ=Africa/Tunis date +%d/%m/%Y)" && for i in 1 2 3; do git push && break; sleep 5; git pull --rebase --autostash -X theirs || exit 1; done; git status -sb | head -1 | grep -qv ahead)
 
       - name: Preparer le site
         run: |
@@ -236,7 +236,11 @@ jobs:
         if: ${{ always() && (failure() || steps.lettre.outcome == 'failure' || steps.relance.outcome == 'failure') }}
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          EVENEMENT: ${{ github.event_name }}
+          COMMITS: ${{ toJSON(github.event.commits) }}
         run: |
+          # un simple envoi de code (sans nouveaux cours du serveur) ne doit pas déclencher d'alerte : seulement la vraie mise à jour du soir
+          if [ "$EVENEMENT" = "push" ] && ! printf '%s' "$COMMITS" | grep -q 'data/jour.json'; then echo "Envoi de code sans nouveaux cours : pas d'alerte."; exit 0; fi
           if [ -n "$NTFY_TOPIC" ]; then
             curl -s -H "Title: Earn Money : echec" -H "Priority: high" -H "Tags: warning" -d "La lettre de cloture ou la mise a jour du soir a echoue (voir l'onglet Actions de GitHub)." "https://ntfy.sh/$NTFY_TOPIC" > /dev/null || true
           fi
