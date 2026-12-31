@@ -3911,7 +3911,7 @@ function pageLaboPlus(){
   if(LPP.ecoute)lpMicro(true);
   const z=$('lppZone');z.focus();
   z.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if(e.key==='Enter'){e.preventDefault();const v=LPP.txt.trim();if(!v)return;LPP.txt='';lpMorceau(LPP.choix?v:v+' exécuter');return}
+    if(e.key==='Enter'){e.preventDefault();const v=LPP.txt.trim();if(!v)return;LPP.txt='';lpAfficher();lpMorceau(LPP.choix?v:v+' exécuter');return}
     if(e.key==='Backspace'){e.preventDefault();LPP.txt=LPP.txt.slice(0,-1);lpAfficher();return}
     if(e.key==='Escape'){e.preventDefault();LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
     if(e.key==='F1'){e.preventDefault();LPP.memo=!LPP.memo;lpRendreSortie();return}
