@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=167e09b977"></script>
+<script src="data.js?v=0f66609c54"></script>
 <script>
 
 </script>
@@ -3797,6 +3797,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:de la |la )?(?:6e|6 e|sixième|six|si|cie|ses?|c)\s*(?:cave|caves|cav|café|cafés)?\s+(?:opportunit[ée]s?|opportunity)(?![\wÀ-ÿ])/gi,' de la SICAV OPP'],[/(?<![\wÀ-ÿ])(?:de la |la )?(?:6e|6 e|sixième|six|si|cie|ses?|c)\s*(?:cave|caves|cav|café|cafés)?\s+(?:prosp[ée]rit[ée]|prosperity)(?![\wÀ-ÿ])/gi,' de la SICAV PRO'],
  [/(?<![\wÀ-ÿ])(?:pris|prie|tri|tris|tries|trient|trier) par(?![\wÀ-ÿ])/gi,'trie par'],[/(?<![\wÀ-ÿ])table de(?![\wÀ-ÿ])/gi,'tableau de'],[/(?<![\wÀ-ÿ])(?:la |de la )?(?:bille|billes|vie|bi|via|billet) attend(?![\wÀ-ÿ])/gi,' de la BIAT en'],[/(?<![\wÀ-ÿ])(?:la )?vill?ett?e(?![\wÀ-ÿ])/gi,'la BIAT'],
  [/(?<![\wÀ-ÿ])(?:de |du )?(?:la |l')?(?:miettes?|myettes?|mi[ae]tte)(?![\wÀ-ÿ])/gi,' de la BIAT'],
  [/(?<![\wÀ-ÿ])(?:sicav|si cave?|sicave|six caves?|si cav)\s+(?:prosp[ée]rit[ée]|prosperity|pro)(?![\wÀ-ÿ])/gi,'SICAV PRO'],[/(?<![\wÀ-ÿ])(?:sicav|si cave?|sicave|six caves?|si cav)\s+(?:opportunit[ée]|opportunity|opp|op)(?![\wÀ-ÿ])/gi,'SICAV OPP'],[/(?<![\wÀ-ÿ])(?:si cave?|sicave|six caves?|si cav)(?![\wÀ-ÿ])/gi,'SICAV'],
@@ -3997,6 +3998,8 @@ function lpTableauCmd(t){if(t.split(' ').length>22)return false;
   if(retire.test(t2)&&!ajout.test(t2.replace(retire,''))){P.cols=P.cols.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif('✂  Colonne enlevée : '+ks.map(k=>LP_COLS[k][0]).join(', '));return true}
   const nv=ks.filter(k=>!P.cols.includes(k));nv.forEach(k=>P.cols.push(k));lpRendreSortie();lpNotif(nv.length?'➕  Colonne ajoutée : '+nv.map(k=>LP_COLS[k][0]).join(', '):'Cette colonne est déjà dans le tableau',!!nv.length);return true}
 function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
+  /* « ajoute le RSI réduit » : un ordre de mise en page collé à la fin d'une autre phrase est traité à part */
+  {const r=m.match(/^(.*\S)\s+((?:réduis|réduit|réduire|réduisez|agrandis|agrandit|agrandir|agrandissez)(?:\s.*)?)$/i);if(r&&r[1].split(/\s+/).length>=2&&!/\b(graphique|courbe|tableau)\s*$/i.test(r[1])){lpMorceau(r[1]);lpMorceau(r[2]);return}}
   /* « graphique 2 sur trois mois », « graphique 1 depuis janvier 2025 » : changement de période, exécuté tout de suite */
   {const t0=lpNorm(m);if(t0.split(' ').length<=10&&!/\bexecut/.test(t0)&&/^(le )?(graphique|graphe|courbe) (numero )?(\d|un|deux|trois|quatre)\b.*\b(sur|depuis|a partir|du|en|cette|ce mois|mois dernier|commence)/.test(t0))m=m+' exécuter'}
   /* « ajoute le RSI », « enlève la MM 50 » : ordre court sur un indicateur, exécuté tout de suite, sans « exécuter » */
