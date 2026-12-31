@@ -3731,7 +3731,8 @@ function lpFormule(t){const has=r=>r.test(t);let d=null,o=null,f='all',k='none';
   if(!o&&!d)return null;return{d:d||'c',f,o:o||(f!=='all'?'count':'mean'),k}}
 const LP_MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
 function lpDates(t){const M='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)';
-  const m=t.match(new RegExp('du (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))? (?:au|jusqu au) (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))?'));if(!m)return null;
+  const m=t.match(new RegExp('du (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))? (?:au|jusqu au) (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))?'));
+  if(!m){const k=t.match(new RegExp('(?:en|durant|pendant|mois de|mois d|pour) '+M+'(?: (\\d{4}))?'));if(!k)return null;const z=n=>String(n).padStart(2,'0'),mo=LP_MOIS[k[1]],ly=+(D[LAST]||'2026').slice(0,4),lm=+(D[LAST]||'2026-12').slice(5,7),y=k[2]?+k[2]:(mo>lm?ly-1:ly);return[`${y}-${z(mo)}-01`,`${y}-${z(mo)}-31`]}
   const j=x=>/^\d+$/.test(x)?+x:1,y2=m[6]?+m[6]:+(D[LAST]||'2026').slice(0,4),y1=m[3]?+m[3]:(LP_MOIS[m[2]]>LP_MOIS[m[5]]?y2-1:y2),z=n=>String(n).padStart(2,'0');
   return[`${y1}-${z(LP_MOIS[m[2]])}-${z(j(m[1]))}`,`${y2}-${z(LP_MOIS[m[5]])}-${z(j(m[4]))}`]}
 /* ---------- page Labo Plus : écran noir + barre de commande vocale façon DOS ---------- */
@@ -3754,6 +3755,7 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td colspan="2" class="t">ORDRES (suivis de « exécuter ») — chaque ordre ajoute un graphique, l’écran en garde 4</td></tr>
 <tr><td>courbe de la STB du 1er décembre au 21 décembre</td><td>courbe sur ces dates (ou : 20 séances, 3 mois, 1 an, depuis le début de l’année)</td></tr>
 <tr><td>ajoute la BNA (au graphique 1)</td><td>une valeur de plus sur la même courbe (base 100)</td></tr>
+<tr><td>courbe de la BIAT en décembre avec les actualités · ajoute les actualités</td><td>un point par actualité sur l’axe des dates (vert bonne, rouge mauvaise, jaune neutre) : survole pour lire, clique pour ouvrir</td></tr>
 <tr><td>tableau de la BIAT sur 20 séances</td><td>tableau des séances : date, cours, variation, volume</td></tr>
 <tr><td>camembert des volumes de BIAT, STB et BNA sur 1 mois</td><td>graphique en disque : part de chaque valeur dans les capitaux échangés</td></tr>
 <tr><td>moyenne du cours de SFBT sur 3 mois</td><td>calculs : moyenne, somme, plus haut, plus bas, volatilité, séances en hausse…</td></tr>
@@ -3765,7 +3767,7 @@ function lpNumero(t){const p=t.match(/\b(premier|1er|deuxieme|second|troisieme|q
 /* valeurs proches d'un mot mal transcrit (distance d'édition sur les noms sans espaces) */
 function lpLev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;
   for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
-const LP_VIDES=new Set('courbe graphique tableau camembert disque trace tracer de la le les des du au sur mois an ans annee seances seance jours jour semaine semaines moyenne somme cours volume volumes ajoute ajouter et avec pour depuis debut premier er decembre novembre octobre janvier fevrier mars avril mai juin juillet aout septembre executer execute reduis reduit reduire deplace deplacer agrandis agrandit ferme fermer gauche droite haut bas quart plein ecran graphique numero un une deux trois quatre cinq six plus haut bas variation variations hausse baisse combien nombre ecart type volatilite comparé compare dernier en a l d'.split(' '));
+const LP_VIDES=new Set('courbe graphique tableau camembert disque trace tracer de la le les des du au sur mois an ans annee seances seance jours jour semaine semaines moyenne somme cours volume volumes ajoute ajouter et avec pour depuis debut premier er decembre novembre octobre janvier fevrier mars avril mai juin juillet aout septembre executer execute executee executes executez reduis reduit reduire deplace deplacer agrandis agrandit ferme fermer gauche droite haut bas quart plein ecran graphique numero un une deux trois quatre cinq six plus haut bas variation variations hausse baisse combien nombre ecart type volatilite comparé compare dernier en a l d'.split(' '));
 const LP_EPEL={a:'a',b:'be',c:'ce',d:'de',e:'e',f:'ef',g:'ge',h:'ach',i:'i',j:'ji',k:'ka',l:'el',m:'em',n:'en',o:'o',p:'pe',q:'ku',r:'er',s:'es',t:'te',u:'u',v:'ve',w:'w',x:'ix',y:'y',z:'zed'};
 function lpProches(t){const w=lpLettres(t).split(' ').filter(x=>x&&!LP_VIDES.has(x)&&!/^\d+$/.test(x));const sc={};
   const cands=[...TRADABLE,...INDICES_VISIBLES];
@@ -3776,7 +3778,7 @@ function lpActions(t){t=lpLettres(t);const tt=' '+t+' ',found=[];
   for(const n of [...TRADABLE,...INDICES_VISIBLES].sort((a,b)=>lpNorm(b).length-lpNorm(a).length)){const k=lpNorm(n);if(!k)continue;const i=tt.indexOf(' '+k+' ')+1;if(i>0&&!found.some(f=>i<f.i+f.l&&f.i<i+k.length))found.push({n,i,l:k.length})}
   if(!found.length){const n=lpAction(t);return n?[n]:[]}return found.sort((a,b)=>a.i-b.i).map(f=>f.n)}
 function lpMorceau(brut){let m=String(brut||'').trim();if(!m)return;let t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
-  const ex=/\b(execute|executer|executez|execution)\s*$/.test(t);if(ex){m=m.replace(/\s*\S*\s*$/,'');t=lpNorm(m)}   // retire le mot « exécuter »
+  const ex=/\bexecut[a-z]*\s*$/.test(t);   // exécuter, exécuté, exécutée, exécutez, exécution…if(ex){m=m.replace(/\s*\S*\s*$/,'');t=lpNorm(m)}   // retire le mot « exécuter »
   if(!t&&!ex)return;
   if(LPP.choix&&(t.split(' ').length>3||/\b(courbe|tableau|camembert|disque|graphique|ajoute|moyenne|somme|memo|aide|ecran)\b/.test(t))){LPP.choix=null;LPP.msg=''}
   if(LPP.choix){const c=LPP.choix;if(/\b(annule|annuler|annulez|non|aucun)\b/.test(t)){LPP.choix=null;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('Ordre annulé');return}
@@ -3813,6 +3815,10 @@ function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){if(Date.now()-(LPP.c
   const demander=()=>{const c=lpProches(t);if(c.length){LPP.choix={ordre,cands:c};LPP.txt='';
       LPP.msg=`<span style="color:#ffd400">Je n’ai pas reconnu la valeur dans « ${esc(ordre)} ». Tu voulais dire :</span> ${c.map((x,i)=>`<b style="color:#39ff14">${i+1}. ${esc(x)}</b>`).join(' &nbsp; ')} <span style="color:#8a8a8a">· dis le numéro, le nom, ou « annuler »</span>`;lpRendreSortie();lpNotif('❓  Valeur à confirmer',false)}
     else lpNonCompris(ordre,'Valeur non reconnue')};
+  // « ajoute les actualités (au graphique 1) » ou « courbe de la BIAT avec les actualités »
+  const actu=/\b(actualite|actualites|actu|actus|news|nouvelles|informations)\b/.test(t);
+  if(actu&&!n){const num=lpNumero(t),C=num?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type==='courbe');if(!C||C.type!=='courbe')return lpNonCompris(ordre,'Pas de courbe pour placer les actualités');
+    C.actus=true;LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('📰  Actualités placées sur la courbe');return}
   // « ajoute la BNA (au graphique 1) »
   if(/\b(ajoute|ajouter|ajoutez|rajoute|superpose|meme courbe)\b/.test(t)&&!/\b(tableau|camembert|disque)\b/.test(t)){
     const num=lpNumero(t),C=num?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type==='courbe');
@@ -3829,7 +3835,7 @@ function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){if(Date.now()-(LPP.c
   const bo=lpBornes(n,dt,p);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');const [A,b]=bo;labName=n;
   const r=lpFormule(t);let calc='';
   if(r&&!(r.o==='mean'&&r.d==='c'&&!/moyen/.test(t))){const o=labRun(n,A,b,r);calc=`${esc(labLabel(r))} : <b>${labFmt(LAB_DATA[r.d][1],o.res,r.o)}</b>${o.ecart!=null?` (écart ${pct(o.ecart)})`:''}`}
-  lpAjouterPanneau({type:'courbe',series:noms,d0:D[A],d1:D[b],calc,pos:null});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('▶  Ordre exécuté')}
+  lpAjouterPanneau({type:'courbe',series:noms,d0:D[A],d1:D[b],calc,pos:null,actus:actu});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('▶  Ordre exécuté')}
 /* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
 function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
   const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
@@ -3858,7 +3864,19 @@ function lpDessiner(P,el){const A=D.findIndex(d=>d>=P.d0);let b=D.length-1;while
   const S=DATA.stocks[P.series[0]];let i0=A,i1=b;while(i0<b&&S.c[i0]==null)i0++;while(i1>A&&S.c[i1]==null)i1--;const vr=S.c[i0]?S.c[i1]/S.c[i0]-1:null;
   const leg=`<div class="lpleg">${P.series.map((n,k)=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;const v=c[a]?c[z]/c[a]-1:null;return`<span style="color:${LP_COUL[k%LP_COUL.length]}">■ ${esc(n)}</span> ${px(c[a])} → ${px(c[z])} DT <span class="${v>0?'up':v<0?'down':''}">${pct(v)}</span>`}).join(' &nbsp; ')}${multi?' <span style="color:#8a8a8a">· base 100</span>':''}${P.calc?`<div style="color:#39ff14;margin-top:2px">${P.calc}</div>`:''}</div>`;
   el.innerHTML=leg+'<div class="lpcv"></div>';const cv=el.querySelector('.lpcv');
-  chart(cv,{from:A,to:b,panels:[{h:Math.max(110,H-(P.calc?62:40)),title:multi?'Base 100':'Cours de clôture',fmt:v=>multi?F2.format(v):px(v),lines}]})}
+  chart(cv,{from:A,to:b,panels:[{h:Math.max(110,H-(P.calc?62:40)),title:multi?'Base 100':'Cours de clôture',fmt:v=>multi?F2.format(v):px(v),lines}]});
+  if(P.actus)lpActusSurCourbe(P,cv,A,b)}
+/* actualités de la société : un point par article sur l'axe des dates ; survol (ou toucher) = le titre, clic = l'article */
+function lpActusSurCourbe(P,cv,A,b){const n=P.series[0];
+  if(P.news===undefined){P.news=null;socItems(n).then(it=>{P.news=it||[];lpRendreSortie()}).catch(()=>{P.news=[];lpRendreSortie()});return}
+  if(!P.news)return;const svg=cv.querySelector('svg');if(!svg)return;const W=svg.getBoundingClientRect().width||cv.clientWidth,Hs=svg.getBoundingClientRect().height,X=i=>8+(i-A)/Math.max(1,b-A)*(W-70);
+  cv.style.position='relative';let nb=0;
+  P.news.forEach(x=>{if(!x||!x.d)return;const dd=new Date(x.d),iso=`${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
+    let i=D.findIndex(d=>d>=iso);if(i<0||i<A||i>b)return;nb++;const col=x.ton>0?'#39ff14':x.ton<0?'#ff5c5c':'#ffd400';
+    const m=document.createElement('a');m.href=x.u||'#';m.target='_blank';m.rel='noopener';m.className='lpactu';m.style.cssText=`left:${X(i)-6}px;top:${Hs-30}px;background:${col}`;
+    m.dataset.t=`${dfr(iso)} · ${x.s||''}\n${x.t||''}`;m.onmouseenter=m.ontouchstart=()=>{const tip=$('lppTip');if(!tip)return;tip.textContent=m.dataset.t;tip.style.display='block';const r=m.getBoundingClientRect();tip.style.left=Math.min(innerWidth-330,Math.max(8,r.left-150))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-10)+'px'};
+    m.onmouseleave=()=>{const tip=$('lppTip');if(tip)tip.style.display='none'};cv.appendChild(m)});
+  const leg=cv.parentElement.querySelector('.lpleg');if(leg&&!leg.querySelector('.lpan'))leg.insertAdjacentHTML('beforeend',`<div class="lpan" style="color:#8a8a8a;margin-top:2px">📰 ${nb} actualité${nb>1?'s':''} de ${esc(n)} sur la période · <span style="color:#39ff14">●</span> bonne <span style="color:#ff5c5c">●</span> mauvaise <span style="color:#ffd400">●</span> neutre · survole un point pour lire</div>`)}
 const LP_COUL=['#39ff14','#ffd400','#00e5ff','#ff4fd8','#ff8c00'];
 function lpMicro(on){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,btn=$('lppMic');
   if(!SR){lpNotif('Micro non disponible sur ce navigateur (utilise Chrome)',false);return}
@@ -3894,10 +3912,13 @@ function pageLaboPlus(){
   .lpcase{border:1px solid #1f6f12;display:flex;flex-direction:column;min-width:0;min-height:0;padding:6px 10px}
   .lpct{font-size:13px;font-weight:700;color:#e6e6e6;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lpn{display:inline-block;min-width:18px;text-align:center;background:#39ff14;color:#000;border-radius:3px;margin-right:4px}
-  .lpcc{flex:1;min-height:0;position:relative}.lpleg{font-size:12px;color:#ccc;margin-bottom:2px}
+  .lpcc{flex:1;min-height:0;position:relative}
+  .lpactu{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #000;cursor:pointer;z-index:3;box-shadow:0 0 0 1px currentColor}
+  #lppTip{position:fixed;display:none;z-index:60;max-width:320px;background:#050505;color:#e6e6e6;border:1px solid #39ff14;padding:6px 9px;font-size:12px;white-space:pre-line;pointer-events:none}
+  @media (orientation:landscape) and (pointer:coarse){body:has(#lppEcran) header.top{display:none}}.lpleg{font-size:12px;color:#ccc;margin-bottom:2px}
   .lpt{width:100%;border-collapse:collapse;font-size:12px}.lpt th{position:sticky;top:0;background:#000;color:#39ff14;text-align:left;border-bottom:1px solid #1f6f12;padding:3px 6px}.lpt td{padding:2px 6px;border-bottom:1px solid #111;color:#ddd}
   </style>
-  <div id="lppEcran"><div id="lppSortie"></div>
+  <div id="lppEcran"><div id="lppTip"></div><div id="lppSortie"></div>
    <div id="lppBarre"><span id="lppNotif"></span>
     <div id="lppZone" tabindex="0" title="Tu peux aussi taper ton ordre ici (Entrée = exécuter)"><span class="pr">C:\\LABO+&gt;</span><span id="lppTxt"></span><span id="lppCur"></span></div>
     <div id="lppBoutons"><button class="lpb" id="lppRot" title="Tourner l’écran (plein écran)" style="display:none"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" transform="rotate(-45 12 12)"/><path d="M3 9a9 9 0 0 1 6-6M21 15a9 9 0 0 1-6 6"/></svg></button><button class="lpb" id="lppAide" title="Mémo des commandes (F1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="lpb" id="lppMic" title="Activer le micro"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></svg></button></div></div></div>`;
