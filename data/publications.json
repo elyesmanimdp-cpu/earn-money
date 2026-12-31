@@ -28,5 +28,35 @@
     "titre": "Un score sur 20 mesures",
     "texte": "🆕 Mise à jour Earn Money\n\nNous avons renforcé notre score d'analyse : chaque action est jugée sur 20 mesures (tendance, moyennes mobiles, RSI, MACD, ADX, volumes, dividende…), chacune avec son poids selon sa fiabilité.\n\nCe qui change pour toi : une conclusion claire pour chaque valeur (acheter, attendre ou vendre), expliquée en mots simples.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
     "categorie": "Analyse et score"
+  },
+  {
+    "id": "2026-12-31-labo-plus-voix",
+    "titre": "Labo Plus : la voix comprend mieux",
+    "texte": "🆕 Mise à jour Earn Money\n\nDans le Labo Plus, tu peux dicter tes graphiques à la voix. Nous venons d'améliorer la reconnaissance : tu peux dire « Banque de Tunisie » ou « BT », « sur un an », « ajoute le MACD », et le Labo comprend. Les petits mots parasites en début de phrase sont ignorés.\n\nCe qui change pour toi : moins de répétitions, plus de graphiques tracés du premier coup.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Labo Plus"
+  },
+  {
+    "id": "2026-12-31-labo-plus-corrections",
+    "titre": "Labo Plus : nous corrigeons chaque erreur entendue",
+    "texte": "🆕 Mise à jour Earn Money\n\nNous testons le Labo Plus à la voix, ordre après ordre, et nous corrigeons chaque mot mal entendu : STB, BIAT, TUNINDEX, SICAV… Chaque test rend la commande vocale plus fiable.\n\nCe qui change pour toi : un outil qui s'améliore tous les jours, à ton rythme de parole.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Labo Plus"
+  },
+  {
+    "id": "2026-12-31-cours-deuxieme-source",
+    "titre": "Des cours plus fiables : une deuxième source",
+    "texte": "🆕 Mise à jour Earn Money\n\nPour que les cours affichés soient justes, Earn Money lit désormais une deuxième source de cours. Si une valeur reste bloquée sur la première, la deuxième permet de la corriger.\n\nCe qui change pour toi : des cours plus justes, y compris pour les titres peu échangés.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Fiabilité des cours"
+  },
+  {
+    "id": "2026-12-31-titre-peu-echange",
+    "titre": "Une alerte quand un cours est peu fiable",
+    "texte": "🆕 Mise à jour Earn Money\n\nSur la Bourse de Tunis, certains titres s'échangent très peu : leur dernier cours peut alors être ancien. Earn Money affiche maintenant une alerte « titre peu échangé : cours peu fiable ».\n\nCe qui change pour toi : tu sais tout de suite quand un cours est à prendre avec prudence.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Fiabilité des cours"
+  },
+  {
+    "id": "2026-12-31-inscription-emails",
+    "titre": "Inscription et e-mails plus simples",
+    "texte": "🆕 Mise à jour Earn Money\n\nNous avons simplifié ton arrivée : double saisie du mot de passe à l'inscription pour éviter les fautes de frappe, et tous les e-mails de l'application sont maintenant en français.\n\nCe qui change pour toi : une inscription plus sûre et des messages que tu comprends du premier coup.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Confort d'utilisation"
   }
 ]
