@@ -3796,6 +3796,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:de )?(?:l'agate|l agate|la gate|lagate|agate)(?![\wÀ-ÿ])/gi,'de la BIAT'],[/(?<![\wÀ-ÿ])graphites?(?![\wÀ-ÿ])/gi,'graphique'],
  [/(?<![\wÀ-ÿ])(?:elle-même|elle même|elles-mêmes|aime aime|m m|aime)\s+(\d+)(?![\wÀ-ÿ])/gi,'MM $1'],
  [/(?<![\wÀ-ÿ])(?:tunnel|tune|tunis|tuni|toune) ?index(?![\wÀ-ÿ])/gi,'TUNINDEX'],
  [/(?<![\wÀ-ÿ])(?:de la |la )?(?:6e|6 e|sixième|six|si|cie|ses?|c)\s*(?:cave|caves|cav|café|cafés)?\s+(?:opportunit[ée]s?|opportunity)(?![\wÀ-ÿ])/gi,' de la SICAV OPP'],[/(?<![\wÀ-ÿ])(?:de la |la )?(?:6e|6 e|sixième|six|si|cie|ses?|c)\s*(?:cave|caves|cav|café|cafés)?\s+(?:prosp[ée]rit[ée]|prosperity)(?![\wÀ-ÿ])/gi,' de la SICAV PRO'],
@@ -3999,6 +4000,8 @@ function lpTableauCmd(t){if(t.split(' ').length>22)return false;
   if(retire.test(t2)&&!ajout.test(t2.replace(retire,''))){P.cols=P.cols.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif('✂  Colonne enlevée : '+ks.map(k=>LP_COLS[k][0]).join(', '));return true}
   const nv=ks.filter(k=>!P.cols.includes(k));nv.forEach(k=>P.cols.push(k));lpRendreSortie();lpNotif(nv.length?'➕  Colonne ajoutée : '+nv.map(k=>LP_COLS[k][0]).join(', '):'Cette colonne est déjà dans le tableau',!!nv.length);return true}
 function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
+  /* « ajoute les actualités courbe de la STB… » : deux ordres collés par la dictée → traités l'un après l'autre */
+  {const r=m.match(/^((?:ajoute|ajouter|enlève|enlever|retire|réduis|agrandis|déplace|trie|ferme)\b.+?)\s+((?:courbe|tableau|camembert|relevé)\s+(?:de|du|des|d')\b.*)$/i);if(r){lpMorceau(r[1]);lpMorceau(r[2]);return}}
   /* « ajoute le RSI réduit » : un ordre de mise en page collé à la fin d'une autre phrase est traité à part */
   {const r=m.match(/^(.*\S)\s+((?:réduis|réduit|réduire|réduisez|agrandis|agrandit|agrandir|agrandissez)(?:\s.*)?)$/i);if(r&&r[1].split(/\s+/).length>=2&&!/\b(graphique|courbe|tableau)\s*$/i.test(r[1])){lpMorceau(r[1]);lpMorceau(r[2]);return}}
   /* « graphique 2 sur trois mois », « graphique 1 depuis janvier 2025 » : changement de période, exécuté tout de suite */
