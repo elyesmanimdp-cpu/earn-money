@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=0674d25c9c"></script>
+<script src="data.js?v=3551af0f6b"></script>
 <script>
 
 </script>
@@ -3962,6 +3962,8 @@ function lpTableauCmd(t){if(t.split(' ').length>22)return false;
   if(retire.test(t2)&&!ajout.test(t2.replace(retire,''))){P.cols=P.cols.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif('✂  Colonne enlevée : '+ks.map(k=>LP_COLS[k][0]).join(', '));return true}
   const nv=ks.filter(k=>!P.cols.includes(k));nv.forEach(k=>P.cols.push(k));lpRendreSortie();lpNotif(nv.length?'➕  Colonne ajoutée : '+nv.map(k=>LP_COLS[k][0]).join(', '):'Cette colonne est déjà dans le tableau',!!nv.length);return true}
 function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
+  /* « ajoute le RSI », « enlève la MM 50 » : ordre court sur un indicateur, exécuté tout de suite, sans « exécuter » */
+  {const t0=lpNorm(m);if(t0.split(' ').length<=10&&!/\bexecut/.test(t0)&&/^(ajoute|ajouter|ajoutez|rajoute|mets|enleve|enlever|enlevez|retire|retirer|supprime)\b/.test(t0)&&/\b(rsi|macd|adx|bollinger|stochastique|obv|atr|mm \d+|mm\d+|moyennes? mobiles?|volumes?|actualites|plus haut)\b/.test(t0)&&!/\bcolonne/.test(t0))m=m+' exécuter'}
   /* « … sur six mois exécuté on ajoute le RSI » : « exécuter » au milieu du morceau → l'ordre avant est exécuté, la suite est traitée comme un nouveau morceau */
   {const r=m.match(/^(.*?\S)\s+(ex[ée]cut(?:er|ez|é|ée|ées|és|e|ion))\s+(\S.*)$/i);if(r&&r[1].split(/\s+/).length>=2){lpMorceau(r[1]+' exécuter');lpMorceau(r[3]);return}}let t=lpNorm(m);const V_=('(?:supprime|supprimer|supprimez|efface|effacer|effacez)');
   const ex=/\bexecut[a-z]*\s*$/.test(t);   // exécuter, exécuté, exécutée, exécutez, exécution…
