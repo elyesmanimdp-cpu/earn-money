@@ -15,6 +15,10 @@ on:
         options: [essai, clients]
         default: clients
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   activation:
     runs-on: ubuntu-latest
@@ -37,3 +41,8 @@ jobs:
           else
             python scripts/activation.py
           fi
+      - name: Lancer aussi le robot des publications planifiées (les horaires de GitHub sautent souvent)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/robot-publications.yml/dispatches -f ref=main || true
