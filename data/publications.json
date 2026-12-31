@@ -1,32 +1,27 @@
 [
  {
-  "id": "2026-12-31-labo-plus",
-  "titre": "Labo Plus : la Bourse à la voix",
-  "texte": "🎙️ Nouveau dans Earn Money : le Labo Plus.\nTu parles, et l'appli trace tes courbes, tes tableaux et tes camemberts : « courbe de la BIAT sur six mois », « ajoute le RSI », « tableau de la STB sur vingt séances »…\nIndicateurs, formules (moyenne, somme, écart type), séance du jour : tout se commande à la voix.\n#Bourse #Tunisie #BVMT #EarnMoney"
+  "id": "2026-12-31-apprenti-apprend",
+  "titre": "L'Apprenti apprend chaque jour",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons fait évoluer la prédiction : chaque matin, notre Apprenti annonce ses alertes d'achat et de vente pour la séance. Le soir, il vérifie lui-même s'il avait raison, puis il ajuste un peu sa façon de calculer.\n\nCe qui change pour toi : des prédictions qui s'améliorent séance après séance, et un bilan honnête publié chaque soir à 18 h 30, réussites comme erreurs.\n\n#Bourse #Tunisie #BVMT #EarnMoney"
  },
  {
-  "id": "2026-12-31-noms-ressemblance",
-  "titre": "La dictée comprend les noms mal prononcés",
-  "texte": "🧠 Le Labo Plus reconnaît les valeurs même mal entendues : « la biette », « la boîte » ou « viat » deviennent la BIAT, « esstébé » la STB, « monoprisse » Monoprix.\nTrois règles travaillent ensemble : le son, les lettres et le plus long morceau commun. S'il hésite, il te demande laquelle.\n#Bourse #Tunisie #EarnMoney"
+  "id": "2026-12-31-intervenants",
+  "titre": "Le comportement des intervenants",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté l'analyse du comportement des intervenants : pendant chaque séance, Earn Money observe le carnet d'ordres et repère la pression des acheteurs ou des vendeurs, les gros ordres, et les titres bloqués au seuil haut ou bas.\n\nCe qui change pour toi : chaque soir, ces signaux sont comparés à ce qui se passe le lendemain, pour savoir lesquels annoncent vraiment une hausse ou une baisse.\n\n#Bourse #Tunisie #BVMT #EarnMoney"
  },
  {
-  "id": "2026-12-31-tableaux",
-  "titre": "Tableaux : colonnes, lignes et formules",
-  "texte": "📊 Dans Earn Money, tes tableaux de cours deviennent de vrais outils d'analyse : ajoute une colonne RSI, MM 50 ou plus haut, une ligne moyenne ou total, trie par volume, et applique tes propres formules (cours divisé par MM 50…).\n#Bourse #Tunisie #BVMT #EarnMoney"
+  "id": "2026-12-31-actualites",
+  "titre": "Les actualités prises en compte",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons intégré les actualités des sociétés cotées : chaque nouvelle est classée bonne, mauvaise ou neutre, et fait désormais partie des mesures suivies par notre système de prédiction.\n\nCe qui change pour toi : tu vois les actualités sur la courbe de chaque action, et leur effet réel sur le cours est mesuré séance après séance.\n\n#Bourse #Tunisie #BVMT #EarnMoney"
  },
  {
-  "id": "2026-12-31-sicav",
-  "titre": "SICAV : la valeur liquidative officielle",
-  "texte": "💼 Les SICAV Prosperity et Opportunity suivent maintenant chaque jour leur valeur liquidative officielle, publiée par le CMF. Tes simulations collent à la réalité.\n#SICAV #Bourse #Tunisie #EarnMoney"
+  "id": "2026-12-31-filtre-marche",
+  "titre": "Un filtre de prudence sur le marché",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté un filtre de prudence à la prédiction : quand le marché est nettement orienté à la baisse (TUNINDEX à plus de 2 % sous sa moyenne mobile 50), les alertes d'achat sont suspendues.\n\nCe qui change pour toi : moins d'achats à contre-courant quand toute la Bourse recule.\n\n#Bourse #Tunisie #TUNINDEX #EarnMoney"
  },
  {
-  "id": "2026-12-31-veille",
-  "titre": "Clôtures vérifiées chaque jour",
-  "texte": "✅ Chaque matin, Earn Money compare ses cours de clôture à la référence officielle de la Bourse et corrige tout écart automatiquement. Des données fiables pour bien t'entraîner.\n#Bourse #Tunisie #BVMT #EarnMoney"
- },
- {
-  "id": "2026-12-31-assistant",
-  "titre": "L'assistant IA trace des graphiques et fait des PDF",
-  "texte": "🤖 Pose ta question à l'assistant IA d'Earn Money : il analyse une action, compare deux valeurs en graphique, résume la séance… et tu télécharges sa réponse en PDF.\n#IA #Bourse #Tunisie #EarnMoney"
+  "id": "2026-12-31-score-20-mesures",
+  "titre": "Un score sur 20 mesures",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons renforcé notre score d'analyse : chaque action est jugée sur 20 mesures (tendance, moyennes mobiles, RSI, MACD, ADX, volumes, dividende…), chacune avec son poids selon sa fiabilité.\n\nCe qui change pour toi : une conclusion claire pour chaque valeur (acheter, attendre ou vendre), expliquée en mots simples.\n\n#Bourse #Tunisie #BVMT #EarnMoney"
  }
 ]
