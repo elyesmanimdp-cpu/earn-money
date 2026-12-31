@@ -3764,6 +3764,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:pris|prie|tri|tris|tries|trient|trier) par(?![\wÀ-ÿ])/gi,'trie par'],[/(?<![\wÀ-ÿ])table de(?![\wÀ-ÿ])/gi,'tableau de'],[/(?<![\wÀ-ÿ])(?:la |de la )?(?:bille|billes|vie|bi|via|billet) attend(?![\wÀ-ÿ])/gi,' de la BIAT en'],[/(?<![\wÀ-ÿ])(?:la )?vill?ett?e(?![\wÀ-ÿ])/gi,'la BIAT'],
  [/(?<![\wÀ-ÿ])(?:de |du )?(?:la |l')?(?:miettes?|myettes?|mi[ae]tte)(?![\wÀ-ÿ])/gi,' de la BIAT'],
  [/(?<![\wÀ-ÿ])(?:sicav|si cave?|sicave|six caves?|si cav)\s+(?:prosp[ée]rit[ée]|prosperity|pro)(?![\wÀ-ÿ])/gi,'SICAV PRO'],[/(?<![\wÀ-ÿ])(?:sicav|si cave?|sicave|six caves?|si cav)\s+(?:opportunit[ée]|opportunity|opp|op)(?![\wÀ-ÿ])/gi,'SICAV OPP'],[/(?<![\wÀ-ÿ])(?:si cave?|sicave|six caves?|si cav)(?![\wÀ-ÿ])/gi,'SICAV'],
  [/(?<![\wÀ-ÿ])(?:et |les |l')?(?:ex[ée]cut[\wÀ-ÿ]*|exe ?cut[\wÀ-ÿ]*|ex[ée] cut[\wÀ-ÿ]*|egz[ée]kut[\wÀ-ÿ]*|x[ée]cut[\wÀ-ÿ]*|z[ée]cut[\wÀ-ÿ]*|ex[ée]quot[\wÀ-ÿ]*|ex[ée]cu t[ée]e?s?|l[ée]s? cut[ée]r?|ex[ée]cuter?s?)(?![\wÀ-ÿ])/gi,'exécuter'],
