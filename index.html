@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=bb782de861"></script>
+<script src="data.js?v=b350d221ad"></script>
 <script>
 
 </script>
@@ -3797,6 +3797,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:elle-même|elle même|elles-mêmes|aime aime|m m|aime)\s+(\d+)(?![\wÀ-ÿ])/gi,'MM $1'],
  [/(?<![\wÀ-ÿ])(?:tunnel|tune|tunis|tuni|toune) ?index(?![\wÀ-ÿ])/gi,'TUNINDEX'],
  [/(?<![\wÀ-ÿ])(?:de la |la )?(?:6e|6 e|sixième|six|si|cie|ses?|c)\s*(?:cave|caves|cav|café|cafés)?\s+(?:opportunit[ée]s?|opportunity)(?![\wÀ-ÿ])/gi,' de la SICAV OPP'],[/(?<![\wÀ-ÿ])(?:de la |la )?(?:6e|6 e|sixième|six|si|cie|ses?|c)\s*(?:cave|caves|cav|café|cafés)?\s+(?:prosp[ée]rit[ée]|prosperity)(?![\wÀ-ÿ])/gi,' de la SICAV PRO'],
  [/(?<![\wÀ-ÿ])(?:pris|prie|tri|tris|tries|trient|trier) par(?![\wÀ-ÿ])/gi,'trie par'],[/(?<![\wÀ-ÿ])table de(?![\wÀ-ÿ])/gi,'tableau de'],[/(?<![\wÀ-ÿ])(?:la |de la )?(?:bille|billes|vie|bi|via|billet) attend(?![\wÀ-ÿ])/gi,' de la BIAT en'],[/(?<![\wÀ-ÿ])(?:la )?vill?ett?e(?![\wÀ-ÿ])/gi,'la BIAT'],
@@ -3973,9 +3974,9 @@ function lpFormuleCol(t){t=(' '+t+' ').replace(/ (ouvre|ouvrir|ouvrez|ouvert) (l
   for(const w of tok){if(w.startsWith('§')){if(!att)return null;js+=`V('${w.slice(1)}')`;lab+=LP_COLS[w.slice(1)][0]+' ';n++;att=false}
     else if(/^\d+(?:[.,]\d+)?$/.test(w)||LP_NB[w]!=null){if(!att)return null;const v=LP_NB[w]!=null?LP_NB[w]:+w.replace(',','.');js+=v;lab+=v+' ';att=false}
     else if(/^[+\-*/]$/.test(w)){if(att&&w!=='-')return null;js+=w;lab+={'+':'+ ','-':'− ','*':'× ','/':'÷ '}[w];att=true}
-    else if(w==='('){js+='(';lab+='( ';}else if(w===')'){js+=')';lab+=') ';}else return null}
+    else if(w==='('){js+='(';lab+='( ';}else if(w===')'){js+=')';lab+=') ';}else{if(!att&&n)break;return null}}   // mots en trop après une formule complète (« … fin de la série ») : ignorés
   if(!n||att)return null;try{new Function('V','return '+js)}catch(e){return null}return{js,lab:lab.trim()}}
-const LP_LIGNES={moy:['Moyenne',/\bmoyennes?\b/],tot:['Total',/\b(total|totaux|somme)\b/],max:['Maximum',/\b(maximum|max|plus grande?)\b/],min:['Minimum',/\b(minimum|min|plus petite?)\b/]};
+const LP_LIGNES={moy:['Moyenne',/\bmoyennes?\b/],tot:['Total',/\b(totale?s?|totaux|somme)\b/],max:['Maximum',/\b(maximum|max|plus grande?)\b/],min:['Minimum',/\b(minimum|min|plus petite?)\b/]};
 /* « ajoute la colonne RSI », « enlève la colonne volume », « applique la formule… », « ajoute la ligne moyenne », « trie par volume » : renvoie true si c'était une commande de tableau */
 function lpTableauCmd(t){if(t.split(' ').length>22)return false;
   const ajout=/\b(ajoute|ajouter|ajoutez|rajoute|insere|inserer|mets|met|affiche|donne|applique|appliquer|appliquez|calcule|calculer|cree|creer)\b/,retire=/\b(enleve|enlever|enlevez|retire|retirer|supprime|supprimer|supprimez|efface|effacer|cache|cacher)\b/;
