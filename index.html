@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=47f91b0086"></script>
+<script src="data.js?v=ee02b2429e"></script>
 <script>
 
 </script>
@@ -3912,7 +3912,7 @@ function pageLaboPlus(){
   if(LPP.ecoute)lpMicro(true);
   const z=$('lppZone');z.focus();
   z.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if(e.key==='Enter'){e.preventDefault();if(LPP.choix){const v=LPP.txt;LPP.txt='';lpMorceau(v)}else lpExecuter();return}
+    if(e.key==='Enter'){e.preventDefault();const v=LPP.txt.trim();if(!v)return;LPP.txt='';lpMorceau(LPP.choix?v:v+' exécuter');return}
     if(e.key==='Backspace'){e.preventDefault();LPP.txt=LPP.txt.slice(0,-1);lpAfficher();return}
     if(e.key==='Escape'){e.preventDefault();LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
     if(e.key==='F1'){e.preventDefault();LPP.memo=!LPP.memo;lpRendreSortie();return}
