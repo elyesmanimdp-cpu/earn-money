@@ -3,13 +3,13 @@
     "id": "2026-12-31-apprenti-apprend",
     "titre": "L'Apprenti apprend chaque jour",
     "texte": "🆕 Mise à jour Earn Money\n\nNous avons fait évoluer la prédiction : chaque matin, notre Apprenti annonce ses alertes d'achat et de vente pour la séance. Le soir, il vérifie lui-même s'il avait raison, puis il ajuste un peu sa façon de calculer.\n\nCe qui change pour toi : des prédictions qui s'améliorent séance après séance, et un bilan honnête publié chaque soir à 18 h 30, réussites comme erreurs.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Apprenti"
+    "categorie": "Prédiction"
   },
   {
     "id": "2026-12-31-intervenants",
     "titre": "Le comportement des intervenants",
     "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté l'analyse du comportement des intervenants : pendant chaque séance, Earn Money observe le carnet d'ordres et repère la pression des acheteurs ou des vendeurs, les gros ordres, et les titres bloqués au seuil haut ou bas.\n\nCe qui change pour toi : chaque soir, ces signaux sont comparés à ce qui se passe le lendemain, pour savoir lesquels annoncent vraiment une hausse ou une baisse.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Apprenti"
+    "categorie": "Prédiction"
   },
   {
     "id": "2026-12-31-actualites",
@@ -47,11 +47,11 @@
   },
   {
     "id": "2026-12-26-profils-apprenti",
-    "titre": "L'Apprenti s'adapte à ton profil",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté des profils à l'Apprenti : prudent, décidé ou risqué. Chaque profil a ses propres seuils et tient compte des volumes échangés, avec la moyenne du marché comme repère.\n\nCe qui change pour toi : des suggestions qui ressemblent plus à ta façon d'investir.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Apprenti",
+    "titre": "L'Apprenti reconnaît les profils des intervenants",
+    "texte": "🆕 Mise à jour Earn Money\n\nNous avons enrichi les prédictions de l'Apprenti : il reconnaît désormais les profils des intervenants sur le marché.\n\nCe qui change pour toi : des prédictions mieux informées, car l'Apprenti tient compte de la façon d'agir de ceux qui font bouger les cours.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+    "categorie": "Prédiction",
     "numero": 6,
-    "description": "🎯 Prudent, décidé ou risqué : l'Apprenti adapte ses suggestions à ton profil d'investisseur."
+    "description": "🧠 L'Apprenti reconnaît les profils des intervenants du marché pour affiner ses prédictions."
   },
   {
     "id": "2026-12-28-frais-reels",
