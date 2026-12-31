@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=47548604ad"></script>
+<script src="data.js?v=47f91b0086"></script>
 <script>
 
 </script>
@@ -3810,7 +3810,7 @@ function lpAjouterPanneau(P){LPP.pan.push(P);if(LPP.pan.length>4){LPP.pan.shift(
 /* Partie 1 : ordres simples ; l'IA viendra en partie 2 */
 function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){lpNotif('Aucun ordre à exécuter',false);return}
   const t=lpNorm(ordre),noms=lpActions(t),n=noms[0]||null,dt=lpDates(t),p=lpPeriode(t);LPP.msg='';
-  const demander=()=>{const c=lpProches(t);if(c.length){LPP.choix={ordre:ordre.replace(/\s*\S+\s*$/,''),cands:c};LPP.txt='';
+  const demander=()=>{const c=lpProches(t);if(c.length){LPP.choix={ordre,cands:c};LPP.txt='';
       LPP.msg=`<span style="color:#ffd400">Je n’ai pas reconnu la valeur dans « ${esc(ordre)} ». Tu voulais dire :</span> ${c.map((x,i)=>`<b style="color:#39ff14">${i+1}. ${esc(x)}</b>`).join(' &nbsp; ')} <span style="color:#8a8a8a">· dis le numéro, le nom, ou « annuler »</span>`;lpRendreSortie();lpNotif('❓  Valeur à confirmer',false)}
     else lpNonCompris(ordre,'Valeur non reconnue')};
   // « ajoute la BNA (au graphique 1) »
