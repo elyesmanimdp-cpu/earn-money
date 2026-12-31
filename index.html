@@ -722,7 +722,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
   <div class="muted" style="font-size:13px;margin:6px 0 12px">Chaque lien ouvre un nouvel onglet avec les actualités les plus récentes sur cette société. Il faut une connexion Internet.</div><div id="nBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=68a117e1b3"></script>
+<script src="data.js?v=ea5674a2d6"></script>
 <script>
 
 </script>
@@ -1548,6 +1548,7 @@ function dirSonAuto(){if(dirSonOff)return;
     document.addEventListener('pointerdown',go,true);document.addEventListener('keydown',go,true)})}
 function dirSonStop(){if(dirAudio&&!dirAudio.paused)dirAudio.pause()}
 window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('/')[0]!=='direct')dirSonStop()});
+window.addEventListener('hashchange',()=>{if(location.hash!=='#laboplus'&&typeof LPP!=='undefined'&&LPP.rec){const r=LPP.rec;LPP.rec=null;try{r.stop()}catch(e){}}});
 window.addEventListener('resize',()=>{const e0=document.getElementById('dirEcran');if(e0&&dirLastN&&dirN()!==dirLastN)dirEcranDraw();const e=document.getElementById('dirEcran'),hd=document.querySelector('header.top');if(e)e.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')});
 let DIR_SNAPS=[],dirLoadT=null;
 /* charge les relevés du jour : tout au premier passage, ensuite seulement les nouveaux (un relevé toutes les 2 minutes : jusqu'à ~181 par séance) */
@@ -3701,7 +3702,6 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
 /* =========================================================
    Labo Plus (test admin) : le labo commandé à la voix
    ========================================================= */
-const LP={lire:true,rep:''};
 const lpNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9%]+/g,' ').trim();
 const LP_NB={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
 function lpAction(t){const tt=' '+t+' ',sp=t.replace(/ /g,'');let best=null,bl=0;
@@ -3725,51 +3725,87 @@ function lpFormule(t){const has=r=>r.test(t);let d=null,o=null,f='all',k='none';
   if(has(/compar|par rapport|ecart/)){k=has(/veille/)?'veille':has(/premier cours|debut de (la )?periode/)?'first':'last'}
   if(has(/variation sur la periode|evolution sur la periode/))return{d:'c',f:'all',o:'first',k:'last'};
   if(!o&&!d)return null;return{d:d||'c',f,o:o||(f!=='all'?'count':'mean'),k}}
-function lpParler(txt){if(!LP.lire||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/ DT\b/g,' dinars').replace(/%/g,' pour cent').replace(/·/g,','));u.lang='fr-FR';
-  const v=speechSynthesis.getVoices().find(x=>/^fr/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
-function lpCommande(a,brut){const t=lpNorm(brut);if(!t)return;let msg=[],plus=null;
-  if(/efface tout|vide tout|tout effacer|recommence|supprime tout|tout supprimer/.test(t)){a.labo=[];msg.push('J’ai effacé toutes les formules.')}
-  const del=t.match(/supprime (la )?(formule|ligne) (\d+|un|une|deux|trois|quatre|cinq|six)/);if(del){const n=/^\d+$/.test(del[3])?+del[3]:LP_NB[del[3]];if(a.labo[n-1]){a.labo.splice(n-1,1);msg.push(`Formule ${n} supprimée.`)}}
-  if(/cache|masque|enleve/.test(t)&&/graphique|courbe/.test(t)){labShow=false;msg.push('Graphique masqué.')}else if(/graphique|courbe/.test(t)){labShow=true;msg.push('Voici le graphique.')}
-  const n=lpAction(t);if(n&&n!==labName){labName=n;msg.push(`Action : ${n}.`)}
-  const p=lpPeriode(t);if(p){labPer=p[0];msg.push(`Période : ${p[1]}.`)}
-  if(!del&&!/efface|supprime/.test(t)){const r=lpFormule(t);if(r){a.labo.push(r);plus=a.labo.length-1}}
-  saveAcct(a);
-  if(plus!=null){const S=DATA.stocks[labName];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
-    if(labPer>0){let c=0;A=b;while(A>0&&c<labPer-1){A--;if(S.c[A]!=null)c++}}else if(labPer===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}
-    const r=a.labo[plus],o=labRun(labName,A,b,r),res=labFmt(LAB_DATA[r.d][1],o.res,r.o);
-    msg.push(`${labLabel(r)} de ${labName}, du ${dfr(D[A])} au ${dfr(D[b])} : ${res}.`+(o.ecart!=null?` Écart avec la référence : ${pct(o.ecart)}.`:''))}
-  if(!msg.length)msg.push('Je n’ai pas compris. Essaie par exemple : « moyenne du cours de la BIAT sur 6 mois ».');
-  LP.rep=`<b>Tu as dit :</b> « ${esc(brut)} »<br>${msg.map(esc).join(' ')}`;pageLabo(true);lpParler(msg.join(' '))}
-function lpBrancher(a){const mic=$('lpMic'),etat=$('lpEtat'),txt=$('lpTxt');
-  $('lpLire').onchange=e=>{LP.lire=e.target.checked;if(!LP.lire&&window.speechSynthesis)speechSynthesis.cancel()};
-  const go=()=>{const v=txt.value.trim();if(v)lpCommande(a,v)};$('lpGo').onclick=go;txt.onkeydown=e=>{if(e.key==='Enter')go()};
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){mic.disabled=true;etat.textContent='La reconnaissance vocale n’est pas disponible sur ce navigateur (essaie Chrome). Tu peux taper ta commande.';return}
-  mic.onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();const r=new SR();r.lang='fr-FR';r.interimResults=true;r.maxAlternatives=3;
-    try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...TRADABLE,...INDICES_VISIBLES,'volatilité','écart type','médiane','séances','variation','volume','amplitude'].slice(0,400).map(n=>new SpeechRecognitionPhrase(n,5))}catch(e){}
-    let fin='';mic.style.background='#c0392b';etat.textContent='Je t’écoute…';
-    r.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;txt.value=s;if(e.results[e.results.length-1].isFinal)fin=s};
-    r.onerror=e=>{etat.textContent=e.error==='not-allowed'?'Autorise le micro pour ce site, puis réessaie.':'Je n’ai rien entendu. Réessaie.'};
-    r.onend=()=>{mic.style.background='';if(fin)lpCommande(a,fin);else if(etat.textContent==='Je t’écoute…')etat.textContent='Je n’ai rien entendu. Réessaie.'};
-    try{r.start()}catch(e){}}}
+const LP_MOIS={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
+function lpDates(t){const M='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)';
+  const m=t.match(new RegExp('du (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))? (?:au|jusqu au) (\\d{1,2}|1er|premier) '+M+'(?: (\\d{4}))?'));if(!m)return null;
+  const j=x=>/^\d+$/.test(x)?+x:1,y2=m[6]?+m[6]:+(D[LAST]||'2026').slice(0,4),y1=m[3]?+m[3]:(LP_MOIS[m[2]]>LP_MOIS[m[5]]?y2-1:y2),z=n=>String(n).padStart(2,'0');
+  return[`${y1}-${z(LP_MOIS[m[2]])}-${z(j(m[1]))}`,`${y2}-${z(LP_MOIS[m[5]])}-${z(j(m[4]))}`]}
+/* ---------- page Labo Plus : écran noir + barre de commande vocale façon DOS ---------- */
+const LPP={txt:'',ecoute:false,rec:null,sortie:'',dernier:''};
+function lpBip(f){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f||880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.08,c.currentTime);o.start();o.stop(c.currentTime+.12)}catch(e){}}
+function lpNotif(msg,ok=true){const n=$('lppNotif');if(!n)return;n.textContent=msg;n.style.color=ok?'#39ff14':'#ff5c5c';n.style.opacity=1;lpBip(ok?880:300);clearTimeout(lpNotif.t);lpNotif.t=setTimeout(()=>{if($('lppNotif'))$('lppNotif').style.opacity=0},3500)}
+function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(LPP.txt+(interim?' '+interim:'')).trim();const z=$('lppZone');if(z)z.scrollTop=z.scrollHeight}
+function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
+/* traite un morceau de phrase reconnu (ou tapé) : commandes « exécuter », « supprimer tout », « supprimer le mot … », « supprimer le dernier mot » */
+function lpMorceau(brut){let m=String(brut||'').trim();if(!m)return;const t=lpNorm(m);
+  if(/\b(supprime|supprimer|supprimez|efface|effacer|effacez) tout\b/.test(t)){LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
+  if(/\b(supprime|supprimer|supprimez|efface|effacer|effacez) le dernier mot\b/.test(t)){const w=LPP.txt.split(/\s+/).filter(Boolean),x=w.pop();LPP.txt=w.join(' ');lpAfficher();lpNotif(x?`✂  Dernier mot supprimé : « ${x} »`:'Il n’y a rien à supprimer',!!x);return}
+  const sm=t.match(/\b(?:supprime|supprimer|supprimez|efface|effacer|effacez) le mot ([a-z0-9%]+)/);
+  if(sm){const ok=lpSupprimerMot(sm[1]);lpAfficher();lpNotif(ok?`✂  Mot « ${sm[1]} » supprimé`:`Le mot « ${sm[1]} » n’est pas dans le texte`,ok);return}
+  const ex=/\b(execute|executer|executez|execution)\s*$/.test(t);
+  if(ex)m=m.replace(/\s*\S*\s*$/,'');   // retire le mot « exécuter »
+  if(m)LPP.txt=(LPP.txt+' '+m).trim();lpAfficher();
+  if(ex)lpExecuter()}
+/* Partie 1 : exécution des ordres simples (action, période ou dates, formule du labo, courbe) ; l'IA viendra en partie 2 */
+function lpExecuter(){const ordre=LPP.txt.trim();if(!ordre){lpNotif('Aucun ordre à exécuter',false);return}
+  const t=lpNorm(ordre),n=lpAction(t)||labName||(TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0]),S=DATA.stocks[n];
+  let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;const dt=lpDates(t),p=lpPeriode(t);
+  if(dt){A=D.findIndex(d=>d>=dt[0]);let bb=-1;for(let i=D.length-1;i>=0;i--)if(D[i]<=dt[1]&&S.c[i]!=null){bb=i;break}if(A<0||bb<0||bb<A){lpNotif('Pas de cours sur ces dates',false);return}b=bb}
+  else{const per=p?p[0]:labPer;if(per>0){let c=0;A=b;while(A>0&&c<per-1){A--;if(S.c[A]!=null)c++}}else if(per===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}}
+  while(A<b&&S.c[A]==null)A++;labName=n;
+  const r=lpFormule(t),courbe=/courbe|graphique|trace|tracer|evolution|progression/.test(t);
+  if(!r&&!courbe&&!lpAction(t)){lpNotif('Ordre non compris',false);LPP.sortie=`<div style="color:#ff5c5c">Ordre non compris : « ${esc(ordre)} »</div><div style="color:#8a8a8a;margin-top:6px">Pour l’instant, le Labo Plus comprend les calculs du labo et les courbes. Les ordres libres viendront avec l’IA (partie 2).</div>`;LPP.txt='';lpRendreSortie();return}
+  const v0=S.c[A],v1=S.c[b],varP=v0?v1/v0-1:null;let lignes=`<div style="font-size:22px;font-weight:800;color:#fff">${esc(n)} <span style="font-size:14px;color:#8a8a8a;font-weight:400">du ${dfr(D[A])} au ${dfr(D[b])}</span></div>
+    <div style="margin-top:4px;color:#ccc">De ${px(v0)} DT à ${px(v1)} DT · <span class="${varP>0?'up':varP<0?'down':''}" style="font-weight:700">${pct(varP)}</span></div>`;
+  if(r){const o=labRun(n,A,b,r);lignes+=`<div style="margin-top:8px;font-size:17px;color:#39ff14">${esc(labLabel(r))} : <b>${labFmt(LAB_DATA[r.d][1],o.res,r.o)}</b>${o.ecart!=null?` <span style="color:#ccc;font-size:14px">(écart avec la référence ${pct(o.ecart)})</span>`:''}</div>`}
+  LPP.dernier=ordre;LPP.sortie=lignes+`<div id="lppCv" style="margin-top:12px"></div>`;LPP.graph={n,A,b};LPP.txt='';lpRendreSortie();lpNotif('▶  Ordre exécuté')}
+function lpRendreSortie(){const o=$('lppSortie');if(!o)return;o.innerHTML=(LPP.dernier?`<div style="color:#8a8a8a;font-size:12px;margin-bottom:8px">Dernier ordre : « ${esc(LPP.dernier)} »</div>`:'')+(LPP.sortie||`<div style="color:#555;text-align:center;margin-top:12vh;font-size:15px">Écran prêt.<br>Active le micro et donne ton ordre, puis dis « exécuter ».</div>`);
+  lpAfficher();const g=LPP.graph,cv=$('lppCv');if(g&&cv){try{chart(cv,{from:g.A,to:g.b,panels:[{h:Math.max(220,Math.round(window.innerHeight*.45)),title:'Cours de clôture',fmt:v=>px(v),lines:[{v:labSeries(g.n,'c'),color:'#39ff14',label:g.n}]}]})}catch(e){cv.innerHTML='<div style="color:#8a8a8a">Courbe indisponible.</div>'}}}
+function lpMicro(on){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,btn=$('lppMic');
+  if(!SR){lpNotif('Micro non disponible sur ce navigateur (utilise Chrome)',false);return}
+  LPP.ecoute=on;if(btn){btn.classList.toggle('on',on);btn.title=on?'Couper le micro':'Activer le micro'}
+  if(!on){try{LPP.rec&&LPP.rec.stop()}catch(e){}LPP.rec=null;lpAfficher();lpNotif('Micro coupé');return}
+  const r=new SR();LPP.rec=r;r.lang='fr-FR';r.continuous=true;r.interimResults=true;
+  try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...TRADABLE,...INDICES_VISIBLES,'exécuter','supprimer tout','supprimer le mot','volatilité','écart type','séances','courbe'].slice(0,400).map(x=>new SpeechRecognitionPhrase(x,5))}catch(e){}
+  r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)lpMorceau(x[0].transcript);else tmp+=x[0].transcript}lpAfficher(tmp)};
+  r.onerror=e=>{if(e.error==='not-allowed'){LPP.ecoute=false;$('lppMic')&&$('lppMic').classList.remove('on');lpNotif('Autorise le micro pour ce site',false)}};
+  r.onend=()=>{if(LPP.ecoute&&LPP.rec===r&&location.hash==='#laboplus'){try{r.start()}catch(e){}}};   // Chrome coupe après un silence : on relance
+  try{r.start();lpNotif('🎙  Micro activé : je t’écoute')}catch(e){}}
+function pageLaboPlus(){
+  V().innerHTML=`<style>
+  #lppEcran{background:#000;position:fixed;left:0;right:0;top:64px;bottom:0;z-index:40;display:flex;flex-direction:column;font-family:Consolas,'Courier New',monospace}
+  #lppSortie{flex:1;padding:18px 20px;color:#e6e6e6;overflow:auto}
+  #lppBarre{position:relative;flex:none;height:max(72px,10vh);display:flex;align-items:stretch;border-top:2px solid #39ff14;background:#000;z-index:5}
+  #lppZone{flex:1;padding:8px 14px;overflow-y:auto;color:#39ff14;font-size:18px;line-height:1.35;cursor:text;outline:none}
+  #lppZone .pr{opacity:.8;margin-right:6px}
+  #lppCur{display:inline-block;width:.62em;height:1.05em;background:#39ff14;vertical-align:-2px;margin-left:2px;animation:lppBlink 1s steps(1) infinite}
+  @keyframes lppBlink{50%{opacity:0}}
+  #lppNotif{position:absolute;right:96px;top:-26px;font-size:13px;transition:opacity .4s;opacity:0;background:#000;padding:2px 8px;border:1px solid currentColor;border-radius:4px}
+  #lppMic{flex:none;width:84px;border:0;border-left:2px solid #39ff14;background:#000;color:#39ff14;font-size:26px;cursor:pointer}
+  #lppMic.on{background:#39ff14;color:#000;animation:lppPulse 1.4s infinite}
+  @keyframes lppPulse{50%{box-shadow:inset 0 0 0 6px #000}}
+  </style>
+  <div id="lppEcran"><div id="lppSortie"></div>
+   <div id="lppBarre"><span id="lppNotif"></span>
+    <div id="lppZone" tabindex="0" title="Tu peux aussi taper ton ordre ici (Entrée = exécuter)"><span class="pr">C:\\LABO+&gt;</span><span id="lppTxt"></span><span id="lppCur"></span></div>
+    <button id="lppMic" title="Activer le micro">🎙</button></div></div>`;
+  const lpCaler=()=>{const e=$('lppEcran');if(!e)return;const h=document.querySelector('header.top'),nb=document.getElementById('newsBar');e.style.top=(h?Math.round(h.getBoundingClientRect().bottom):64)+'px';e.style.bottom=(nb&&nb.offsetParent!==null?nb.offsetHeight:0)+'px'};
+  lpCaler();window.onresize=lpCaler;setTimeout(lpCaler,800);
+  lpRendreSortie();
+  $('lppMic').onclick=()=>lpMicro(!LPP.ecoute);
+  if(LPP.ecoute)lpMicro(true);
+  const z=$('lppZone');z.focus();
+  z.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key==='Enter'){e.preventDefault();lpExecuter();return}
+    if(e.key==='Backspace'){e.preventDefault();LPP.txt=LPP.txt.slice(0,-1);lpAfficher();return}
+    if(e.key==='Escape'){e.preventDefault();LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
+    if(e.key.length===1){e.preventDefault();LPP.txt+=e.key;lpAfficher()}}}
 let labName=null,labPer=63,labShow=false;
-function pageLabo(plus){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
+function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
   if(!labName||!DATA.stocks[labName])labName=TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0];
   const sel=(id,obj,v)=>`<select data-k="${id}" style="flex:1 1 150px;min-width:0;width:auto;padding:6px 8px">${Object.entries(obj).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${esc(Array.isArray(l)?l[0]:l)}</option>`).join('')}</select>`;
   const pers=[[21,'1 mois'],[63,'3 mois'],[126,'6 mois'],[252,'1 an'],[-1,'Depuis le 1er janvier'],[0,'Tout l’historique']];
-  V().innerHTML=`${plus?`<h2>Labo Plus <span class="pill" style="font-size:11px;vertical-align:middle">test admin</span></h2><p class="muted" style="margin-top:-6px">Le labo commandé à la voix : appuie sur le micro et dis ce que tu veux calculer. Le Labo Plus règle l’action, la période et la formule, calcule et te lit le résultat.</p>
-  <div class="card" style="margin-bottom:14px;border:2px solid var(--brand)"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-    <button class="btn primary" id="lpMic" style="border-radius:50%;width:64px;height:64px;padding:0;font-size:26px" title="Parler">🎙️</button>
-    <div style="flex:1 1 260px;min-width:0"><div id="lpEtat" style="font-weight:600">Appuie sur le micro et parle.</div>
-      <div class="toolbar" style="gap:6px;margin-top:6px"><input id="lpTxt" placeholder="…ou tape ta commande ici" style="flex:1;min-width:0"><button class="btn small" id="lpGo">OK</button></div></div>
-    <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="lpLire" ${LP.lire?'checked':''}> Lire la réponse à voix haute</label></div>
-    <div id="lpRep" style="margin-top:10px;font-size:14px">${LP.rep||''}</div>
-    <details style="margin-top:8px"><summary class="muted" style="cursor:pointer;font-size:13px">Exemples de commandes</summary><ul class="muted" style="font-size:13px;line-height:1.7;margin:6px 0 0;padding-left:18px">
-      <li>« Moyenne du cours de la BIAT sur 6 mois »</li><li>« Combien de séances en hausse pour SFBT sur un an ? »</li>
-      <li>« Plus haut de Delice depuis le début de l’année, comparé au dernier cours »</li><li>« Volatilité de l’Attijari Bank sur 3 mois »</li>
-      <li>« Volume moyen sur 20 séances »</li><li>« Variation sur la période » · « Affiche le graphique » · « Supprime la formule 2 » · « Efface tout »</li></ul></details></div>`
-  :`<h2>Mon labo</h2><p class="muted" style="margin-top:-6px">Construis tes propres calculs : choisis une action et une période, assemble des formules (donnée, filtre, opération, comparaison), puis lance le calcul et affiche le graphique.</p>`}
+  V().innerHTML=`<h2>Mon labo</h2><p class="muted" style="margin-top:-6px">Construis tes propres calculs : choisis une action et une période, assemble des formules (donnée, filtre, opération, comparaison), puis lance le calcul et affiche le graphique.</p>
   <div class="card"><h3>1. Action et période</h3><div class="toolbar" style="gap:10px;flex-wrap:wrap">
     <select id="lbName" style="max-width:300px">${[...TRADABLE,...INDICES_VISIBLES].map(n=>`<option ${n===labName?'selected':''}>${esc(n)}</option>`).join('')}</select>
     <div class="seg" id="lbPer">${pers.map(([k,l])=>`<button data-k="${k}" class="${k===labPer?'on':''}">${l}</button>`).join('')}</div></div></div>
@@ -3781,13 +3817,13 @@ function pageLabo(plus){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_
   <div class="card" style="margin-top:14px" id="lbOut"></div>
   <div class="card" style="margin-top:14px;${labShow?'':'display:none'}" id="lbChartBox"><h3>Graphique</h3><div id="lbCv"></div></div>`;
   const save=()=>saveAcct(a);
-  $('lbName').onchange=e=>{labName=e.target.value;pageLabo(plus)};
-  $('lbPer').querySelectorAll('button').forEach(b=>b.onclick=()=>{labPer=+b.dataset.k;pageLabo(plus)});
+  $('lbName').onchange=e=>{labName=e.target.value;pageLabo()};
+  $('lbPer').querySelectorAll('button').forEach(b=>b.onclick=()=>{labPer=+b.dataset.k;pageLabo()});
   $('lbRows').querySelectorAll('select').forEach(s=>s.onchange=()=>{const k=+s.closest('[data-row]').dataset.row;a.labo[k][s.dataset.k]=s.value;save();run()});
-  $('lbRows').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{a.labo.splice(+b.dataset.del,1);save();pageLabo(plus)});
-  $('lbPreset').onchange=e=>{if(e.target.value==='')return;a.labo.push({...LAB_PRESETS[+e.target.value][1]});save();pageLabo(plus)};
-  $('lbAdd').onclick=()=>{a.labo.push({d:'c',f:'all',o:'mean',k:'none'});save();pageLabo(plus)};
-  $('lbChart').onclick=()=>{labShow=!labShow;pageLabo(plus)};
+  $('lbRows').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{a.labo.splice(+b.dataset.del,1);save();pageLabo()});
+  $('lbPreset').onchange=e=>{if(e.target.value==='')return;a.labo.push({...LAB_PRESETS[+e.target.value][1]});save();pageLabo()};
+  $('lbAdd').onclick=()=>{a.labo.push({d:'c',f:'all',o:'mean',k:'none'});save();pageLabo()};
+  $('lbChart').onclick=()=>{labShow=!labShow;pageLabo()};
   const S=DATA.stocks[labName];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
   if(labPer>0){let n=0;A=b;while(A>0&&n<labPer-1){A--;if(S.c[A]!=null)n++}}else if(labPer===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}
   const run=()=>{const rows=a.labo.map(r=>{const o=labRun(labName,A,b,r),kd=LAB_DATA[r.d][1];return`<tr><td style="text-align:left">${esc(labLabel(r))}</td><td class="num" data-l="Résultat"><b>${labFmt(kd,o.res,r.o)}</b></td><td class="num" data-l="Séances">${F0.format(o.N)}</td><td class="num" data-l="Référence">${o.ref!=null?px(o.ref)+' DT':'–'}</td><td class="num ${o.ecart>0?'up':o.ecart<0?'down':''}" data-l="Écart">${o.ecart!=null?pct(o.ecart):'–'}</td></tr>`}).join('');
@@ -3807,7 +3843,7 @@ function pageLabo(plus){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_
     panels.push({h:220,title:'Cours',fmt:v=>px(v),lines});
     kinds.filter(k=>LAB_DATA[k][1]!=='px').forEach((k,j)=>{const v=labSeries(labName,k);panels.push(k==='var'?{h:90,title:LAB_DATA[k][0],fmt:x=>pct(x),bars:v}:{h:90,title:LAB_DATA[k][0],fmt:x=>LAB_DATA[k][1]==='pct'?pct(x,false):F0.format(x),lines:[{v,color:cols[(j+1)%5],label:LAB_DATA[k][0]}]})});
     try{chart($('lbCv'),{from:A,to:b,panels})}catch(e){console.warn(e);$('lbCv').innerHTML='<div class="muted">Graphique indisponible pour cette sélection.</div>'}};
-  $('lbRun').onclick=run;run();if(plus)lpBrancher(a)}
+  $('lbRun').onclick=run;run()}
 const SC_DESC={actu:'actualités des 30 derniers jours plutôt bonnes ou plutôt mauvaises',mm200:'cours au-dessus ou au-dessous de la MM 200',x50200:'croisement récent MM 50 / MM 200',adx:'ADX ≥ 25 avec acheteurs ou vendeurs dominants',mm50:'cours et MM 50',x2050:'croisement récent MM 20 / MM 50',macd:'MACD et son signal',obv:'OBV sur 20 séances',div:'divergence RSI',per:'PER (&lt; 10 ou &gt; 25, ou société en perte)',rdt:'rendement du dividende ≥ 5 %',rr:'ratio gain / risque (≥ 2 ou &lt; 1)',rsi:'RSI en survente ou en surachat',stoch:'stochastique',vol:'forte variation confirmée par le volume',alerte:'alertes de la séance',cycle:'série de hausse ou de baisse proche de son record',reb:'rebond après une baisse de plus de 2 % (marché stable ou en hausse)',clo:'clôture dans le quart haut ou bas de la fourchette du jour (volume correct)',uni:'séance à un seul prix avec peu de titres échangés'};
 function scoreDocHTML(){const g={};Object.keys(SC_DESC).forEach(k=>{const v=+W_SC[k];if(v>0)(g[v]=g[v]||[]).push(SC_DESC[k])});
   const pts=v=>String(v).replace('.',',')+(v>=2?' points':' point');
@@ -3913,7 +3949,7 @@ function route(){if(!ME)return;migrateStamp();migrateFee();migrateFeeMin();migra
   track(page);
   if(ONLINE&&sb&&isAdmin()&&!window.__visNet){window.__visNet=1;try{sb.rpc('effacer_visites',{p_vid:track.vid()}).then(()=>{},()=>{})}catch(e){}}
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));{const on=document.querySelector('nav.tabs a.on'),nv=on&&on.parentNode;if(on&&nv.scrollWidth>nv.clientWidth){const l=on.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=l-12}}
-  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:()=>pageLabo(false),laboplus:()=>pageLabo(true),lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,apprenti:pageApprenti,visites:pageVisites,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
+  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,laboplus:pageLaboPlus,lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,apprenti:pageApprenti,visites:pageVisites,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'||page==='scenarios'||page==='apprenti'?'admin':page)));
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{closeAlerts();route()});
