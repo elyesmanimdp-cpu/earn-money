@@ -661,6 +661,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
       <a href="#marche" data-p="marche">Marché</a>
       <a href="#action" data-p="action">Analyse</a>
       <a href="#labo" data-p="labo">Mon labo</a>
+      <a href="#laboplus" data-p="laboplus" id="navLaboPlus" style="display:none">Labo Plus</a>
       <a href="#apprendre" data-p="apprendre">Apprendre</a>
       <a href="#portefeuille" data-p="portefeuille">Portefeuille</a>
       <a href="#direct" data-p="direct" id="navDirect" style="display:none">Bourse en direct</a>
@@ -1876,7 +1877,7 @@ function showFicheVerif(tel,preUser){const a=preUser?(preUser.user_metadata||{})
       $('authErr').textContent=`Ce numéro de téléphone est déjà utilisé par un autre compte qui a été bloqué ou qui a déjà bénéficié de l’essai gratuit. Ton compte est bloqué. Pour continuer, merci de nous contacter au ${CONTACT_TEL}.`;return}
     if(preUser){const em=normEmail(preUser.email),pend=store.get('sb_pending',{})||{};pend[em]={...(pend[em]||{}),phone:normPhone(q('#fvPhone').value),address:q('#fvAddr').value.trim(),city:q('#fvCity').value.trim()};store.set('sb_pending',pend);box.remove();return finaliserApresTest(preUser)}
     try{await pullAccounts()}catch(e){}box.remove();enter0()}}
-function enter0(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navDirect').style.display='';showDays();importAdminPF();startSession();loadScoreCfg();liveStart();setTimeout(pushResync,4000);setTimeout(nfAsk,2500);if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
+function enter0(){$('auth').style.display='none';$('app').style.display='block';$('uName').textContent=fullName(acct());$('navAdmin').style.display=isAdmin()?'':'none';$('navLaboPlus').style.display=isAdmin()?'':'none';$('navDirect').style.display='';showDays();importAdminPF();startSession();loadScoreCfg();liveStart();setTimeout(pushResync,4000);setTimeout(nfAsk,2500);if(!location.hash||location.hash==='#')location.hash='#accueil';else route()}
 
 /* =========================================================
    Portefeuille
@@ -3696,12 +3697,78 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
   // tout est vu : le compteur repasse à zéro
   const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A')),...L.div.map(x=>alertKey(x,'D')),...L.reb.map(x=>alertKey(x,'R')),...L.elan.map(x=>alertKey(x,'E')),...L.bas2.map(x=>alertKey(x,'B')),...L.mvt.map(x=>alertKey(x,'M'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[SIGI()])||k.startsWith('DIV|'));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
   alertBadge()}
+/* =========================================================
+   Labo Plus (test admin) : le labo commandé à la voix
+   ========================================================= */
+const LP={lire:true,rep:''};
+const lpNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9%]+/g,' ').trim();
+const LP_NB={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
+function lpAction(t){const tt=' '+t+' ',sp=t.replace(/ /g,'');let best=null,bl=0;
+  for(const n of [...TRADABLE,...INDICES_VISIBLES]){const k=lpNorm(n);if(!k)continue;const ks=k.replace(/ /g,'');
+    const ok=tt.includes(' '+k+' ')||(ks.length>=4&&sp.includes(ks));if(ok&&ks.length>bl){best=n;bl=ks.length}}
+  if(!best){const c=[...TRADABLE,...INDICES_VISIBLES].filter(n=>{const w=lpNorm(n).split(' ')[0];return w.length>=4&&tt.includes(' '+w+' ')});if(c.length===1)best=c[0]}
+  return best}
+function lpPeriode(t){if(/debut de l annee|depuis janvier|cette annee|depuis le 1er janvier|depuis le premier janvier/.test(t))return[-1,'depuis le 1er janvier'];
+  if(/tout l historique|tout historique|depuis le debut/.test(t))return[0,'tout l’historique'];
+  const m=t.match(/(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|soixante|cent)\s+(mois|ans?|annees?|semaines?|seances?|jours?)\b/);
+  if(m){const n=/^\d+$/.test(m[1])?+m[1]:LP_NB[m[1]],u=m[2];const k=u.startsWith('mois')?21*n:/^an/.test(u)?252*n:u.startsWith('semaine')?5*n:n;return[k,`${n} ${u.replace('seance','séance').replace('annee','année')}`]}
+  if(/\b(un|1) an\b|\bannee\b/.test(t))return[252,'1 an'];if(/\bmois\b/.test(t))return[21,'1 mois'];return null}
+function lpFormule(t){const has=r=>r.test(t);let d=null,o=null,f='all',k='none';
+  if(has(/part (du|de) (volume|marche)|% ?vol/))d='pv';else if(has(/volume|echange/))d='v';else if(has(/amplitude/))d='amp';
+  else if(has(/variation|rendement|performance|hausse|baisse|haussiere|baissiere|monte|descend/))d='var';else if(has(/plus haut/))d='h';else if(has(/plus bas/))d='l';else if(has(/cours|cloture|prix/))d='c';
+  if(has(/ecart type|volatilite/)){o='sd';d=d&&d!=='c'?d:'var'}else if(has(/moyenne|moyen/))o='mean';else if(has(/somme|total|cumul/))o='sum';
+  else if(has(/mediane/))o='med';else if(has(/nombre|combien/))o='count';else if(has(/maximum|plus haut|record/))o='max';else if(has(/minimum|plus bas/))o='min';
+  else if(has(/premiere valeur|premier cours/)&&!has(/compar/))o='first';else if(has(/derniere valeur/))o='last';
+  if(has(/en hausse|positi|haussier|haussiere|qui monte/))f='pos';else if(has(/en baisse|negati|baissier|baissiere|qui baisse|qui descend/))f='neg';else if(has(/jours? (d |avec )?echange/))f='ech';
+  if((f==='pos'||f==='neg')&&(!d||d==='c'))d='var';
+  if(has(/compar|par rapport|ecart/)){k=has(/veille/)?'veille':has(/premier cours|debut de (la )?periode/)?'first':'last'}
+  if(has(/variation sur la periode|evolution sur la periode/))return{d:'c',f:'all',o:'first',k:'last'};
+  if(!o&&!d)return null;return{d:d||'c',f,o:o||(f!=='all'?'count':'mean'),k}}
+function lpParler(txt){if(!LP.lire||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/ DT\b/g,' dinars').replace(/%/g,' pour cent').replace(/·/g,','));u.lang='fr-FR';
+  const v=speechSynthesis.getVoices().find(x=>/^fr/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function lpCommande(a,brut){const t=lpNorm(brut);if(!t)return;let msg=[],plus=null;
+  if(/efface tout|vide tout|tout effacer|recommence|supprime tout|tout supprimer/.test(t)){a.labo=[];msg.push('J’ai effacé toutes les formules.')}
+  const del=t.match(/supprime (la )?(formule|ligne) (\d+|un|une|deux|trois|quatre|cinq|six)/);if(del){const n=/^\d+$/.test(del[3])?+del[3]:LP_NB[del[3]];if(a.labo[n-1]){a.labo.splice(n-1,1);msg.push(`Formule ${n} supprimée.`)}}
+  if(/cache|masque|enleve/.test(t)&&/graphique|courbe/.test(t)){labShow=false;msg.push('Graphique masqué.')}else if(/graphique|courbe/.test(t)){labShow=true;msg.push('Voici le graphique.')}
+  const n=lpAction(t);if(n&&n!==labName){labName=n;msg.push(`Action : ${n}.`)}
+  const p=lpPeriode(t);if(p){labPer=p[0];msg.push(`Période : ${p[1]}.`)}
+  if(!del&&!/efface|supprime/.test(t)){const r=lpFormule(t);if(r){a.labo.push(r);plus=a.labo.length-1}}
+  saveAcct(a);
+  if(plus!=null){const S=DATA.stocks[labName];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
+    if(labPer>0){let c=0;A=b;while(A>0&&c<labPer-1){A--;if(S.c[A]!=null)c++}}else if(labPer===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}
+    const r=a.labo[plus],o=labRun(labName,A,b,r),res=labFmt(LAB_DATA[r.d][1],o.res,r.o);
+    msg.push(`${labLabel(r)} de ${labName}, du ${dfr(D[A])} au ${dfr(D[b])} : ${res}.`+(o.ecart!=null?` Écart avec la référence : ${pct(o.ecart)}.`:''))}
+  if(!msg.length)msg.push('Je n’ai pas compris. Essaie par exemple : « moyenne du cours de la BIAT sur 6 mois ».');
+  LP.rep=`<b>Tu as dit :</b> « ${esc(brut)} »<br>${msg.map(esc).join(' ')}`;pageLabo(true);lpParler(msg.join(' '))}
+function lpBrancher(a){const mic=$('lpMic'),etat=$('lpEtat'),txt=$('lpTxt');
+  $('lpLire').onchange=e=>{LP.lire=e.target.checked;if(!LP.lire&&window.speechSynthesis)speechSynthesis.cancel()};
+  const go=()=>{const v=txt.value.trim();if(v)lpCommande(a,v)};$('lpGo').onclick=go;txt.onkeydown=e=>{if(e.key==='Enter')go()};
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){mic.disabled=true;etat.textContent='La reconnaissance vocale n’est pas disponible sur ce navigateur (essaie Chrome). Tu peux taper ta commande.';return}
+  mic.onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();const r=new SR();r.lang='fr-FR';r.interimResults=true;r.maxAlternatives=3;
+    try{if('phrases' in r&&window.SpeechRecognitionPhrase)r.phrases=[...TRADABLE,...INDICES_VISIBLES,'volatilité','écart type','médiane','séances','variation','volume','amplitude'].slice(0,400).map(n=>new SpeechRecognitionPhrase(n,5))}catch(e){}
+    let fin='';mic.style.background='#c0392b';etat.textContent='Je t’écoute…';
+    r.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;txt.value=s;if(e.results[e.results.length-1].isFinal)fin=s};
+    r.onerror=e=>{etat.textContent=e.error==='not-allowed'?'Autorise le micro pour ce site, puis réessaie.':'Je n’ai rien entendu. Réessaie.'};
+    r.onend=()=>{mic.style.background='';if(fin)lpCommande(a,fin);else if(etat.textContent==='Je t’écoute…')etat.textContent='Je n’ai rien entendu. Réessaie.'};
+    try{r.start()}catch(e){}}}
 let labName=null,labPer=63,labShow=false;
-function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
+function pageLabo(plus){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
   if(!labName||!DATA.stocks[labName])labName=TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0];
   const sel=(id,obj,v)=>`<select data-k="${id}" style="flex:1 1 150px;min-width:0;width:auto;padding:6px 8px">${Object.entries(obj).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${esc(Array.isArray(l)?l[0]:l)}</option>`).join('')}</select>`;
   const pers=[[21,'1 mois'],[63,'3 mois'],[126,'6 mois'],[252,'1 an'],[-1,'Depuis le 1er janvier'],[0,'Tout l’historique']];
-  V().innerHTML=`<h2>Mon labo</h2><p class="muted" style="margin-top:-6px">Construis tes propres calculs : choisis une action et une période, assemble des formules (donnée, filtre, opération, comparaison), puis lance le calcul et affiche le graphique.</p>
+  V().innerHTML=`${plus?`<h2>Labo Plus <span class="pill" style="font-size:11px;vertical-align:middle">test admin</span></h2><p class="muted" style="margin-top:-6px">Le labo commandé à la voix : appuie sur le micro et dis ce que tu veux calculer. Le Labo Plus règle l’action, la période et la formule, calcule et te lit le résultat.</p>
+  <div class="card" style="margin-bottom:14px;border:2px solid var(--brand)"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <button class="btn primary" id="lpMic" style="border-radius:50%;width:64px;height:64px;padding:0;font-size:26px" title="Parler">🎙️</button>
+    <div style="flex:1 1 260px;min-width:0"><div id="lpEtat" style="font-weight:600">Appuie sur le micro et parle.</div>
+      <div class="toolbar" style="gap:6px;margin-top:6px"><input id="lpTxt" placeholder="…ou tape ta commande ici" style="flex:1;min-width:0"><button class="btn small" id="lpGo">OK</button></div></div>
+    <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="lpLire" ${LP.lire?'checked':''}> Lire la réponse à voix haute</label></div>
+    <div id="lpRep" style="margin-top:10px;font-size:14px">${LP.rep||''}</div>
+    <details style="margin-top:8px"><summary class="muted" style="cursor:pointer;font-size:13px">Exemples de commandes</summary><ul class="muted" style="font-size:13px;line-height:1.7;margin:6px 0 0;padding-left:18px">
+      <li>« Moyenne du cours de la BIAT sur 6 mois »</li><li>« Combien de séances en hausse pour SFBT sur un an ? »</li>
+      <li>« Plus haut de Delice depuis le début de l’année, comparé au dernier cours »</li><li>« Volatilité de l’Attijari Bank sur 3 mois »</li>
+      <li>« Volume moyen sur 20 séances »</li><li>« Variation sur la période » · « Affiche le graphique » · « Supprime la formule 2 » · « Efface tout »</li></ul></details></div>`
+  :`<h2>Mon labo</h2><p class="muted" style="margin-top:-6px">Construis tes propres calculs : choisis une action et une période, assemble des formules (donnée, filtre, opération, comparaison), puis lance le calcul et affiche le graphique.</p>`}
   <div class="card"><h3>1. Action et période</h3><div class="toolbar" style="gap:10px;flex-wrap:wrap">
     <select id="lbName" style="max-width:300px">${[...TRADABLE,...INDICES_VISIBLES].map(n=>`<option ${n===labName?'selected':''}>${esc(n)}</option>`).join('')}</select>
     <div class="seg" id="lbPer">${pers.map(([k,l])=>`<button data-k="${k}" class="${k===labPer?'on':''}">${l}</button>`).join('')}</div></div></div>
@@ -3713,13 +3780,13 @@ function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRES
   <div class="card" style="margin-top:14px" id="lbOut"></div>
   <div class="card" style="margin-top:14px;${labShow?'':'display:none'}" id="lbChartBox"><h3>Graphique</h3><div id="lbCv"></div></div>`;
   const save=()=>saveAcct(a);
-  $('lbName').onchange=e=>{labName=e.target.value;pageLabo()};
-  $('lbPer').querySelectorAll('button').forEach(b=>b.onclick=()=>{labPer=+b.dataset.k;pageLabo()});
+  $('lbName').onchange=e=>{labName=e.target.value;pageLabo(plus)};
+  $('lbPer').querySelectorAll('button').forEach(b=>b.onclick=()=>{labPer=+b.dataset.k;pageLabo(plus)});
   $('lbRows').querySelectorAll('select').forEach(s=>s.onchange=()=>{const k=+s.closest('[data-row]').dataset.row;a.labo[k][s.dataset.k]=s.value;save();run()});
-  $('lbRows').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{a.labo.splice(+b.dataset.del,1);save();pageLabo()});
-  $('lbPreset').onchange=e=>{if(e.target.value==='')return;a.labo.push({...LAB_PRESETS[+e.target.value][1]});save();pageLabo()};
-  $('lbAdd').onclick=()=>{a.labo.push({d:'c',f:'all',o:'mean',k:'none'});save();pageLabo()};
-  $('lbChart').onclick=()=>{labShow=!labShow;pageLabo()};
+  $('lbRows').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{a.labo.splice(+b.dataset.del,1);save();pageLabo(plus)});
+  $('lbPreset').onchange=e=>{if(e.target.value==='')return;a.labo.push({...LAB_PRESETS[+e.target.value][1]});save();pageLabo(plus)};
+  $('lbAdd').onclick=()=>{a.labo.push({d:'c',f:'all',o:'mean',k:'none'});save();pageLabo(plus)};
+  $('lbChart').onclick=()=>{labShow=!labShow;pageLabo(plus)};
   const S=DATA.stocks[labName];let b=LAST;while(b>0&&S.c[b]==null)b--;let A=0;
   if(labPer>0){let n=0;A=b;while(A>0&&n<labPer-1){A--;if(S.c[A]!=null)n++}}else if(labPer===-1){A=D.findIndex(d=>d>=D[b].slice(0,4)+'-01-01')}
   const run=()=>{const rows=a.labo.map(r=>{const o=labRun(labName,A,b,r),kd=LAB_DATA[r.d][1];return`<tr><td style="text-align:left">${esc(labLabel(r))}</td><td class="num" data-l="Résultat"><b>${labFmt(kd,o.res,r.o)}</b></td><td class="num" data-l="Séances">${F0.format(o.N)}</td><td class="num" data-l="Référence">${o.ref!=null?px(o.ref)+' DT':'–'}</td><td class="num ${o.ecart>0?'up':o.ecart<0?'down':''}" data-l="Écart">${o.ecart!=null?pct(o.ecart):'–'}</td></tr>`}).join('');
@@ -3739,7 +3806,7 @@ function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRES
     panels.push({h:220,title:'Cours',fmt:v=>px(v),lines});
     kinds.filter(k=>LAB_DATA[k][1]!=='px').forEach((k,j)=>{const v=labSeries(labName,k);panels.push(k==='var'?{h:90,title:LAB_DATA[k][0],fmt:x=>pct(x),bars:v}:{h:90,title:LAB_DATA[k][0],fmt:x=>LAB_DATA[k][1]==='pct'?pct(x,false):F0.format(x),lines:[{v,color:cols[(j+1)%5],label:LAB_DATA[k][0]}]})});
     try{chart($('lbCv'),{from:A,to:b,panels})}catch(e){console.warn(e);$('lbCv').innerHTML='<div class="muted">Graphique indisponible pour cette sélection.</div>'}};
-  $('lbRun').onclick=run;run()}
+  $('lbRun').onclick=run;run();if(plus)lpBrancher(a)}
 const SC_DESC={actu:'actualités des 30 derniers jours plutôt bonnes ou plutôt mauvaises',mm200:'cours au-dessus ou au-dessous de la MM 200',x50200:'croisement récent MM 50 / MM 200',adx:'ADX ≥ 25 avec acheteurs ou vendeurs dominants',mm50:'cours et MM 50',x2050:'croisement récent MM 20 / MM 50',macd:'MACD et son signal',obv:'OBV sur 20 séances',div:'divergence RSI',per:'PER (&lt; 10 ou &gt; 25, ou société en perte)',rdt:'rendement du dividende ≥ 5 %',rr:'ratio gain / risque (≥ 2 ou &lt; 1)',rsi:'RSI en survente ou en surachat',stoch:'stochastique',vol:'forte variation confirmée par le volume',alerte:'alertes de la séance',cycle:'série de hausse ou de baisse proche de son record',reb:'rebond après une baisse de plus de 2 % (marché stable ou en hausse)',clo:'clôture dans le quart haut ou bas de la fourchette du jour (volume correct)',uni:'séance à un seul prix avec peu de titres échangés'};
 function scoreDocHTML(){const g={};Object.keys(SC_DESC).forEach(k=>{const v=+W_SC[k];if(v>0)(g[v]=g[v]||[]).push(SC_DESC[k])});
   const pts=v=>String(v).replace('.',',')+(v>=2?' points':' point');
@@ -3841,11 +3908,11 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
 function route(){if(!ME)return;migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);doLogout();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
-  if((page==='admin'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
+  if((page==='admin'||page==='laboplus'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
   track(page);
   if(ONLINE&&sb&&isAdmin()&&!window.__visNet){window.__visNet=1;try{sb.rpc('effacer_visites',{p_vid:track.vid()}).then(()=>{},()=>{})}catch(e){}}
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));{const on=document.querySelector('nav.tabs a.on'),nv=on&&on.parentNode;if(on&&nv.scrollWidth>nv.clientWidth){const l=on.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=l-12}}
-  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,apprenti:pageApprenti,visites:pageVisites,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
+  ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:()=>pageLabo(false),laboplus:()=>pageLabo(true),lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,apprenti:pageApprenti,visites:pageVisites,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'||page==='scenarios'||page==='apprenti'?'admin':page)));
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{closeAlerts();route()});
