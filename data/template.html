@@ -3814,6 +3814,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:créé|crée|créée|cree|créer)\s+par(?![\wÀ-ÿ])/gi,'trie par'],
  [/(?<![\wÀ-ÿ])(?:de )?(?:la diète|la diette|l'adiète)(?![\wÀ-ÿ])/gi,'de la BIAT'],
  [/formule (?:pour|pourquoi|pur|court|coup|cour)\s+(divis\w*|moins|plus|fois|multipli\w*)/gi,'formule cours $1'],
  [/(?<![\wÀ-ÿ])court(?![\wÀ-ÿ])/gi,'cours'],[/plus haut est plus bas/gi,'plus haut et plus bas'],
@@ -4019,7 +4020,7 @@ function lpTableauCmd(t){if(t.split(' ').length>22)return false;
   if(lig&&!col){const ks=Object.keys(LP_LIGNES).filter(k=>LP_LIGNES[k][1].test(t2));if(!ks.length){lpNotif('Quelle ligne ? moyenne, total, maximum ou minimum',false);return true}
     if(retire.test(t2)){const av=ks.filter(k=>P.lignes.includes(k));P.lignes=P.lignes.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif(av.length?'✂  Ligne enlevée : '+av.map(k=>LP_LIGNES[k][0]).join(', '):'Ce tableau n’a pas cette ligne',!!av.length);return true}
     ks.forEach(k=>{if(!P.lignes.includes(k))P.lignes.push(k)});lpRendreSortie();lpNotif('➕  Ligne ajoutée : '+ks.map(k=>LP_LIGNES[k][0]).join(', '));return true}
-  if(form||/\b(divise|multiplie|fois|moins)\b/.test(t2)){const f=lpFormuleCol(t2.replace(/\b(tableau|au|dans|nouvelle)\b/g,' '));if(!f){lpNotif('Formule non comprise : dis par exemple « applique la formule cours divisé par MM 50 »',false);return true}
+  if(form||/\b(divise|multiplie|fois|moins)\b/.test(t2)){const f=lpFormuleCol(t2.replace(/\b(tableau|au|dans|nouvelle)\b/g,' '));if(!f&&form&&!/\b(divise|multiplie|fois|moins|plus)\b/.test(t2)){LPP.formAtt={txt:'',t:Date.now()};lpNotif('ƒ  Dis la formule, par exemple « cours divisé par MM 50 », puis « exécuter »');return true}if(!f){lpNotif('Formule non comprise : dis par exemple « applique la formule cours divisé par MM 50 »',false);return true}
     const id='f:'+(Object.keys(P.forms).length+1);P.forms[id]=f;P.cols.push(id);lpRendreSortie();lpNotif('ƒ  Colonne ajoutée : '+f.lab);return true}
   const ks=lpColsCitees(t2);if(!ks.length){if(retire.test(t2)&&/\b(formule|calcul|derniere colonne)\b/.test(t2)){const f=[...P.cols].reverse().find(k=>k.startsWith('f:'));if(f){P.cols=P.cols.filter(k=>k!==f);lpRendreSortie();lpNotif('✂  Colonne formule enlevée');return true}}
     lpNotif('Quelle colonne ? par exemple RSI, MM 50, plus haut, volume',false);return true}
@@ -4045,6 +4046,10 @@ function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
   const ex=/\bexecut[a-z]*\s*$/.test(t);   // exécuter, exécuté, exécutée, exécutez, exécution…
   if(ex){m=m.replace(/\s*\S*\s*$/,'');t=lpNorm(m)}   // retire le mot « exécuter »
   if(!t&&!ex)return;
+  /* formule dite en plusieurs morceaux (« applique la formule » … « cours » … « divisé par » … « MM 50 » … « exécuter ») : on attend la fin */
+  if(LPP.formAtt){if(Date.now()-LPP.formAtt.t>40000||/\b(efface|effacer|annule|annuler|supprime|supprimer|memo)\b/.test(t))LPP.formAtt=null;
+    else if(ex){m=('applique la formule '+LPP.formAtt.txt+' '+m).replace(/\s+/g,' ').trim();t=lpNorm(m);LPP.formAtt=null}
+    else{LPP.formAtt.txt+=' '+m;LPP.formAtt.t=Date.now();lpNotif('ƒ  Formule : '+LPP.formAtt.txt.trim()+' …');return}}
   if(LPP.choix&&(t.split(' ').length>3||/\b(courbe|tableau|camembert|disque|graphique|ajoute|moyenne|somme|memo|aide|ecran)\b/.test(t))){LPP.choix=null;LPP.msg=''}
   if(LPP.choix){const c=LPP.choix;if(/\b(annule|annuler|annulez|non|aucun)\b/.test(t)){LPP.choix=null;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('Ordre annulé');return}
     const k=t.match(/\b(1|2|3|un|une|deux|trois|premier|premiere|deuxieme|second|troisieme)\b/);let n=null;
@@ -4095,12 +4100,12 @@ function lpNonCompris(ordre,pourquoi){lpNotif(pourquoi||'Ordre non compris',fals
 function lpAjouterPanneau(P){LPP.pan.forEach(x=>{if(x.pos==='plein')x.pos=null});LPP.pan.push(P);if(LPP.pan.length>4){LPP.pan.shift();lpNotif('L’écran garde 4 graphiques : le plus ancien est fermé',false)}}
 /* Partie 1 : ordres simples ; l'IA viendra en partie 2 */
 /* dans un long texte (la barre a écouté une discussion), garder seulement le dernier ordre */
-const LP_DEBUT=/^(courbe|tableau|camembert|disque|graphique|graphe|ajoute|ajouter|rajoute|moyenne|somme|combien|volatilite|mediane|releve|change|enleve|retire|trace|tracer|affiche|montre)$/;
+const LP_DEBUT=/^(courbe|tableau|camembert|disque|graphique|graphe|ajoute|ajouter|rajoute|moyenne|somme|combien|volatilite|mediane|releve|change|enleve|retire|trace|tracer|affiche|montre|applique|appliquer|trie|trier)$/;
 /* mots parasites en tête (voix de l'appel ou du bureau : « je note », « bien reçu », « mm-hm »…) : retirés avant de lire l'ordre, pour ne pas fabriquer une fausse valeur (« note » ≈ SOTEMAIL) */
 const LP_PARASITES=/^(?:(?:je note|bien reçu|bien recu|reçu|recu|compris|d'accord|d accord|je t'écoute|je t ecoute|je t'écoute continue|continue|mm-?hm+|mmh+|hum+|euh+|ok|okay|voilà|voila|alors|donc|et puis|c'est bon|c est bon|vas-y|vas y|je suis là|je suis la|je le transmets|je transmets|oui|non|bon|bien|merci)\s+)+/i;
 function lpDernierOrdre(txt){txt=String(txt||'').trim();for(let i=0;i<3;i++){const r=txt.replace(LP_PARASITES,'');if(r===txt||!r)break;txt=r}const w=txt.split(/\s+/).filter(Boolean);if(w.length<=14)return txt.trim();let k=-1;for(let i=w.length-1;i>=0;i--){if(LP_DEBUT.test(lpNorm(w[i]))){k=i;break}}
   // « cours de la BIAT… » : « cours » ouvre l'ordre s'il est juste avant la valeur (et pas « moyenne du cours »)
-  for(let i=w.length-1;i>Math.max(k,0);i--){if(/^cours$/.test(lpNorm(w[i]))&&!/^(du|de|des)$/.test(lpNorm(w[i-1]||''))){k=i;break}}
+  for(let i=w.length-1;i>Math.max(k,0);i--){if(/^cours$/.test(lpNorm(w[i]))&&!/^(du|de|des|formule)$/.test(lpNorm(w[i-1]||''))){k=i;break}}
   return k>=0?w.slice(k).join(' '):w.slice(-14).join(' ')}
 function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now()-(LPP.cmdT||0)>6000)lpNotif('Aucun ordre à exécuter',false);return}
   const t=lpNorm(ordre),noms=lpActions(t),n=noms[0]||null,dt=lpDates(t),p=lpPeriode(t);LPP.msg='';
