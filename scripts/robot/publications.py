@@ -25,7 +25,7 @@ def sb(method, path, body=None):
     key = os.environ.get('SUPABASE_SECRET_KEY', '').strip()
     if not key: raise SystemExit('Secret SUPABASE_SECRET_KEY manquant.')
     h = {'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Prefer': 'return=representation',
-         'User-Agent': 'Mozilla/5.0 (compatible; EarnMoney-robot)'}   # sans navigateur déclaré, Supabase répond 403
+         'User-Agent': 'EarnMoney-publications/1.0'}   # pas « Mozilla » : Supabase croirait à un navigateur et refuserait la clé secrète
     req = urllib.request.Request(SB_URL + path, method=method, data=json.dumps(body).encode() if body is not None else None, headers=h)
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
