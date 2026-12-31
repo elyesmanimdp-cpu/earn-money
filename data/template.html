@@ -3772,7 +3772,7 @@ const LP_CORR=[
  [/(?<![\wÀ-ÿ])à gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à gauches?(?![\wÀ-ÿ])/gi,'à gauche'],[/(?<![\wÀ-ÿ])à droite?s?(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a droite(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à droit(?![\wÀ-ÿ])/gi,'à droite'],
  [/(?<![\wÀ-ÿ])(?:b\.?\s?i\.?\s?a\.?\s?t\.?|biate?|biatte|byat|biaa?t)(?![\wÀ-ÿ])/gi,'BIAT'],
  [/(?<![\wÀ-ÿ])(de la|la|à la|de|du) (?:bien s[uû]rs?|bia sur|bi a|bia|biat?e)(?![\wÀ-ÿ])/gi,'$1 BIAT'],
- [/(?<![\wÀ-ÿ])(?:biettes?|biet|biat te|biyat|bia te|biatt?es?|byette|biyette|biette|vi[ae]tte|b[iy]atte)(?![\wÀ-ÿ])/gi,'BIAT'],[/(?<![\wÀ-ÿ])(?:std|s t d|esst[ée]d[ée]|est[ée]d[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?n\.?\s?a\.?|b[ée]na|bienna|b[ée] [èe]n a)(?![\wÀ-ÿ])/gi,'BNA'],
+ [/(?<![\wÀ-ÿ])(?:biotes?|biottes?|bio te|biot|byote|biettes?|biet|biat te|biyat|bia te|biatt?es?|byette|biyette|biette|vi[ae]tte|b[iy]atte)(?![\wÀ-ÿ])/gi,'BIAT'],[/(?<![\wÀ-ÿ])(?:std|s t d|esst[ée]d[ée]|est[ée]d[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?n\.?\s?a\.?|b[ée]na|bienna|b[ée] [èe]n a)(?![\wÀ-ÿ])/gi,'BNA'],
  [/(?<![\wÀ-ÿ])(?:s\.?\s?t\.?\s?b\.?|esst[ée]b[ée]|est[ée]b[ée]|esth[ée]tique b|est-ce que t[ée] b[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:s\.?\s?f\.?\s?b\.?\s?t\.?|esse f b t)(?![\wÀ-ÿ])/gi,'SFBT'],
  [/(?<![\wÀ-ÿ])(?:u\.?\s?i\.?\s?b\.?|you i b|ouib|u i b)(?![\wÀ-ÿ])/gi,'UIB'],[/(?<![\wÀ-ÿ])(?:a\.?\s?t\.?\s?b\.?|a t b)(?![\wÀ-ÿ])/gi,'ATB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?h\.?|b ache|b[ée] ach)\s+(?:bank|banque)(?![\wÀ-ÿ])/gi,'BH BANK'],
  [/(?<![\wÀ-ÿ])(?:tunindex|tune index|tunis index|tunin dex|tunisie index|tunindexe|tunine dex|tounindex)(?![\wÀ-ÿ])/gi,'TUNINDEX'],
@@ -3898,6 +3898,7 @@ function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now
     else lpNonCompris(ordre,'Valeur non reconnue')};
   // « ajoute les actualités (au graphique 1) » ou « courbe de la BIAT avec les actualités »
   const actu=/\b(actualite|actualites|actu|actus|news|nouvelles|informations)\b/.test(t);
+  if(actu&&!n&&/\b(courbe|tableau|camembert)\b/.test(t)&&lpProches(t).length)return demander();   // « courbe de la biote avec les actualités » : une valeur mal entendue, on demande
   if(actu&&!n){const num=lpNumero(t),C=num?LPP.pan[num-1]:[...LPP.pan].reverse().find(x=>x.type==='courbe');if(!C||C.type!=='courbe')return lpNonCompris(ordre,'Pas de courbe pour placer les actualités');
     C.actus=true;LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('📰  Actualités placées sur la courbe');return}
   // moyennes mobiles : « ajoute la MM 50 », « courbe de la BIAT avec la MM 50 et la MM 200 »
