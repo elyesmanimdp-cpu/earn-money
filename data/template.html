@@ -3993,7 +3993,7 @@ function lpDessiner(P,el){if(P.type==='seance')return lpDessinerSeance(P,el,Math
   const I=lpIndSerie(P.series[0]),ind=P.ind||[],subs=ind.filter(k=>k!=='boll'),hs=subs.length?Math.max(55,Math.min(90,Math.round(dispo*0.22))):0,hm=Math.max(90,dispo-subs.length*(hs+18));
   const main={h:hm,title:multi?'Base 100':'Cours de clôture',fmt:v=>multi?F2.format(v):px(v),lines};
   if(ind.includes('boll')&&!multi){main.band=[I.bu,I.bl];lines.push({v:I.bu,color:'#7d7d7d',w:1,label:'Bollinger sup.'},{v:I.bl,color:'#7d7d7d',w:1,label:'Bollinger inf.'})}
-  const panels=[main];
+  const panels=[main];P._hm=hm;
   subs.forEach(k=>{if(k==='rsi')panels.push({h:hs,title:'RSI (14)',fixed:[0,100],ticks:[30,70],refs:[30,70],fmt:v=>F0.format(v),lines:[{v:I.rsi,color:'#00e5ff',label:'RSI'}]});
     else if(k==='macd')panels.push({h:hs,title:'MACD (12, 26, 9)',fmt:v=>F2.format(v),bars:I.macd.h,lines:[{v:I.macd.m,color:'#00e5ff',label:'MACD'},{v:I.macd.s,color:'#ff8c00',label:'Signal'}]});
     else if(k==='adx')panels.push({h:hs,title:'ADX (14)',refs:[25],fmt:v=>F0.format(v),lines:[{v:I.adx.adx,color:'#ffffff',label:'ADX'},{v:I.adx.pdi,color:'#39ff14',label:'+DI'},{v:I.adx.mdi,color:'#ff5c5c',label:'−DI'}]});
@@ -4014,7 +4014,7 @@ function lpActusSurCourbe(P,cv,A,b){const n=P.series[0];
   const sy=svg.getBoundingClientRect().top-cv.getBoundingClientRect().top;
   P.news.forEach(x=>{if(!x||!x.d)return;const dd=new Date(x.d),iso=`${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
     let i=D.findIndex(d=>d>=iso);if(i<0||i<A||i>b)return;nb++;const pile=(lpActusSurCourbe.p[i]=(lpActusSurCourbe.p[i]||0)+1)-1;const col=x.ton>0?'#39ff14':x.ton<0?'#ff5c5c':'#ffd400';
-    const m=document.createElement('a');m.href=x.u||'#';m.target='_blank';m.rel='noopener';m.className='lpactu';m.style.cssText=`left:${X(i)-6}px;top:${sy+yCourbe(X(i))-6-pile*15}px;background:${col}`;const tr=document.createElement('div');tr.style.cssText=`position:absolute;left:${X(i)}px;top:${sy+yCourbe(X(i))+6}px;height:${Math.max(0,Hs-28-yCourbe(X(i))-6)}px;border-left:1px dashed ${col};opacity:.55;pointer-events:none`;cv.appendChild(tr);
+    const m=document.createElement('a');m.href=x.u||'#';m.target='_blank';m.rel='noopener';m.className='lpactu';const xi=X(i)-pile*10,base=sy+(P._hm||Hs-22),yc=sy+yCourbe(X(i));m.style.cssText=`left:${xi-6}px;top:${base-6}px;background:${col}`;const tr=document.createElement('div');tr.style.cssText=`position:absolute;left:${X(i)}px;top:${yc}px;height:${Math.max(0,base-yc)}px;border-left:1px dashed ${col};opacity:.6;pointer-events:none`;cv.appendChild(tr);
     m.dataset.t=`${dfr(iso)} · ${x.s||''}\n${x.t||''}`;m.onmouseenter=m.ontouchstart=()=>{const tip=$('lppTip');if(!tip)return;tip.textContent=m.dataset.t;tip.style.display='block';const r=m.getBoundingClientRect();tip.style.left=Math.min(innerWidth-330,Math.max(8,r.left-150))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-10)+'px'};
     m.onmouseleave=()=>{const tip=$('lppTip');if(tip)tip.style.display='none'};cv.appendChild(m)});
   const leg=cv.parentElement.querySelector('.lpleg');if(leg&&!leg.querySelector('.lpan'))leg.insertAdjacentHTML('beforeend',`<div class="lpan" style="color:#8a8a8a;margin-top:2px">📰 ${nb} actualité${nb>1?'s':''} de ${esc(n)} sur la période · <span style="color:#39ff14">●</span> bonne <span style="color:#ff5c5c">●</span> mauvaise <span style="color:#ffd400">●</span> neutre · survole un point pour lire</div>`)}
