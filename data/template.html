@@ -3774,7 +3774,8 @@ const LP_CORR=[
  [/(?<![\wÀ-ÿ])à gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a gauche(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à gauches?(?![\wÀ-ÿ])/gi,'à gauche'],[/(?<![\wÀ-ÿ])à droite?s?(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])a droite(?![\wÀ-ÿ])|(?<![\wÀ-ÿ])à droit(?![\wÀ-ÿ])/gi,'à droite'],
  [/(?<![\wÀ-ÿ])(?:b\.?\s?i\.?\s?a\.?\s?t\.?|biate?|biatte|byat|biaa?t)(?![\wÀ-ÿ])/gi,'BIAT'],
  [/(?<![\wÀ-ÿ])(de la|la|à la|de|du) (?:bien s[uû]rs?|bia sur|bi a|bia|biat?e)(?![\wÀ-ÿ])/gi,'$1 BIAT'],
- [/(?<![\wÀ-ÿ])(?:de |du )?(?:la |l'|l |à la |de la )?(?:labi[a-zàâçéèêëîïôûù']*|l'?habi(?:ll?age|ett?es?|ates?|at|ère|ere|ais|et)|la bi(?:ette?s?|ère|ere|ais|llette|llet))(?![\wÀ-ÿ])/gi,' de la BIAT'],
+ [/(?<![\wÀ-ÿ])(?:la |le |l')?(?:appli|applis|plie|pli) (hauts?|bas)(?![\wÀ-ÿ])/gi,'le plus $1'],
+ [/(?<![\wÀ-ÿ])(?:de |du )?(?:la |l'|l |à la |de la )?(?:lab[iy][a-zàâçéèêëîïôûù']*|l'?ab[iy]a[a-z]*|l'?habi(?:ll?age|ett?es?|ates?|at|ère|ere|ais|et)|la bi(?:ette?s?|ère|ere|ais|llette|llet))(?![\wÀ-ÿ])/gi,' de la BIAT'],
  [/(?<![\wÀ-ÿ])(?:de |du )?(?:la bière|la biere|la billette|la billet|la biais|l'habillage|l habillage|habillage|la biage|labiat|l'abiat|alabiat|à la biat|alla biat|la biat|l'a biat)(?![\wÀ-ÿ])/gi,' de la BIAT'],
  [/(?<![\wÀ-ÿ])(?:le|la|du|au|dans|dans le|en|durant le|au|pendant le) (?:moins?|mois|moi)(?: de| des?)? (?:10 ans|dix ans|des cendres|décembres?|décembre)(?![\wÀ-ÿ])/gi,'le mois de décembre'],[/(?<![\wÀ-ÿ])mois de (?:10 ans|dix ans)(?![\wÀ-ÿ])/gi,'mois de décembre'],
  [/(?<![\wÀ-ÿ])(?:biotes?|biottes?|bio te|biot|byote|biettes?|biet|biat te|biyat|bia te|biatt?es?|byette|biyette|biette|vi[ae]tte|b[iy]atte)(?![\wÀ-ÿ])/gi,'BIAT'],[/(?<![\wÀ-ÿ])(?:std|s t d|esst[ée]d[ée]|est[ée]d[ée])(?![\wÀ-ÿ])/gi,'STB'],[/(?<![\wÀ-ÿ])(?:b\.?\s?n\.?\s?a\.?|b[ée]na|bienna|b[ée] [èe]n a)(?![\wÀ-ÿ])/gi,'BNA'],
@@ -3866,7 +3867,7 @@ function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
   if(LPP.txt&&lpMiseEnPage(lpNorm(LPP.txt+' '+m))){LPP.txt='';lpAfficher();return}   // commande coupée en deux morceaux par la reconnaissance vocale
   if(new RegExp('^'+V_+'$').test(t)||new RegExp('\\b'+V_+' tout\\b').test(t)){LPP.txt='';LPP.choix=null;lpAfficher();lpNotif('🗑  Tout le texte est effacé');
     const k=m.search(/(?:supprim|effac)[a-zA-ZÀ-ÿ]*\s+tout/i),reste=k>=0?m.slice(k).replace(/^\S+\s+tout\S*\s*/i,''):'';if(reste.trim())lpMorceau(reste+(ex?' exécuter':''));return}   // la suite de la phrase est un nouvel ordre
-  if(new RegExp('\\b'+V_+' le dernier mot\\b').test(t)){const w=LPP.txt.split(/\s+/).filter(Boolean),x=w.pop();LPP.txt=w.join(' ');lpAfficher();lpNotif(x?`✂  Dernier mot supprimé : « ${x} »`:'Il n’y a rien à supprimer',!!x);return}
+  if(new RegExp('\\b'+V_+' (le|la|les) derni[a-z]*( mots?)?$').test(t)){const w=LPP.txt.split(/\s+/).filter(Boolean),x=w.pop();LPP.txt=w.join(' ');lpAfficher();lpNotif(x?`✂  Dernier mot supprimé : « ${x} »`:'Il n’y a rien à supprimer',!!x);return}
   const sm=t.match(new RegExp('\\b'+V_+' le mot ([a-z0-9%]+)'));
   if(sm){const ok=lpSupprimerMot(sm[1]);lpAfficher();lpNotif(ok?`✂  Mot « ${sm[1]} » supprimé`:`Le mot « ${sm[1]} » n’est pas dans le texte`,ok);return}
   if(m)LPP.txt=(LPP.txt+' '+m).trim();lpAfficher();
