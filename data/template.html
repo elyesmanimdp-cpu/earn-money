@@ -3162,7 +3162,7 @@ async function remplirAutodiag(){const b=$('autodiagBox');if(!b||!ONLINE||!sb)re
     const pas=c=>`<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${col[c]};margin-right:6px;vertical-align:-1px"></span>`;
     b.innerHTML=`<details class="card" style="margin-bottom:12px;border-color:${col[v.niveau]}"${v.niveau!=='vert'?' open':''}><summary style="cursor:pointer">${pas(v.niveau)}<b>Autodiagnostic : ${lib[v.niveau]}</b> · ${new Date(v.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}${vieux?' · <span style="color:#f0b429">pas de passage depuis plus de 36 h</span>':''}</summary><div style="margin-top:8px;font-size:13px;line-height:1.7">${(v.controles||[]).map(c=>`<div>${pas(c.etat)}<b>${esc(c.nom)}</b> : ${esc(c.detail)}</div>`).join('')}</div></details>`}catch(e){b.innerHTML=''}}
 function pageAdmin(){
-  setTimeout(tvalBandeau,0);setTimeout(avisAdmin,0);setTimeout(bindTestIns,0);setTimeout(chargeSims,0);
+  setTimeout(tvalBandeau,0);setTimeout(avisAdmin,0);setTimeout(voixAdmin,0);setTimeout(bindTestIns,0);setTimeout(chargeSims,0);
   clearInterval(adminTimer);if(ONLINE)adminTimer=setInterval(async()=>{if(!location.hash.startsWith('#admin')||document.visibilityState!=='visible'){if(!location.hash.startsWith('#admin'))clearInterval(adminTimer);return}flushSync();if(await pullAccounts())pageAdmin()},60000);
   const cs=clients(),wk=Date.now()-7*864e5;
   const n7=cs.filter(c=>c.a.createdAt&&Date.parse(c.a.createdAt)>=wk).length;
@@ -3183,6 +3183,7 @@ function pageAdmin(){
   V().innerHTML=`<h2>Espace administrateur</h2><div class="sub">Inscriptions, utilisation des comptes et portefeuilles des clients</div><div id="autodiagBox"></div>${(()=>{const L=Object.entries(users()).filter(([e,x])=>x&&x.delReq&&x.role!=='admin');return L.length?`<div class="card" style="margin-bottom:12px;border-color:var(--down)"><b style="color:var(--down)">${L.length} demande${L.length>1?'s':''} de suppression de compte</b> · à traiter sans tarder : ${L.map(([e,x])=>`<a href="#client/${encodeURIComponent(e)}">${esc(fullName(x)||e)}</a> (${new Date(x.delReq).toLocaleDateString('fr-FR')}${x.delMotif?` : « ${esc(x.delMotif.length>80?x.delMotif.slice(0,80)+'…':x.delMotif)} »`:''})`).join(', ')}</div>`:''})()}<div class="toolbar" style="margin:-4px 0 12px"><a href="#publications" class="btn small primary" style="text-decoration:none">Publications Facebook et Instagram →</a> <a href="#scenarios" class="btn small primary" style="text-decoration:none">Scénarios de score : alertes d’achat et de vente →</a> <a href="#apprenti" class="btn small primary" style="text-decoration:none">Apprenti : le scénario qui apprend →</a> <a href="#visites" class="btn small primary" style="text-decoration:none">Visiteurs : d’où ils viennent →</a></div>
   <div id="tvalBandeau"></div>
   <div id="avisBox"></div>
+  <div id="voixBox"></div>
   ${(()=>{const rq=cs.filter(c=>c.a.resetReq);return rq.length?`<div class="card" style="margin-bottom:14px;border-color:var(--accent)"><h3>Demandes de mot de passe oublié (${rq.length})</h3><table><tbody>${rq.map(c=>`<tr><td>${esc(fullName(c.a))}<br><span class="muted" style="font-size:12px">${esc(c.e)}</span></td><td>${fmtPhone(c.a.phone)}</td><td>demandé le ${fdt(c.a.resetReq)}</td><td style="text-align:right"><button class="btn small primary" data-acc="pw" data-em="${esc(c.e)}">Créer un mot de passe provisoire</button></td></tr>`).join('')}</tbody></table><div class="muted" style="font-size:12px;margin-top:6px">Vérifie l'identité du client, par exemple en l'appelant à son numéro, avant de lui communiquer le mot de passe provisoire.</div></div>`:''})()}
   ${(()=>{const P=(typeof DATA!=='undefined'&&DATA.purge)||null;return`<div class="card muted" style="margin-bottom:14px;font-size:13px">Inscriptions non validées : chaque nuit, les adresses qui n’ont jamais ouvert leur lien de validation depuis 24 h sont effacées de Supabase. ${P&&P.maj?`Dernier nettoyage : ${esc(fdt(P.maj))}, ${P.dernier} adresse(s) effacée(s) · ${P.total} au total.`:'Premier nettoyage cette nuit.'}</div>`})()}
   ${ONLINE?`<div class="card" style="margin-bottom:14px"><h3>Tester une inscription</h3><div class="muted" style="font-size:13px;margin-bottom:8px">Tape un e-mail et un numéro : on te dit si l’inscription serait refusée, et pourquoi. Rien n’est créé ni enregistré.</div>
@@ -3304,6 +3305,22 @@ async function avisAdmin(){const box=$('avisBox');if(!box||!ONLINE||!sb)return;
       ${nv.length?`<div style="font-weight:600;margin:6px 0">💡 ${nv.length} nouvelle${nv.length>1?'s':''} suggestion${nv.length>1?'s':''}</div>${nv.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line);font-size:13px"><a href="#client/${encodeURIComponent(x.email||'')}"><b>${esc(nom(x.email))}</b></a> <span class="muted">· ${fdt(x.t)}</span> ${avisEtoiles(x.globale)}<div style="margin-top:3px">${esc(x.suggestion)}</div><button class="btn small" data-lu="${x.id}" style="margin-top:6px">Marquer comme lu</button></div>`).join('')}`:'<div class="muted" style="font-size:13px">Aucune nouvelle suggestion. Les réponses de chaque client sont sur sa fiche.</div>'}</div>`;
     new Set(nv.map(x=>x.email)).forEach(em=>{const td=document.querySelector(`tr[data-client="${CSS.escape(em||'')}"] td`);if(td&&!td.querySelector('.avisPill'))td.insertAdjacentHTML('beforeend',' <span class="pill avisPill" style="background:rgba(212,169,62,.2)" title="Nouvelle suggestion">💡</span>')});
     box.onclick=async ev=>{const b=ev.target.closest&&ev.target.closest('[data-lu]');if(!b)return;b.disabled=true;await sb.from('avis').update({lu:true}).eq('id',+b.dataset.lu);avisAdmin()}}
+  catch(x){box.innerHTML=''}}
+/* Phrases mal comprises envoyées par la page de test vocal (table essai_voix). Lecture réservée à l'administrateur.
+   « Traité » = la correction est dans le dictionnaire : la phrase sort de la liste. */
+async function voixAdmin(){const box=$('voixBox');if(!box||!ONLINE||!sb)return;
+  try{const r=await sb.from('essai_voix').select('id,t,ordre,attendu,entendu,autres,appareil').eq('traite',false).order('t',{ascending:false}).limit(1000);if(r.error)throw r.error;const L=r.data||[];
+    if(!L.length){box.innerHTML='';return}
+    const G={};L.forEach(x=>{const k=x.ordre+'|'+String(x.entendu||'').toLowerCase().trim();(G[k]=G[k]||{o:x.ordre,att:x.attendu,ent:x.entendu,autres:x.autres||[],ids:[],t:x.t}).ids.push(x.id)});
+    const A=Object.values(G).sort((a,b)=>b.ids.length-a.ids.length||(a.t<b.t?1:-1));
+    box.innerHTML=`<div class="card" style="margin-bottom:14px;border-color:#D4A93E"><h3 style="margin-top:0">🎤 Test vocal : ${L.length} phrase${L.length>1?'s':''} mal comprise${L.length>1?'s':''} à traiter <span class="muted" style="font-weight:400;font-size:13px">· ${A.length} différente${A.length>1?'s':''}</span></h3>
+      <div class="muted" style="font-size:12px;margin-bottom:6px">Ajoute la correction au dictionnaire du Labo Plus (demande à Claude), puis clique « Traité » : la phrase sort de la liste.</div>
+      ${A.slice(0,60).map(g=>`<div style="padding:8px 0;border-top:1px solid var(--line);font-size:13px"><div><span class="muted">Ordre ${g.o} · ${g.ids.length} fois · ${fdt(g.t)}</span></div><div>Attendu : <b>${esc(g.att)}</b></div><div>Entendu : <b style="color:#D4A93E">${esc(g.ent)}</b></div>${g.autres.length?`<div class="muted" style="font-size:12px">Autres hypothèses : ${g.autres.map(esc).join(' · ')}</div>`:''}<button class="btn small" data-vx="${g.ids.join(',')}" style="margin-top:4px">Traité</button></div>`).join('')}
+      ${A.length>60?`<div class="muted" style="font-size:12px;margin-top:6px">… et ${A.length-60} autres (traite d'abord celles-ci).</div>`:''}
+      <div style="margin-top:8px"><button class="btn small" id="voixTout">Tout marquer comme traité</button></div></div>`;
+    box.onclick=async ev=>{const b=ev.target.closest&&ev.target.closest('[data-vx]'),t=ev.target.closest&&ev.target.closest('#voixTout');if(!b&&!t)return;
+      const ids=b?b.dataset.vx.split(',').map(Number):L.map(x=>x.id);if(t&&!confirm('Marquer les '+L.length+' phrases comme traitées ?'))return;
+      const bt=b||t;bt.disabled=true;const u=await sb.from('essai_voix').update({traite:true}).in('id',ids);if(u.error){toast('Impossible : '+u.error.message);bt.disabled=false;return}voixAdmin()}}
   catch(x){box.innerHTML=''}}
 function pageClient(em){
   setTimeout(()=>chargeAppareil(em),0);setTimeout(()=>avisClient(em),0);
@@ -3867,7 +3884,10 @@ const LP_CORR=[
  [/(?<![\wÀ-ÿ])(?:r\.?\s?s\.?\s?[iy]\.?|rsi|rse|r s e|air es i|erre esse i|ressi|rs i|r si|hersi|r c i)(?![\wÀ-ÿ])/gi,'RSI'],
  [/(?<![\wÀ-ÿ])(?:a\.?\s?d\.?\s?x\.?|adx|à des x|a dé ix|a de x|à dix|ad x|adix)(?![\wÀ-ÿ])/gi,'ADX'],
  [/(?<![\wÀ-ÿ])(?:m\.?\s?a\.?\s?c\.?\s?d\.?|macd|mac d|mac dé|mac dee|mak d|mac deux|macdé)(?![\wÀ-ÿ])/gi,'MACD'],
- [/(?<![\wÀ-ÿ])(?:bornes?|bandes?)?\s*(?:de |des )?(?:bollinger|bolinger|bolini|bollini|bol linger|bollingère|bolingère|bowlinger|bollinguer|bolingeur|boulanger|boulimie|boulimies|boulimique|bolimie|boulimi|bolimi)(?![\wÀ-ÿ])/gi,' bandes de Bollinger'],
+ [/(?<![\wÀ-ÿ])biatt?e(?![\wÀ-ÿ])/gi,'BIAT'],/* corrections vues sur la page de test vocal */
+ [/(?<![\wÀ-ÿ])(?:(?:\d+ )?asticots?|plastiques?)(?![\wÀ-ÿ])/gi,'le stochastique'],[/(?<![\wÀ-ÿ])le le stochastique/gi,'le stochastique'],
+ [/(?<![\wÀ-ÿ])et facile(?= (?:l['’]?\s?)?[eé]cran)/gi,'efface'],
+ [/(?<![\wÀ-ÿ])(?:bornes?|bandes?)?\s*(?:de |des )?(?:bollinger|bolinger|bolini|bollini|bol linger|bollingère|bolingère|bowlinger|bowling|bowlingue|bowlinge|bollinguer|bolingeur|boulanger|boulimie|boulimies|boulimique|bolimie|boulimi|bolimi)(?![\wÀ-ÿ])/gi,' bandes de Bollinger'],
  [/(?<![\wÀ-ÿ])(?:stochastiques?|stockastique|sto castique|stokastique|stochastic)(?![\wÀ-ÿ])/gi,'stochastique'],
  [/(?<![\wÀ-ÿ])(?:o\.?\s?b\.?\s?v\.?|obv|eau b v|au bévé|obé vé)(?![\wÀ-ÿ])/gi,'OBV'],
  [/(?<![\wÀ-ÿ])(?:a\.?\s?t\.?\s?r\.?|atr)(?![\wÀ-ÿ])/gi,'ATR'],
