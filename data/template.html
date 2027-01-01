@@ -4334,8 +4334,8 @@ function essaiRejouer(i){/* l'ordre attendu est exécuté à la place de la voix
   ESSAI.passe=true;try{LPP.txt='';LPP.choix=null;lpMorceau(ESSAI_ORDRES[i].replace(/\s*Exécuter\.?$/i,'').replace(/\.$/,'')+' exécuter')}catch(e){}ESSAI.passe=false}
 function essaiMaj(){const P=$('essaiBarre');if(!P)return;const i=ESSAI.i,n=ESSAI_ORDRES.length,e=ESSAI.etat;
   if(i>=n){P.innerHTML=`<b style="color:#39ff14">Merci !</b> ${ESSAI.nbOk} ordre${ESSAI.nbOk>1?'s':''} compris du premier coup sur ${n}. Le Labo Plus arrive bientôt sur earnmoney.tn. <button id="essaiRef" class="essaiB">Refaire l’essai</button>`;$('essaiRef').onclick=()=>essaiDebut();return}
-  const msg=e==='ok'?'<span style="color:#39ff14">✔ Bien compris : regarde l’écran</span>':e==='rate'?'<span style="color:#ffd400">Pas compris, merci. Résultat affiché quand même.</span>':e==='retry'?'<span style="color:#ffd400">Pas compris. Dis d’abord « supprimer tout », puis redis l’ordre en entier.</span>':'<span style="color:#8a8a8a">Je t’écoute… (micro en bas à droite)</span>';
-  const bouton=e==='ok'||e==='rate'?`<button id="essaiSuiv" class="essaiB plein">${i+1>=n?'Terminer':'Suivant →'}</button>`:`<button id="essaiPasse" class="essaiB">Passer</button>`;
+  const msg=e==='ok'?'<span style="color:#39ff14">✔ Bien compris : regarde l’écran, on passe au suivant…</span>':e==='rate'?'<span style="color:#ffd400">Pas compris, merci. Résultat affiché quand même.</span>':e==='retry'?'<span style="color:#ffd400">Pas compris. Dis d’abord « supprimer tout », puis redis l’ordre en entier.</span>':'<span style="color:#8a8a8a">Je t’écoute… (micro en bas à droite)</span>';
+  const bouton=e==='ok'?'':e==='rate'?`<button id="essaiSuiv" class="essaiB plein">${i+1>=n?'Terminer':'Suivant →'}</button>`:`<button id="essaiPasse" class="essaiB">Passer</button>`;
   P.innerHTML=`<div class="essaiH"><span>${i+1}/${n}</span><span class="essaiBar"><i style="width:${i/n*100}%"></i></span></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiL"><span class="essaiM">${msg}</span>${bouton}</div>`;
   if($('essaiSuiv'))$('essaiSuiv').onclick=essaiSuivant;if($('essaiPasse'))$('essaiPasse').onclick=()=>{essaiRejouer(ESSAI.i);essaiSuivant()}}
 function essaiSuivant(){clearTimeout(ESSAI.tm);ESSAI.i++;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];essaiMaj()}
@@ -4343,7 +4343,7 @@ function essaiVerdict(){clearTimeout(ESSAI.tm);const i=ESSAI.i;if(i<0||i>=ESSAI_
   const alts=ESSAI.buf.slice();ESSAI.buf=[];if(!alts.length)return;ESSAI.essais++;
   let best=alts[0],bs=-1;for(const a of alts){const s=essaiSim(a,ESSAI_ORDRES[i]);if(s>bs){bs=s;best=a}}
   const trace=()=>essaiEnvoi({ordre:i+1,attendu:ESSAI_ORDRES[i].slice(0,200),entendu:best.slice(0,300),autres:alts.filter(a=>a!==best).slice(0,4).map(a=>a.slice(0,300)),session:ESSAI.sess,appareil:matchMedia('(pointer:coarse)').matches?'mobile':'ordinateur'});
-  if(bs>=.88){if(bs<1)trace();if(ESSAI.essais===1)ESSAI.nbOk++;ESSAI.etat='ok';essaiRejouer(i)}
+  if(bs>=.88){if(bs<1)trace();if(ESSAI.essais===1)ESSAI.nbOk++;ESSAI.etat='ok';essaiRejouer(i);ESSAI.tm=setTimeout(()=>{if(ESSAI.i===i&&ESSAI.etat==='ok')essaiSuivant()},2800)/* bien compris : on passe seul à l'ordre suivant */}
   else{trace();if(ESSAI.essais>=2){essaiRejouer(i);ESSAI.etat='rate'}else ESSAI.etat='retry'}
   essaiMaj()}
 /* appelé à chaque phrase reconnue : on cumule les morceaux jusqu'à ce que l'ordre soit complet ou que la voix se taise */
