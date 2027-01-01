@@ -4571,7 +4571,20 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
   const one=items.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><span class="nbS">${esc(x.s||'')}${x.d?' · '+nbAgo(x.d):''}</span><span class="nbD">◆</span>`).join('');
   T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${one}</span><span style="padding-left:16px">${one}</span>`;void T.offsetWidth;
   const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}
-function route(){if(!ME)return;migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
+/* Invitation à passer le test vocal : affichée une fois à la prochaine connexion de chaque client déjà inscrit (jusqu'à ce qu'il passe le test ou choisisse de ne plus la voir) */
+function essaiInvite(){try{
+  if(!ME||location.hash==='#essai'||document.getElementById('essaiInv'))return;
+  if(sessionStorage.getItem('em_inv')===ME)return;
+  const cle='em_essai_vu_'+ME;if(localStorage.getItem(cle))return;
+  sessionStorage.setItem('em_inv',ME);
+  const o=document.createElement('div');o.id='essaiInv';o.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+  o.innerHTML=`<div class="card" style="max-width:440px;width:100%;padding:22px;border:1px solid #39ff14"><div style="font-size:12px;color:#39ff14;letter-spacing:.08em;margin-bottom:6px">NOUVEAU · LABO PLUS</div><h3 style="margin:0 0 8px">Soyez parmi les premiers à tester le Labo Plus</h3><p style="margin:0 0 14px;line-height:1.5">Notre nouvel outil se pilote à la voix. Dites quelques ordres, voyez l’écran les exécuter, et aidez-nous à l’améliorer. Comptez 4 à 5 minutes.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="eiGo">Passer le test</button><button class="btn" id="eiLater">Plus tard</button></div><div style="margin-top:12px"><a href="#" id="eiNever" style="font-size:12px" class="muted">Ne plus me proposer</a></div></div>`;
+  document.body.appendChild(o);
+  $('eiGo').onclick=()=>{try{localStorage.setItem(cle,'1')}catch(e){}location.href='/essai-voix'};
+  $('eiLater').onclick=()=>o.remove();
+  $('eiNever').onclick=e=>{e.preventDefault();try{localStorage.setItem(cle,'1')}catch(x){}o.remove()};
+}catch(e){}}
+function route(){if(!ME)return;setTimeout(essaiInvite,1200);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);doLogout();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='publications'||page==='laboplus'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
