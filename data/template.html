@@ -3680,7 +3680,7 @@ function alertList(){const a=acct();if(!a)return{buy:[],sell:[],div:[],reb:[],el
 const alertKey=(x,type)=>type==='D'?'DIV|'+x.n+'|'+x.d:D[SIGI()]+'|'+type+'|'+x.n;/* date de la dernière clôture tant que la séance est en cours : les alertes déjà vues ne reviennent pas */
 function alertSeen(){const a=acct();return new Set((a&&a.alertSeen)||[])}
 function alertBadge(){const b=$('alertNb');if(!b||!ME)return;try{const L=alertList(),seen=alertSeen();const n=L.sell.filter(x=>!seen.has(alertKey(x,'V'))).length+L.buy.filter(x=>!seen.has(alertKey(x,'A'))).length+L.div.filter(x=>!seen.has(alertKey(x,'D'))).length+L.reb.filter(x=>!seen.has(alertKey(x,'R'))).length+L.elan.filter(x=>!seen.has(alertKey(x,'E'))).length+L.bas2.filter(x=>!seen.has(alertKey(x,'B'))).length+L.mvt.filter(x=>!seen.has(alertKey(x,'M'))).length;
-  b.textContent=n>99?'99+':n;b.style.display=n?'':'none';b.style.background='#d63031'}catch(e){console.warn(e)}}
+  const n2=n+(essaiAlerte()?1:0);b.textContent=n2>99?'99+':n2;b.style.display=n2?'':'none';b.style.background='#d63031'}catch(e){console.warn(e)}}
 function closeAlerts(){const p=$('alertPanel');if(p)p.remove();document.removeEventListener('click',alertOutside,true)}
 function alertOutside(e){const p=$('alertPanel');if(p&&!p.contains(e.target)&&!$('alertBtn').contains(e.target))closeAlerts()}
 function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L=alertList(),seen=alertSeen();
@@ -3711,8 +3711,9 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
       ${isNew?'<span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span>':''}</a>`};
   const r=$('alertBtn').getBoundingClientRect(),W=Math.min(380,innerWidth-16);const p=document.createElement('div');p.id='alertPanel';
   p.style.cssText=`position:fixed;top:${r.bottom+8}px;left:${Math.max(8,Math.min(r.right-W,innerWidth-W-8))}px;width:${W}px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:60;padding:8px`;
-  const n=L.sell.length+L.buy.length+L.div.length+L.reb.length+L.elan.length+L.bas2.length+L.mvt.length;
+  const n=L.sell.length+L.buy.length+L.div.length+L.reb.length+L.elan.length+L.bas2.length+L.mvt.length+(essaiAlerte()?1:0);
   p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px 8px"><b style="font-size:18px">Alertes</b><span class="muted" style="font-size:12px">${n} au ${dfr(D[LAST])}</span></div>
+    ${essaiAlerte()?`<a href="/essai-voix" id="alEssai" class="alitem" style="display:flex;gap:10px;padding:10px 12px;text-decoration:none;color:var(--ink);border-radius:8px;background:rgba(24,119,242,.08)"><div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(57,255,20,.16)">🎤</div><div style="min-width:0;font-size:13px;line-height:1.4"><b>Test vocal du Labo Plus</b> : soyez parmi les premiers à le tester et aidez-nous à l’améliorer (4 à 5 minutes).<div style="font-size:11px;margin-top:2px;color:#1877f2">Toucher pour passer le test · nouveau</div></div><span style="flex:none;width:9px;height:9px;border-radius:50%;background:#1877f2;margin-top:12px"></span></a>`:''}
     ${L.div.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">DIVIDENDES REÇUS</div>${L.div.map(ditem).join('')}`:''}
     ${L.sell.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:4px 12px">À VENDRE DANS MON PORTEFEUILLE</div>${L.sell.map(x=>item(x,'V')).join('')}`:''}
     ${L.buy.length+L.reb.length+L.elan.length+L.bas2.length+L.mvt.length&&hasPanier(acct())?`<div style="padding:8px 8px 2px"><button class="btn small buy" id="pnOpen" style="width:100%">Proposer un panier d’investissement</button></div>`:''}${L.buy.length+L.reb.length+L.elan.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 4px">OPPORTUNITÉS D’ACHAT</div>`:''}${L.buy.map(x=>item(x,'A')).join('')}
@@ -3722,7 +3723,7 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
     ${L.mvt.length?`<div class="muted" style="font-size:12px;font-weight:700;padding:8px 12px 0">FORT MOUVEMENT POSSIBLE</div><div class="muted" style="font-size:11px;padding:0 12px 4px">Valeurs calmes aujourd’hui, mais où un écart de plus de 3 % est environ 2 fois plus fréquent demain, à la hausse comme à la baisse.</div>${L.mvt.map(mitem).join('')}`:''}
     ${n?'':'<div class="muted" style="padding:16px 12px;font-size:13px">Aucune alerte aujourd’hui.</div>'}
     <div class="muted" style="font-size:11px;padding:8px 12px 4px;border-top:1px solid var(--line);margin-top:6px">D’après la lecture technique de la page Analyse, recalculée chaque jour de bourse. Simulateur pédagogique, pas un conseil en investissement.</div>`;
-  document.body.appendChild(p);p.querySelectorAll('.alitem').forEach(x=>x.onclick=()=>closeAlerts());const po=p.querySelector('#pnOpen');if(po)po.onclick=e=>{e.stopPropagation();openPanier()};setTimeout(()=>document.addEventListener('click',alertOutside,true),0);
+  document.body.appendChild(p);p.querySelectorAll('.alitem').forEach(x=>x.onclick=()=>closeAlerts());const ae=p.querySelector('#alEssai');if(ae)ae.addEventListener('click',()=>{try{localStorage.setItem('em_essai_vu_'+ME,'1')}catch(e){}});const po=p.querySelector('#pnOpen');if(po)po.onclick=e=>{e.stopPropagation();openPanier()};setTimeout(()=>document.addEventListener('click',alertOutside,true),0);
   // tout est vu : le compteur repasse à zéro
   const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A')),...L.div.map(x=>alertKey(x,'D')),...L.reb.map(x=>alertKey(x,'R')),...L.elan.map(x=>alertKey(x,'E')),...L.bas2.map(x=>alertKey(x,'B')),...L.mvt.map(x=>alertKey(x,'M'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[SIGI()])||k.startsWith('DIV|'));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
   alertBadge()}
@@ -4365,7 +4366,7 @@ function essaiFinie(){try{clearTimeout(ESSAI.tm)}catch(e){}essaiFinAnnule();cons
   const vus=Math.max(0,ESSAI.vus||(ESSAI.i>=n?n:ESSAI.i));
   F.innerHTML=`<div style="max-width:460px;background:#050505;border:2px solid #39ff14;border-radius:12px;padding:20px;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;font-size:16px;line-height:1.5"><b style="color:#39ff14;font-size:22px">Merci !</b><br>${vus?`${ESSAI.nbOk||0} ordre${(ESSAI.nbOk||0)>1?'s':''} compris du premier coup sur ${vus}.<br><br>`:'<br>'}Bientôt, le Labo Plus sera disponible dans l’application pour lancer vos propres ordres.<div id="essaiFinT" style="color:#8a8a8a;font-size:13px;margin-top:12px"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="essaiQuit" class="essaiB plein">Quitter</button></div></div>`;
   document.body.appendChild(F);
-  let t=8;const maj=()=>{const e=document.getElementById('essaiFinT');if(e)e.textContent='Retour à la page de connexion dans '+t+' s…'};maj();
+  let t=8;const maj=()=>{const e=document.getElementById('essaiFinT');if(e)e.textContent='Retour à l’application dans '+t+' s…'};maj();
   ESSAI.tmFin=setInterval(()=>{t--;if(t<=0){clearInterval(ESSAI.tmFin);essaiQuitter()}else maj()},1000);
   $('essaiQuit').onclick=essaiQuitter}
 function essaiQuitter(){try{clearTimeout(ESSAI.tm)}catch(e){}location.replace('/')}
@@ -4572,6 +4573,7 @@ async function newsLoad(){const b=$('newsBar');if(!b)return;let items=null;
   T.style.animation='none';T.innerHTML=`<span style="padding-left:16px">${one}</span><span style="padding-left:16px">${one}</span>`;void T.offsetWidth;
   const w=T.scrollWidth/2;T.style.setProperty('--nbD',Math.max(40,Math.round(w/70))+'s');T.style.animation=''}
 /* Invitation à passer le test vocal : affichée une fois à la prochaine connexion de chaque client déjà inscrit (jusqu'à ce qu'il passe le test ou choisisse de ne plus la voir) */
+function essaiAlerte(){try{return !!ME&&!!localStorage.getItem('em_essai_plus_tard_'+ME)&&!localStorage.getItem('em_essai_vu_'+ME)}catch(e){return false}}
 function essaiInvite(){try{
   if(!ME||location.hash==='#essai'||document.getElementById('essaiInv'))return;
   if(sessionStorage.getItem('em_inv')===ME)return;
@@ -4581,7 +4583,7 @@ function essaiInvite(){try{
   o.innerHTML=`<div class="card" style="max-width:440px;width:100%;padding:22px;border:1px solid #39ff14"><div style="font-size:12px;color:#39ff14;letter-spacing:.08em;margin-bottom:6px">NOUVEAU · LABO PLUS</div><h3 style="margin:0 0 8px">Soyez parmi les premiers à tester le Labo Plus</h3><p style="margin:0 0 14px;line-height:1.5">Notre nouvel outil se pilote à la voix. Dites quelques ordres, voyez l’écran les exécuter, et aidez-nous à l’améliorer. Comptez 4 à 5 minutes.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="eiGo">Passer le test</button><button class="btn" id="eiLater">Plus tard</button></div><div style="margin-top:12px"><a href="#" id="eiNever" style="font-size:12px" class="muted">Ne plus me proposer</a></div></div>`;
   document.body.appendChild(o);
   $('eiGo').onclick=()=>{try{localStorage.setItem(cle,'1')}catch(e){}location.href='/essai-voix'};
-  $('eiLater').onclick=()=>o.remove();
+  $('eiLater').onclick=()=>{try{localStorage.setItem('em_essai_plus_tard_'+ME,'1')}catch(e){}o.remove();try{alertBadge()}catch(e){}};
   $('eiNever').onclick=e=>{e.preventDefault();try{localStorage.setItem(cle,'1')}catch(x){}o.remove()};
 }catch(e){}}
 function route(){if(!ME)return;setTimeout(essaiInvite,1200);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
