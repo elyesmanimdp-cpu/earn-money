@@ -3991,6 +3991,12 @@ function lpColFmt(k,v){if(v==null||!isFinite(v))return'–';if(k==='var'||k==='a
 function lpColsCitees(t){const tt=' '+t+' ',hits=[];const al=[];for(const[k,[,a]]of Object.entries(LP_COLS))for(const x of a)al.push([k,x]);al.sort((a,b)=>b[1].length-a[1].length);
   const pris=[];for(const[k,x]of al){let i=tt.indexOf(' '+x+' ');while(i>=0){const a=i+1,b=a+x.length;if(!pris.some(([p,q])=>a<q&&p<b)){pris.push([a,b]);hits.push([a,k])}i=tt.indexOf(' '+x+' ',i+1)}}
   return hits.sort((a,b)=>a[0]-b[0]).map(h=>h[1]).filter((k,i,A)=>A.indexOf(k)===i)}
+/* calcul d'une formule sans eval (la CSP interdit new Function) : V('x'), nombres, + - * /, parenthèses */
+function lpEvalF(js,V){const tk=js.match(/V\('[a-z0-9]+'\)|\d+(?:\.\d+)?(?:e[+-]?\d+)?|[-+*/()]/g)||[];if(tk.join('')!==js.replace(/\s+/g,''))throw new Error('formule');let p=0;
+  const E=()=>{let a=T();while(tk[p]==='+'||tk[p]==='-'){const o=tk[p++],b=T();a=o==='+'?a+b:a-b}return a},
+  T=()=>{let a=F();while(tk[p]==='*'||tk[p]==='/'){const o=tk[p++],b=F();a=o==='*'?a*b:a/b}return a},
+  F=()=>{const w=tk[p++];if(w===undefined)throw new Error('fin');if(w==='-')return -F();if(w==='+')return F();if(w==='('){const a=E();if(tk[p++]!==')')throw new Error(')');return a}if(w[0]==='V')return V(w.slice(3,-2));const n=+w;if(isNaN(n))throw new Error('nb');return n};
+  const r=E();if(p!==tk.length)throw new Error('reste');return r}
 /* formule dictée : « cours divisé par MM 50 », « (plus haut moins plus bas) fois 100 », « volume fois cours » */
 function lpFormuleCol(t){t=(' '+t+' ').replace(/ (ouvre|ouvrir|ouvrez|ouvert) (la )?parentheses? /g,' ( ').replace(/ (ferme|fermer|fermez|fermee) (la )?parentheses? /g,' ) ');let x=' '+t.replace(/\bformules?\b|\b(applique|appliquer|appliquez|ajoute|ajouter|calcule|calculer)\b|\b(la|le|les|une|un|du|de|des|suivante|colonne|colonnes)\b/g,' ')+' ';
   x=x.replace(/\s+/g,' ').replace(/ (divise|divisee|divises|divisez|diviser|divisé|divisée) par /g,' / ').replace(/ (multiplie|multipliee|multiplies) par /g,' * ').replace(/ (fois|x) /g,' * ').replace(/ (plus) (?!haut|bas)/g,' + ').replace(/ moins /g,' - ').replace(/ sur (?=\S)/g,' / ')
@@ -4002,7 +4008,7 @@ function lpFormuleCol(t){t=(' '+t+' ').replace(/ (ouvre|ouvrir|ouvrez|ouvert) (l
     else if(/^\d+(?:[.,]\d+)?$/.test(w)||LP_NB[w]!=null){if(!att)return null;const v=LP_NB[w]!=null?LP_NB[w]:+w.replace(',','.');js+=v;lab+=v+' ';att=false}
     else if(/^[+\-*/]$/.test(w)){if(att&&w!=='-')return null;js+=w;lab+={'+':'+ ','-':'− ','*':'× ','/':'÷ '}[w];att=true}
     else if(w==='('){js+='(';lab+='( ';}else if(w===')'){js+=')';lab+=') ';}else{if(!att&&n)break;return null}}   // mots en trop après une formule complète (« … fin de la série ») : ignorés
-  if(!n||att)return null;try{new Function('V','return '+js)}catch(e){return null}return{js,lab:lab.trim()}}
+  if(!n||att)return null;try{lpEvalF(js,()=>1)}catch(e){return null}return{js,lab:lab.trim()}}
 const LP_LIGNES={moy:['Moyenne',/\bmoyennes?\b/],tot:['Total',/\b(totale?s?|totaux|somme)\b/],max:['Maximum',/\b(maximum|max|plus grande?)\b/],min:['Minimum',/\b(minimum|min|plus petite?)\b/]};
 /* « ajoute la colonne RSI », « enlève la colonne volume », « applique la formule… », « ajoute la ligne moyenne », « trie par volume » : renvoie true si c'était une commande de tableau */
 function lpTableauCmd(t){if(t.split(' ').length>22)return false;
@@ -4195,7 +4201,7 @@ function lpDessinerSeance(P,el,H){if(!P.pts){if(!P.charge){P.charge=1;lpChargerS
   el.innerHTML=`<div class="lpleg">${leg}${multi?' <span style="color:#8a8a8a">· base 100</span>':''}</div><svg width="${W}" height="${Hh}">${sv}</svg>`}
 function lpDessiner(P,el){if(P.type==='seance')return lpDessinerSeance(P,el,Math.max(110,el.clientHeight-22));const A=D.findIndex(d=>d>=P.d0);let b=D.length-1;while(b>0&&D[b]>P.d1)b--;const H=Math.max(140,el.clientHeight-28);
   if(P.type==='tableau'){const n=P.series[0],I=lpIndSerie(n),cols=P.cols||LP_COLS_DEF,forms=P.forms||{};
-    const val=(k,i)=>{if(k.startsWith('f:')){const f=forms[k];if(!f)return null;try{const r=new Function('V','return '+f.js)(q=>{const v=lpColVal(q,I,i);if(v==null)throw 0;return v});return isFinite(r)?r:null}catch(e){return null}}return lpColVal(k,I,i)};
+    const val=(k,i)=>{if(k.startsWith('f:')){const f=forms[k];if(!f)return null;try{const r=lpEvalF(f.js,q=>{const v=lpColVal(q,I,i);if(v==null)throw 0;return v});return isFinite(r)?r:null}catch(e){return null}}return lpColVal(k,I,i)};
     const lab=k=>k.startsWith('f:')?(forms[k]?forms[k].lab:'Formule'):LP_COLS[k][0];
     let L=[];for(let i=A;i<=b;i++){if(I.c[i]==null)continue;L.push({i,v:cols.map(k=>val(k,i))})}
     const tr=P.tri;if(tr&&tr.k!=='date'){const j=cols.indexOf(tr.k);if(j>=0)L.sort((x,y)=>((x.v[j]??-Infinity)-(y.v[j]??-Infinity))*tr.sens)}else if(!tr||tr.sens<0)L.reverse();
