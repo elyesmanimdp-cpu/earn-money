@@ -4313,6 +4313,7 @@ function pageLaboPlus(){
   const tel=matchMedia('(pointer:coarse)').matches;if(tel){$('lppRot').style.display='';try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('any').catch(()=>{})}catch(e){}}
   $('lppRot').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation.lock('any');lpNotif('⟳  Rotation activée : tourne ton téléphone')}catch(e){try{await screen.orientation.lock('landscape');lpNotif('⟳  Écran en paysage')}catch(e2){lpNotif('La rotation n’est pas permise par ce téléphone',false)}}setTimeout(lpRendreSortie,400)};
   if(LPP.ecoute)lpMicro(true);
+  if(!LPP.rotVu&&!document.body.classList.contains('essai')){LPP.rotVu=1;setTimeout(()=>{try{essaiRot()}catch(e){}},600)}
   const z=$('lppZone');z.focus();
   z.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
     if(e.key==='Enter'){e.preventDefault();const v=LPP.txt.trim();if(!v)return;LPP.txt='';lpAfficher();lpMorceau(LPP.choix?v:v+' exécuter');return}
@@ -4332,7 +4333,7 @@ function essaiMaj(){const P=$('essaiBarre');if(!P)return;const i=ESSAI.i,n=ESSAI
   if(i>=n){P.innerHTML=`<b style="color:#39ff14">Merci !</b> ${ESSAI.nbOk} ordre${ESSAI.nbOk>1?'s':''} compris du premier coup sur ${n}. Le Labo Plus arrive bientôt sur earnmoney.tn. <button id="essaiRef" class="essaiB">Refaire l’essai</button>`;$('essaiRef').onclick=()=>essaiDebut();return}
   const msg=e==='ok'?'<span style="color:#39ff14">✔ Bien compris : regarde l’écran</span>':e==='rate'?'<span style="color:#ffd400">Pas compris, merci. Résultat affiché quand même.</span>':e==='retry'?'<span style="color:#ffd400">Pas compris. Redis l’ordre en entier.</span>':'<span style="color:#8a8a8a">Je t’écoute… (micro en bas à droite)</span>';
   const bouton=e==='ok'||e==='rate'?`<button id="essaiSuiv" class="essaiB plein">${i+1>=n?'Terminer':'Suivant →'}</button>`:`<button id="essaiPasse" class="essaiB">Passer</button>`;
-  P.innerHTML=`<div class="essaiH"><span>${i+1}/${n}</span><span class="essaiBar"><i style="width:${i/n*100}%"></i></span></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiL"><span class="essaiM">${msg}</span>${bouton}</div><div class="essaiTel">↻ Tourne ton téléphone en paysage : le graphique sera plus grand.</div>`;
+  P.innerHTML=`<div class="essaiH"><span>${i+1}/${n}</span><span class="essaiBar"><i style="width:${i/n*100}%"></i></span></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiL"><span class="essaiM">${msg}</span>${bouton}</div>`;
   if($('essaiSuiv'))$('essaiSuiv').onclick=essaiSuivant;if($('essaiPasse'))$('essaiPasse').onclick=()=>{essaiRejouer(ESSAI.i);essaiSuivant()}}
 function essaiSuivant(){clearTimeout(ESSAI.tm);ESSAI.i++;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];essaiMaj()}
 function essaiVerdict(){clearTimeout(ESSAI.tm);const i=ESSAI.i;if(i<0||i>=ESSAI_ORDRES.length||(ESSAI.etat!=='attente'&&ESSAI.etat!=='retry'))return;
@@ -4350,6 +4351,20 @@ function essaiEntendu(alts){if(!$('essaiBarre')||ESSAI.i<0||ESSAI.i>=ESSAI_ORDRE
   clearTimeout(ESSAI.tm);ESSAI.tm=setTimeout(essaiVerdict,4000)}
 function essaiDebut(){ESSAI.i=0;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];ESSAI.envoyes=0;ESSAI.nbOk=0;{const a=new Uint8Array(8);crypto.getRandomValues(a);ESSAI.sess=[...a].map(v=>v.toString(16).padStart(2,'0')).join('')}
   essaiMaj();try{lpMorceau('effacer l’écran')}catch(e){}LPP.txt='';lpAfficher();if(!LPP.ecoute)lpMicro(true)}
+/* téléphone tenu à la verticale : grand message qui demande de tourner l'écran en paysage */
+function essaiRot(){if(!document.getElementById('essaiRotCss')){const st=document.createElement('style');st.id='essaiRotCss';st.textContent=`  #essaiRotBox{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;padding:24px;font-family:Consolas,'Courier New',monospace;text-align:center}
+  #essaiRotBox .in{max-width:340px}#essaiRotBox .t{color:#39ff14;font-size:22px;font-weight:700;margin:14px 0 8px}#essaiRotBox .d{color:#e6e6e6;font-size:16px;line-height:1.45;margin-bottom:20px}
+  #essaiRotBox svg{width:84px;height:84px;stroke:#39ff14;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:essaiTourne 2.6s ease-in-out infinite}
+  @keyframes essaiTourne{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+  #essaiRotBox button{display:block;width:100%;font:inherit;font-size:16px;cursor:pointer;border:1px solid #39ff14;background:#39ff14;color:#000;font-weight:700;padding:13px 16px;border-radius:4px;margin-top:10px}#essaiRotBox button.sec{background:transparent;color:#8a8a8a;border-color:#444;font-weight:400}
+`;document.head.appendChild(st)}
+  const q=matchMedia('(max-width:700px) and (orientation:portrait)'),tel=matchMedia('(pointer:coarse)').matches;if(!tel||!q.matches||$('essaiRotBox'))return;
+  const R=document.createElement('div');R.id='essaiRotBox';
+  R.innerHTML='<div class="in"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><div class="t">Activez la rotation et tournez votre téléphone</div><div class="d">Vérifiez que la <b style="color:#39ff14">rotation automatique</b> de l’écran est activée, puis mettez le téléphone en <b style="color:#39ff14">paysage</b> (à l’horizontale) pour voir les graphiques en grand.</div><button id="essaiRotOk">Passer en paysage</button><button id="essaiRotNo" class="sec">Continuer à la verticale</button></div>';
+  document.body.appendChild(R);const fermer=()=>{R.remove();try{q.removeEventListener('change',auto)}catch(e){}},auto=()=>{if(!q.matches)fermer()};
+  try{q.addEventListener('change',auto)}catch(e){}
+  $('essaiRotNo').onclick=fermer;
+  $('essaiRotOk').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}fermer()}}
 function essaiDemo(){window.essaiEntendu=essaiEntendu;document.body.classList.add('essai');$('auth').style.display='none';$('app').style.display='block';
   const st=document.createElement('style');st.textContent=`body.essai header.top,body.essai #decouv{display:none!important}body.essai #lppEcran{top:var(--essaiH,160px)!important}
   #essaiBarre{position:fixed;left:0;right:0;top:0;z-index:60;background:#050505;border-bottom:2px solid #39ff14;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;padding:8px 14px;font-size:15px;line-height:1.4}
@@ -4377,7 +4392,7 @@ function essaiDemo(){window.essaiEntendu=essaiEntendu;document.body.classList.ad
   <button id="essaiGo" disabled>Commencer</button>${SR?'':'<p style="color:#ffd400">Votre navigateur ne permet pas la reconnaissance vocale. Ouvrez cette page avec Chrome, sur ordinateur ou sur Android.</p>'}
   <p style="color:#8a8a8a;font-size:13px;margin-top:20px">Outil de formation et d’analyse. Ne constitue pas un conseil en investissement.</p></div>`;document.body.appendChild(I);
   $('essaiOk').onchange=()=>{$('essaiGo').disabled=!$('essaiOk').checked||!SR};
-  $('essaiGo').onclick=()=>{if($('essaiGo').disabled)return;I.remove();essaiDebut()}}
+  $('essaiGo').onclick=()=>{if($('essaiGo').disabled)return;I.remove();essaiDebut();essaiRot()}}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
   if(!labName||!DATA.stocks[labName])labName=TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0];
