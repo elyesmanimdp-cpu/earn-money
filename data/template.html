@@ -4352,11 +4352,22 @@ function essaiEnvoi(o){if(ESSAI.envoyes>=30)return;ESSAI.envoyes++;try{fetch(SB_
 function essaiRejouer(i){/* l'ordre attendu est exécuté à la place de la voix : l'écran ne montre jamais qu'un résultat attendu */
   ESSAI.passe=true;try{LPP.txt='';LPP.choix=null;lpMorceau(ESSAI_ORDRES[i].replace(/\s*Exécuter\.?$/i,'').replace(/\.$/,'')+' exécuter')}catch(e){}ESSAI.passe=false}
 function essaiMaj(){const P=$('essaiBarre');if(!P)return;const i=ESSAI.i,n=ESSAI_ORDRES.length,e=ESSAI.etat;
-  if(i>=n){P.innerHTML=`<b style="color:#39ff14">Merci !</b> ${ESSAI.nbOk} ordre${ESSAI.nbOk>1?'s':''} compris du premier coup sur ${ESSAI.vus||n}. Bientôt, le Labo Plus sera disponible dans l’application pour lancer vos propres ordres. <span style="display:inline-flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button id="essaiRef" class="essaiB">Refaire l’essai</button><button id="essaiQuit" class="essaiB plein">Quitter</button></span>`;$('essaiRef').onclick=()=>essaiDebut();$('essaiQuit').onclick=essaiQuitter;return}
+  if(document.getElementById('essaiFin')&&i<n)essaiFinAnnule();
+  if(i>=n){P.innerHTML=`<b style="color:#39ff14">Test terminé</b>`;essaiFinie();return}
   const msg=e==='ok'?'<span style="color:#39ff14">✔ Bien compris : regarde l’écran, on passe au suivant…</span>':e==='rate'?'<span style="color:#ffd400">Pas compris, merci. Résultat affiché quand même.</span>':e==='retry'?'<span style="color:#ffd400">Pas compris. Dis d’abord « supprimer tout », puis redis l’ordre en entier.</span>':'<span style="color:#8a8a8a">Je t’écoute… (micro en bas à droite)</span>';
   const bouton=e==='ok'?'':e==='rate'?`<button id="essaiSuiv" class="essaiB plein">${i+1>=n?'Terminer':'Suivant →'}</button>`:`<button id="essaiPasse" class="essaiB">Passer</button>`;
-  P.innerHTML=`<div class="essaiH"><span>${i+1}/${n}</span><span class="essaiBar"><i style="width:${i/n*100}%"></i></span><button id="essaiQ" class="essaiB" style="padding:2px 10px;font-size:12px">Quitter</button></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiL"><span class="essaiM">${msg}</span>${bouton}</div>`;
-  if($('essaiQ'))$('essaiQ').onclick=()=>{clearTimeout(ESSAI.tm);ESSAI.vus=ESSAI.i;ESSAI.buf=[];ESSAI.i=ESSAI_ORDRES.length;essaiMaj()};if($('essaiSuiv'))$('essaiSuiv').onclick=essaiSuivant;if($('essaiPasse'))$('essaiPasse').onclick=()=>{essaiRejouer(ESSAI.i);essaiSuivant()}}
+  P.innerHTML=`<div class="essaiH"><span>${i+1}/${n}</span><span class="essaiBar"><i style="width:${i/n*100}%"></i></span></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiL"><span class="essaiM">${msg}</span>${bouton}<button id="essaiQ" class="essaiB">Quitter</button></div>`;
+  if($('essaiQ'))$('essaiQ').onclick=()=>{clearTimeout(ESSAI.tm);ESSAI.vus=ESSAI.i;ESSAI.buf=[];essaiFinie()};if($('essaiSuiv'))$('essaiSuiv').onclick=essaiSuivant;if($('essaiPasse'))$('essaiPasse').onclick=()=>{essaiRejouer(ESSAI.i);essaiSuivant()}}
+/* fin du test, ou clic sur « Quitter » à tout moment : le message s'affiche sur l'écran de test, puis redirection vers la page de connexion */
+function essaiFinAnnule(){clearInterval(ESSAI.tmFin);const f=document.getElementById('essaiFin');if(f)f.remove()}
+function essaiFinie(){try{clearTimeout(ESSAI.tm)}catch(e){}essaiFinAnnule();const n=ESSAI_ORDRES.length;
+  const F=document.createElement('div');F.id='essaiFin';F.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+  const vus=Math.max(0,ESSAI.vus||(ESSAI.i>=n?n:ESSAI.i));
+  F.innerHTML=`<div style="max-width:460px;background:#050505;border:2px solid #39ff14;border-radius:12px;padding:20px;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;font-size:16px;line-height:1.5"><b style="color:#39ff14;font-size:22px">Merci !</b><br>${vus?`${ESSAI.nbOk||0} ordre${(ESSAI.nbOk||0)>1?'s':''} compris du premier coup sur ${vus}.<br><br>`:'<br>'}Bientôt, le Labo Plus sera disponible dans l’application pour lancer vos propres ordres.<div id="essaiFinT" style="color:#8a8a8a;font-size:13px;margin-top:12px"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="essaiRef" class="essaiB">Refaire l’essai</button><button id="essaiQuit" class="essaiB plein">Quitter</button></div></div>`;
+  document.body.appendChild(F);
+  let t=8;const maj=()=>{const e=document.getElementById('essaiFinT');if(e)e.textContent='Retour à la page de connexion dans '+t+' s…'};maj();
+  ESSAI.tmFin=setInterval(()=>{t--;if(t<=0){clearInterval(ESSAI.tmFin);essaiQuitter()}else maj()},1000);
+  $('essaiQuit').onclick=essaiQuitter;$('essaiRef').onclick=()=>{essaiFinAnnule();const I=document.getElementById('essaiIntro');if(I)I.remove();essaiDebut()}}
 function essaiQuitter(){try{clearTimeout(ESSAI.tm)}catch(e){}location.replace('/')}
 function essaiSuivant(){clearTimeout(ESSAI.tm);ESSAI.i++;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];essaiMaj()}
 function essaiVerdict(){clearTimeout(ESSAI.tm);const i=ESSAI.i;if(i<0||i>=ESSAI_ORDRES.length||(ESSAI.etat!=='attente'&&ESSAI.etat!=='retry'))return;
@@ -4414,10 +4425,10 @@ function essaiDemo(){window.essaiEntendu=essaiEntendu;document.body.classList.ad
   <div class="bl">Vous allez dire à voix haute <b style="color:#39ff14">19 ordres</b>, un par un, et voir le résultat s’afficher à l’écran, comme dans le vrai outil. Comptez 4 à 5 minutes. Démonstration avec les vrais cours de la Bourse de Tunis.</div>
   <div class="bl"><b style="color:#39ff14">Ce que nous gardons :</b> uniquement les phrases qui ont été mal comprises, pour améliorer l’outil. Aucune donnée personnelle : ni nom, ni e-mail, ni enregistrement de votre voix.<br><span style="color:#8a8a8a">Votre navigateur (Chrome conseillé) utilise le service de reconnaissance vocale de Google pour transformer la voix en texte.</span></div>
   <div class="bl"><label><input type="checkbox" id="essaiOk"><span>J’ai compris et j’accepte que les phrases mal comprises soient gardées pour améliorer l’outil.</span></label></div>
-  <button id="essaiGo" disabled>Commencer</button>${SR?'':'<p style="color:#ffd400">Votre navigateur ne permet pas la reconnaissance vocale. Ouvrez cette page avec Chrome, sur ordinateur ou sur Android.</p>'}
+  <button id="essaiGo" disabled>Commencer</button> <button id="essaiQi" class="essaiB" style="margin-left:8px">Quitter</button>${SR?'':'<p style="color:#ffd400">Votre navigateur ne permet pas la reconnaissance vocale. Ouvrez cette page avec Chrome, sur ordinateur ou sur Android.</p>'}
   <p style="color:#8a8a8a;font-size:13px;margin-top:20px">Outil de formation et d’analyse. Ne constitue pas un conseil en investissement.</p></div>`;document.body.appendChild(I);
   $('essaiOk').onchange=()=>{$('essaiGo').disabled=!$('essaiOk').checked||!SR};
-  $('essaiGo').onclick=()=>{if($('essaiGo').disabled)return;I.remove();essaiDebut();essaiRot()}}
+  $('essaiQi').onclick=()=>{ESSAI.vus=0;essaiFinie()};$('essaiGo').onclick=()=>{if($('essaiGo').disabled)return;I.remove();essaiDebut();essaiRot()}}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
   if(!labName||!DATA.stocks[labName])labName=TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0];
