@@ -154,7 +154,7 @@ jobs:
           mkdir -p _site
           cp index.html data.js sw.js _site/
           cp data/publications.json _site/publications.json   # liste des publications Facebook/Instagram (page admin)
-          cp robots.txt sitemap.xml decouvrir.html confidentialite.html manifest.webmanifest _site/   # page de presentation indexable par Google
+          cp robots.txt sitemap.xml decouvrir.html essai-voix.html confidentialite.html manifest.webmanifest _site/   # page de presentation indexable par Google
           cp google64cd5c63776dd237.html _site/   # verification de propriete Google Search Console
           cp favicon.ico favicon-48.png favicon-96.png icon-192.png icon-512.png apple-touch-icon.png badge-96.png _site/   # logo du site (Google, Chrome, iPhone)
           cp -r lib _site/ 2>/dev/null || true
