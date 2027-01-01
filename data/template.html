@@ -4041,7 +4041,8 @@ function lpTableauCmd(t){if(t.split(' ').length>22)return false;
     lpNotif('Quelle colonne ? par exemple RSI, MM 50, plus haut, volume',false);return true}
   if(retire.test(t2)&&!ajout.test(t2.replace(retire,''))){P.cols=P.cols.filter(k=>!ks.includes(k));lpRendreSortie();lpNotif('✂  Colonne enlevée : '+ks.map(k=>LP_COLS[k][0]).join(', '));return true}
   const nv=ks.filter(k=>!P.cols.includes(k));nv.forEach(k=>P.cols.push(k));lpRendreSortie();lpNotif(nv.length?'➕  Colonne ajoutée : '+nv.map(k=>LP_COLS[k][0]).join(', '):'Cette colonne est déjà dans le tableau',!!nv.length);return true}
-function lpMorceau(brut){let m=lpCorriger(String(brut||'').trim());if(!m)return;
+function lpMorceau(brut){if(typeof ESSAI!=='undefined'&&ESSAI.voix&&!ESSAI.passe&&ESSAI.i>=0&&ESSAI.i<ESSAI_ORDRES.length)return;/* essai public : la voix n'exécute rien tant que ce n'est pas l'ordre attendu (voir essaiVerdict) */
+  let m=lpCorriger(String(brut||'').trim());if(!m)return;
   /* « applique la formule … ajoute la colonne … » : ordre de colonne/ligne collé à la fin → séparé */
   {const r=m.match(/^(.+?)\s+((?:ajoute|ajouter|enlève|enlever|retire)\s+(?:la|le|les|une|un)\s+(?:colonnes?|lignes?)\b.*)$/i);if(r&&r[1].split(/\s+/).length>=3){lpMorceau(r[1]);lpMorceau(r[2]);return}}
   /* « graphique 1 sur 3 mois camembert des… » : nouvel ordre collé après un ordre de graphique → séparé */
@@ -4329,8 +4330,8 @@ const ESSAI={i:-1,essais:0,etat:'attente',buf:[],tm:null,sess:'',envoyes:0,nbOk:
 function essaiCle(t){return lpNorm(t).replace(/\bexecuter\b/g,'').replace(/\s+/g,'')}
 function essaiSim(a,b){const A=essaiCle(a),B=essaiCle(b);if(!A||!B)return 0;return 1-lpLev(A,B)/Math.max(A.length,B.length)}
 function essaiEnvoi(o){if(ESSAI.envoyes>=30)return;ESSAI.envoyes++;try{fetch(SB_URL+'/rest/v1/essai_voix',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
-function essaiRejouer(i){/* l'ordre attendu est exécuté à la place de la voix : l'écran reste cohérent pour les ordres suivants */
-  try{LPP.txt='';LPP.choix=null;lpMorceau(ESSAI_ORDRES[i].replace(/\s*Exécuter\.?$/i,'').replace(/\.$/,'')+' exécuter')}catch(e){}}
+function essaiRejouer(i){/* l'ordre attendu est exécuté à la place de la voix : l'écran ne montre jamais qu'un résultat attendu */
+  ESSAI.passe=true;try{LPP.txt='';LPP.choix=null;lpMorceau(ESSAI_ORDRES[i].replace(/\s*Exécuter\.?$/i,'').replace(/\.$/,'')+' exécuter')}catch(e){}ESSAI.passe=false}
 function essaiMaj(){const P=$('essaiBarre');if(!P)return;const i=ESSAI.i,n=ESSAI_ORDRES.length,e=ESSAI.etat;
   if(i>=n){P.innerHTML=`<b style="color:#39ff14">Merci !</b> ${ESSAI.nbOk} ordre${ESSAI.nbOk>1?'s':''} compris du premier coup sur ${n}. Le Labo Plus arrive bientôt sur earnmoney.tn. <button id="essaiRef" class="essaiB">Refaire l’essai</button>`;$('essaiRef').onclick=()=>essaiDebut();return}
   const msg=e==='ok'?'<span style="color:#39ff14">✔ Bien compris : regarde l’écran</span>':e==='rate'?'<span style="color:#ffd400">Pas compris, merci. Résultat affiché quand même.</span>':e==='retry'?'<span style="color:#ffd400">Pas compris. Dis d’abord « supprimer tout », puis redis l’ordre en entier.</span>':'<span style="color:#8a8a8a">Je t’écoute… (micro en bas à droite)</span>';
@@ -4342,11 +4343,11 @@ function essaiVerdict(){clearTimeout(ESSAI.tm);const i=ESSAI.i;if(i<0||i>=ESSAI_
   const alts=ESSAI.buf.slice();ESSAI.buf=[];if(!alts.length)return;ESSAI.essais++;
   let best=alts[0],bs=-1;for(const a of alts){const s=essaiSim(a,ESSAI_ORDRES[i]);if(s>bs){bs=s;best=a}}
   const trace=()=>essaiEnvoi({ordre:i+1,attendu:ESSAI_ORDRES[i].slice(0,200),entendu:best.slice(0,300),autres:alts.filter(a=>a!==best).slice(0,4).map(a=>a.slice(0,300)),session:ESSAI.sess,appareil:matchMedia('(pointer:coarse)').matches?'mobile':'ordinateur'});
-  if(bs>=.88){if(bs<1)trace();if(ESSAI.essais===1)ESSAI.nbOk++;ESSAI.etat='ok'}
+  if(bs>=.88){if(bs<1)trace();if(ESSAI.essais===1)ESSAI.nbOk++;ESSAI.etat='ok';essaiRejouer(i)}
   else{trace();if(ESSAI.essais>=2){essaiRejouer(i);ESSAI.etat='rate'}else ESSAI.etat='retry'}
   essaiMaj()}
 /* appelé à chaque phrase reconnue : on cumule les morceaux jusqu'à ce que l'ordre soit complet ou que la voix se taise */
-function essaiEntendu(alts){if(!$('essaiBarre')||ESSAI.i<0||ESSAI.i>=ESSAI_ORDRES.length)return;if(ESSAI.etat!=='attente'&&ESSAI.etat!=='retry')return;
+function essaiEntendu(alts){if(!$('essaiBarre')||ESSAI.i<0||ESSAI.i>=ESSAI_ORDRES.length)return;ESSAI.voix=true;setTimeout(()=>{ESSAI.voix=false},0);if(ESSAI.etat!=='attente'&&ESSAI.etat!=='retry')return;
   let A=alts.map(a=>String(a).replace(/ \(fin coupée\)$/,'').trim()).filter(Boolean);if(!A.length)return;
   /* « supprimer tout » : on repart de zéro, ce qui précède ne compte plus (le reste de la phrase, s'il y en a, est le nouvel ordre) */
   {const re=/^.*?\b(?:suppr\w*|effac\w*|enlev\w*)\s+tout\b\s*/i;if(A.some(a=>re.test(lpNorm(a)))){clearTimeout(ESSAI.tm);ESSAI.buf=[];A=A.map(a=>lpNorm(a).replace(re,'').trim()).filter(Boolean);if(!A.length)return}}
