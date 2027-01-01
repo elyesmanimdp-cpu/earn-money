@@ -4352,11 +4352,12 @@ function essaiEnvoi(o){if(ESSAI.envoyes>=30)return;ESSAI.envoyes++;try{fetch(SB_
 function essaiRejouer(i){/* l'ordre attendu est exécuté à la place de la voix : l'écran ne montre jamais qu'un résultat attendu */
   ESSAI.passe=true;try{LPP.txt='';LPP.choix=null;lpMorceau(ESSAI_ORDRES[i].replace(/\s*Exécuter\.?$/i,'').replace(/\.$/,'')+' exécuter')}catch(e){}ESSAI.passe=false}
 function essaiMaj(){const P=$('essaiBarre');if(!P)return;const i=ESSAI.i,n=ESSAI_ORDRES.length,e=ESSAI.etat;
-  if(i>=n){P.innerHTML=`<b style="color:#39ff14">Merci !</b> ${ESSAI.nbOk} ordre${ESSAI.nbOk>1?'s':''} compris du premier coup sur ${n}. Le Labo Plus arrive bientôt sur earnmoney.tn. <button id="essaiRef" class="essaiB">Refaire l’essai</button>`;$('essaiRef').onclick=()=>essaiDebut();return}
+  if(i>=n){P.innerHTML=`<b style="color:#39ff14">Merci !</b> ${ESSAI.nbOk} ordre${ESSAI.nbOk>1?'s':''} compris du premier coup sur ${ESSAI.vus||n}. Bientôt, le Labo Plus sera disponible dans l’application pour lancer vos propres ordres. <span style="display:inline-flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button id="essaiRef" class="essaiB">Refaire l’essai</button><button id="essaiQuit" class="essaiB plein">Quitter</button></span>`;$('essaiRef').onclick=()=>essaiDebut();$('essaiQuit').onclick=essaiQuitter;return}
   const msg=e==='ok'?'<span style="color:#39ff14">✔ Bien compris : regarde l’écran, on passe au suivant…</span>':e==='rate'?'<span style="color:#ffd400">Pas compris, merci. Résultat affiché quand même.</span>':e==='retry'?'<span style="color:#ffd400">Pas compris. Dis d’abord « supprimer tout », puis redis l’ordre en entier.</span>':'<span style="color:#8a8a8a">Je t’écoute… (micro en bas à droite)</span>';
   const bouton=e==='ok'?'':e==='rate'?`<button id="essaiSuiv" class="essaiB plein">${i+1>=n?'Terminer':'Suivant →'}</button>`:`<button id="essaiPasse" class="essaiB">Passer</button>`;
-  P.innerHTML=`<div class="essaiH"><span>${i+1}/${n}</span><span class="essaiBar"><i style="width:${i/n*100}%"></i></span></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiL"><span class="essaiM">${msg}</span>${bouton}</div>`;
-  if($('essaiSuiv'))$('essaiSuiv').onclick=essaiSuivant;if($('essaiPasse'))$('essaiPasse').onclick=()=>{essaiRejouer(ESSAI.i);essaiSuivant()}}
+  P.innerHTML=`<div class="essaiH"><span>${i+1}/${n}</span><span class="essaiBar"><i style="width:${i/n*100}%"></i></span><button id="essaiQ" class="essaiB" style="padding:2px 10px;font-size:12px">Quitter</button></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiL"><span class="essaiM">${msg}</span>${bouton}</div>`;
+  if($('essaiQ'))$('essaiQ').onclick=()=>{clearTimeout(ESSAI.tm);ESSAI.vus=ESSAI.i;ESSAI.buf=[];ESSAI.i=ESSAI_ORDRES.length;essaiMaj()};if($('essaiSuiv'))$('essaiSuiv').onclick=essaiSuivant;if($('essaiPasse'))$('essaiPasse').onclick=()=>{essaiRejouer(ESSAI.i);essaiSuivant()}}
+function essaiQuitter(){try{clearTimeout(ESSAI.tm)}catch(e){}location.replace('/')}
 function essaiSuivant(){clearTimeout(ESSAI.tm);ESSAI.i++;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];essaiMaj()}
 function essaiVerdict(){clearTimeout(ESSAI.tm);const i=ESSAI.i;if(i<0||i>=ESSAI_ORDRES.length||(ESSAI.etat!=='attente'&&ESSAI.etat!=='retry'))return;
   const alts=ESSAI.buf.slice();ESSAI.buf=[];if(!alts.length)return;ESSAI.essais++;
@@ -4373,7 +4374,7 @@ function essaiEntendu(alts){if(!$('essaiBarre')||ESSAI.i<0||ESSAI.i>=ESSAI_ORDRE
   const prev=ESSAI.buf.length?ESSAI.buf[0]:'';ESSAI.buf=A.map((a,k)=>((k===0?prev:(ESSAI.buf[k]||prev))+' '+a).trim());
   if(ESSAI.buf.some(x=>essaiSim(x,ESSAI_ORDRES[ESSAI.i])>=.88)){essaiVerdict();return}
   clearTimeout(ESSAI.tm);ESSAI.tm=setTimeout(essaiVerdict,4000)}
-function essaiDebut(){ESSAI.i=0;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];ESSAI.envoyes=0;ESSAI.nbOk=0;{const a=new Uint8Array(8);crypto.getRandomValues(a);ESSAI.sess=[...a].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function essaiDebut(){ESSAI.i=0;ESSAI.vus=0;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];ESSAI.envoyes=0;ESSAI.nbOk=0;{const a=new Uint8Array(8);crypto.getRandomValues(a);ESSAI.sess=[...a].map(v=>v.toString(16).padStart(2,'0')).join('')}
   essaiMaj();try{lpMorceau('effacer l’écran')}catch(e){}LPP.txt='';lpAfficher();if(!LPP.ecoute)lpMicro(true)}
 /* téléphone tenu à la verticale : grand message qui demande de tourner l'écran en paysage */
 function essaiRot(){if(!document.getElementById('essaiRotCss')){const st=document.createElement('style');st.id='essaiRotCss';st.textContent=`  #essaiRotBox{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;padding:24px;font-family:Consolas,'Courier New',monospace;text-align:center}
