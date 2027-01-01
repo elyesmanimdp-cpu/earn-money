@@ -3315,16 +3315,15 @@ async function voixAdmin(){const box=$('voixBox'),zb=$('voixBtnZone');if(!box||!
     zb.innerHTML=`<button class="btn small ${ouv?'primary':''}" id="voixBtn">Projet Labo Plus${L.length?` (${L.length})`:''}</button>`;
     $('voixBtn').onclick=()=>{window.VOIX_OUVERT=!window.VOIX_OUVERT;voixAdmin()};
     box.innerHTML=!ouv?'':`<div class="card" style="margin-top:14px;border-color:#D4A93E"><h3 style="margin-top:0">Projet Labo Plus : phrases mal comprises <span class="muted" style="font-weight:400;font-size:13px">· ${A.length} différente${A.length>1?'s':''}</span></h3>
-      ${A.length?`<div class="muted" style="font-size:12px;margin-bottom:6px">« Traité » : la correction est faite, la phrase sort de la liste. « Supprimer » : la phrase ne convient pas, elle est effacée.</div>
-      ${A.slice(0,60).map(g=>`<div style="padding:8px 0;border-top:1px solid var(--line);font-size:13px"><div><span class="muted">Ordre ${g.o} · ${g.ids.length} fois · ${fdt(g.t)}</span></div><div>Attendu : <b>${esc(g.att)}</b></div><div>Entendu : <b style="color:#D4A93E">${esc(g.ent)}</b></div>${g.autres.length?`<div class="muted" style="font-size:12px">Autres hypothèses : ${g.autres.map(esc).join(' · ')}</div>`:''}<button class="btn small" data-vx="${g.ids.join(',')}" style="margin-top:4px">Traité</button> <button class="btn small" data-vs="${g.ids.join(',')}" style="margin-top:4px">🗑 Supprimer</button></div>`).join('')}
+      ${A.length?`<div class="muted" style="font-size:12px;margin-bottom:6px">Coche les phrases, choisis « Traité » (la correction est faite, la phrase sort de la liste) ou « Supprimer » (la phrase ne convient pas), puis valide.</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0"><input type="checkbox" id="voixAll"> Tout sélectionner</label>
+      ${A.slice(0,60).map(g=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer"><input type="checkbox" class="voixC" data-ids="${g.ids.join(',')}" style="margin-top:3px"><span><span class="muted">Ordre ${g.o} · ${g.ids.length} fois · ${fdt(g.t)}</span><br>Attendu : <b>${esc(g.att)}</b><br>Entendu : <b style="color:#D4A93E">${esc(g.ent)}</b>${g.autres.length?`<br><span class="muted" style="font-size:12px">Autres hypothèses : ${g.autres.map(esc).join(' · ')}</span>`:''}</span></label>`).join('')}
       ${A.length>60?`<div class="muted" style="font-size:12px;margin-top:6px">… et ${A.length-60} autres (traite d'abord celles-ci).</div>`:''}
-      <div style="margin-top:8px"><button class="btn small" id="voixTout">Tout marquer comme traité</button> <button class="btn small" id="voixDel">🗑 Tout supprimer</button></div>`:'<div class="muted">Aucune phrase à traiter.</div>'}</div>`;
-    box.onclick=async ev=>{const q=x=>ev.target.closest&&ev.target.closest(x),b=q('[data-vx]'),d=q('[data-vs]'),t=q('#voixTout'),a=q('#voixDel');if(!b&&!d&&!t&&!a)return;
-      const ids=(b||d)?(b||d).dataset[b?'vx':'vs'].split(',').map(Number):L.map(x=>x.id);
-      if(t&&!confirm('Marquer les '+L.length+' phrases comme traitées ?'))return;
-      if(a&&!confirm('Supprimer définitivement les '+L.length+' phrases ? Cette action ne peut pas être annulée.'))return;
-      if(d&&!confirm('Supprimer définitivement cette phrase ?'))return;
-      const bt=b||d||t||a;bt.disabled=true;const u=(d||a)?await sb.from('essai_voix').delete().in('id',ids):await sb.from('essai_voix').update({traite:true}).in('id',ids);if(u.error){toast('Impossible : '+u.error.message);bt.disabled=false;return}voixAdmin()}}
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="voixAct" style="width:auto"><option value="traite">Traité</option><option value="suppr">Supprimer</option></select><button class="btn primary" id="voixOk">Valider</button></div>`:'<div class="muted">Aucune phrase à traiter.</div>'}</div>`;
+    if($('voixAll'))$('voixAll').onchange=e=>box.querySelectorAll('.voixC').forEach(c=>c.checked=e.target.checked);
+    if($('voixOk'))$('voixOk').onclick=async()=>{const ids=[...box.querySelectorAll('.voixC:checked')].flatMap(c=>c.dataset.ids.split(',').map(Number));if(!ids.length)return toast('Coche au moins une phrase.');
+      const sup=$('voixAct').value==='suppr';if(sup&&!confirm('Supprimer définitivement les phrases cochées ? Cette action ne peut pas être annulée.'))return;
+      $('voixOk').disabled=true;const u=sup?await sb.from('essai_voix').delete().in('id',ids):await sb.from('essai_voix').update({traite:true}).in('id',ids);if(u.error){toast('Impossible : '+u.error.message);$('voixOk').disabled=false;return}voixAdmin()}}
   catch(x){box.innerHTML='';zb.innerHTML=''}}
 function pageClient(em){
   setTimeout(()=>chargeAppareil(em),0);setTimeout(()=>avisClient(em),0);
