@@ -4,10 +4,9 @@ import asyncio, os, subprocess, sys, traceback
 LOG = []
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'voix'); os.makedirs(OUT, exist_ok=True)
-PREFIXE = 'Pub voix'   # essais du 31/12/2026 : voix de femme pour la vidéo publicitaire
-TXT = ("Entraîne-toi à investir à la Bourse de Tunis, sans risquer un seul dinar. "
-       "Dès l'inscription, tu reçois un portefeuille fictif de quarante mille dinars. "
-       "Essaie gratuitement pendant quatorze jours, sur earnmoney point t n.")
+PREFIXE = 'Reels voix'   # essais du 01/01/2027 : voix de femme pour le Reels de la page de test
+TXT1 = "Soyez parmi les premiers à tester le Labo Plus, notre nouvel outil."
+TXT2 = "Aidez-nous à l'améliorer. Lien de test en description."
 
 
 def mp3(src, dst, filtre=None):
@@ -15,9 +14,14 @@ def mp3(src, dst, filtre=None):
     subprocess.run(cmd, check=True)
 
 
-async def edge(voice, dst, pitch='+0Hz', rate='+0%'):
+async def edge(voice, dst, pitch='+0Hz', rate='-4%'):
     import edge_tts
-    await edge_tts.Communicate(TXT, voice, pitch=pitch, rate=rate).save(dst)
+    await edge_tts.Communicate(TXT1, voice, pitch=pitch, rate=rate).save(dst + '.1.mp3')
+    await edge_tts.Communicate(TXT2, voice, pitch=pitch, rate=rate).save(dst + '.2.mp3')
+    # phrase 1, pause de 1,6 s (l'animation du micro), phrase 2
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', dst + '.1.mp3', '-f', 'lavfi', '-t', '1.6', '-i', 'anullsrc=r=24000:cl=mono',
+                    '-i', dst + '.2.mp3', '-filter_complex', '[0:a]aresample=24000,aformat=channel_layouts=mono[a];[1:a]aformat=channel_layouts=mono[b];[2:a]aresample=24000,aformat=channel_layouts=mono[c];[a][b][c]concat=n=3:v=0:a=1',
+                    dst], check=True)
 
 
 ROBOT = 'asetrate=44100*1.18,aresample=44100,atempo=0.85,aecho=0.8:0.5:6:0.35'
