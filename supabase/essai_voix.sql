@@ -37,3 +37,8 @@ create policy essai_voix_maj on public.essai_voix for update to authenticated us
 grant insert on public.essai_voix to anon, authenticated;
 grant select on public.essai_voix to authenticated;
 grant update (traite) on public.essai_voix to authenticated;
+
+-- L'administrateur peut supprimer des phrases de test (bouton « Supprimer » de la page admin).
+drop policy if exists essai_voix_suppr on public.essai_voix;
+create policy essai_voix_suppr on public.essai_voix for delete to authenticated using (public.is_admin());
+grant delete on public.essai_voix to authenticated;

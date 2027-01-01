@@ -3313,14 +3313,19 @@ async function voixAdmin(){const box=$('voixBox');if(!box||!ONLINE||!sb)return;
     if(!L.length){box.innerHTML='';return}
     const G={};L.forEach(x=>{const k=x.ordre+'|'+String(x.entendu||'').toLowerCase().trim();(G[k]=G[k]||{o:x.ordre,att:x.attendu,ent:x.entendu,autres:x.autres||[],ids:[],t:x.t}).ids.push(x.id)});
     const A=Object.values(G).sort((a,b)=>b.ids.length-a.ids.length||(a.t<b.t?1:-1));
-    box.innerHTML=`<div class="card" style="margin-bottom:14px;border-color:#D4A93E"><h3 style="margin-top:0">🎤 Test vocal : ${L.length} phrase${L.length>1?'s':''} mal comprise${L.length>1?'s':''} à traiter <span class="muted" style="font-weight:400;font-size:13px">· ${A.length} différente${A.length>1?'s':''}</span></h3>
-      <div class="muted" style="font-size:12px;margin-bottom:6px">Ajoute la correction au dictionnaire du Labo Plus (demande à Claude), puis clique « Traité » : la phrase sort de la liste.</div>
-      ${A.slice(0,60).map(g=>`<div style="padding:8px 0;border-top:1px solid var(--line);font-size:13px"><div><span class="muted">Ordre ${g.o} · ${g.ids.length} fois · ${fdt(g.t)}</span></div><div>Attendu : <b>${esc(g.att)}</b></div><div>Entendu : <b style="color:#D4A93E">${esc(g.ent)}</b></div>${g.autres.length?`<div class="muted" style="font-size:12px">Autres hypothèses : ${g.autres.map(esc).join(' · ')}</div>`:''}<button class="btn small" data-vx="${g.ids.join(',')}" style="margin-top:4px">Traité</button></div>`).join('')}
+    const ouv=!!window.VOIX_OUVERT;
+    box.innerHTML=`<div style="margin-bottom:14px"><button class="btn ${ouv?'':'primary'}" id="voixBtn">🎤 Test vocal : ${L.length} phrase${L.length>1?'s':''} à traiter ${ouv?'▲':'▼'}</button></div>
+      ${ouv?`<div class="card" style="margin-bottom:14px;border-color:#D4A93E"><h3 style="margin-top:0">Phrases mal comprises <span class="muted" style="font-weight:400;font-size:13px">· ${A.length} différente${A.length>1?'s':''}</span></h3>
+      <div class="muted" style="font-size:12px;margin-bottom:6px">« Traité » : la correction est faite, la phrase sort de la liste. « Supprimer » : la phrase ne convient pas, elle est effacée.</div>
+      ${A.slice(0,60).map(g=>`<div style="padding:8px 0;border-top:1px solid var(--line);font-size:13px"><div><span class="muted">Ordre ${g.o} · ${g.ids.length} fois · ${fdt(g.t)}</span></div><div>Attendu : <b>${esc(g.att)}</b></div><div>Entendu : <b style="color:#D4A93E">${esc(g.ent)}</b></div>${g.autres.length?`<div class="muted" style="font-size:12px">Autres hypothèses : ${g.autres.map(esc).join(' · ')}</div>`:''}<button class="btn small" data-vx="${g.ids.join(',')}" style="margin-top:4px">Traité</button> <button class="btn small" data-vs="${g.ids.join(',')}" style="margin-top:4px">🗑 Supprimer</button></div>`).join('')}
       ${A.length>60?`<div class="muted" style="font-size:12px;margin-top:6px">… et ${A.length-60} autres (traite d'abord celles-ci).</div>`:''}
-      <div style="margin-top:8px"><button class="btn small" id="voixTout">Tout marquer comme traité</button></div></div>`;
-    box.onclick=async ev=>{const b=ev.target.closest&&ev.target.closest('[data-vx]'),t=ev.target.closest&&ev.target.closest('#voixTout');if(!b&&!t)return;
-      const ids=b?b.dataset.vx.split(',').map(Number):L.map(x=>x.id);if(t&&!confirm('Marquer les '+L.length+' phrases comme traitées ?'))return;
-      const bt=b||t;bt.disabled=true;const u=await sb.from('essai_voix').update({traite:true}).in('id',ids);if(u.error){toast('Impossible : '+u.error.message);bt.disabled=false;return}voixAdmin()}}
+      <div style="margin-top:8px"><button class="btn small" id="voixTout">Tout marquer comme traité</button> <button class="btn small" id="voixDel">🗑 Tout supprimer</button></div></div>`:''}`;
+    box.onclick=async ev=>{const q=x=>ev.target.closest&&ev.target.closest(x);if(q('#voixBtn')){window.VOIX_OUVERT=!window.VOIX_OUVERT;voixAdmin();return}const b=q('[data-vx]'),d=q('[data-vs]'),t=q('#voixTout'),a=q('#voixDel');if(!b&&!d&&!t&&!a)return;
+      const ids=(b||d)?(b||d).dataset[b?'vx':'vs'].split(',').map(Number):L.map(x=>x.id);
+      if(t&&!confirm('Marquer les '+L.length+' phrases comme traitées ?'))return;
+      if(a&&!confirm('Supprimer définitivement les '+L.length+' phrases ? Cette action ne peut pas être annulée.'))return;
+      if(d&&!confirm('Supprimer définitivement cette phrase ?'))return;
+      const bt=b||d||t||a;bt.disabled=true;const u=(d||a)?await sb.from('essai_voix').delete().in('id',ids):await sb.from('essai_voix').update({traite:true}).in('id',ids);if(u.error){toast('Impossible : '+u.error.message);bt.disabled=false;return}voixAdmin()}}
   catch(x){box.innerHTML=''}}
 function pageClient(em){
   setTimeout(()=>chargeAppareil(em),0);setTimeout(()=>avisClient(em),0);
@@ -3884,10 +3889,7 @@ const LP_CORR=[
  [/(?<![\wÀ-ÿ])(?:r\.?\s?s\.?\s?[iy]\.?|rsi|rse|r s e|air es i|erre esse i|ressi|rs i|r si|hersi|r c i)(?![\wÀ-ÿ])/gi,'RSI'],
  [/(?<![\wÀ-ÿ])(?:a\.?\s?d\.?\s?x\.?|adx|à des x|a dé ix|a de x|à dix|ad x|adix)(?![\wÀ-ÿ])/gi,'ADX'],
  [/(?<![\wÀ-ÿ])(?:m\.?\s?a\.?\s?c\.?\s?d\.?|macd|mac d|mac dé|mac dee|mak d|mac deux|macdé)(?![\wÀ-ÿ])/gi,'MACD'],
- [/(?<![\wÀ-ÿ])biatt?e(?![\wÀ-ÿ])/gi,'BIAT'],/* corrections vues sur la page de test vocal */
- [/(?<![\wÀ-ÿ])(?:(?:\d+ )?asticots?|plastiques?)(?![\wÀ-ÿ])/gi,'le stochastique'],[/(?<![\wÀ-ÿ])le le stochastique/gi,'le stochastique'],
- [/(?<![\wÀ-ÿ])et facile(?= (?:l['’]?\s?)?[eé]cran)/gi,'efface'],
- [/(?<![\wÀ-ÿ])(?:bornes?|bandes?)?\s*(?:de |des )?(?:bollinger|bolinger|bolini|bollini|bol linger|bollingère|bolingère|bowlinger|bowling|bowlingue|bowlinge|bollinguer|bolingeur|boulanger|boulimie|boulimies|boulimique|bolimie|boulimi|bolimi)(?![\wÀ-ÿ])/gi,' bandes de Bollinger'],
+ [/(?<![\wÀ-ÿ])(?:bornes?|bandes?)?\s*(?:de |des )?(?:bollinger|bolinger|bolini|bollini|bol linger|bollingère|bolingère|bowlinger|bollinguer|bolingeur|boulanger|boulimie|boulimies|boulimique|bolimie|boulimi|bolimi)(?![\wÀ-ÿ])/gi,' bandes de Bollinger'],
  [/(?<![\wÀ-ÿ])(?:stochastiques?|stockastique|sto castique|stokastique|stochastic)(?![\wÀ-ÿ])/gi,'stochastique'],
  [/(?<![\wÀ-ÿ])(?:o\.?\s?b\.?\s?v\.?|obv|eau b v|au bévé|obé vé)(?![\wÀ-ÿ])/gi,'OBV'],
  [/(?<![\wÀ-ÿ])(?:a\.?\s?t\.?\s?r\.?|atr)(?![\wÀ-ÿ])/gi,'ATR'],
