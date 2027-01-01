@@ -4363,11 +4363,11 @@ function essaiFinAnnule(){clearInterval(ESSAI.tmFin);const f=document.getElement
 function essaiFinie(){try{clearTimeout(ESSAI.tm)}catch(e){}essaiFinAnnule();const n=ESSAI_ORDRES.length;
   const F=document.createElement('div');F.id='essaiFin';F.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
   const vus=Math.max(0,ESSAI.vus||(ESSAI.i>=n?n:ESSAI.i));
-  F.innerHTML=`<div style="max-width:460px;background:#050505;border:2px solid #39ff14;border-radius:12px;padding:20px;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;font-size:16px;line-height:1.5"><b style="color:#39ff14;font-size:22px">Merci !</b><br>${vus?`${ESSAI.nbOk||0} ordre${(ESSAI.nbOk||0)>1?'s':''} compris du premier coup sur ${vus}.<br><br>`:'<br>'}Bientôt, le Labo Plus sera disponible dans l’application pour lancer vos propres ordres.<div id="essaiFinT" style="color:#8a8a8a;font-size:13px;margin-top:12px"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="essaiRef" class="essaiB">Refaire l’essai</button><button id="essaiQuit" class="essaiB plein">Quitter</button></div></div>`;
+  F.innerHTML=`<div style="max-width:460px;background:#050505;border:2px solid #39ff14;border-radius:12px;padding:20px;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;font-size:16px;line-height:1.5"><b style="color:#39ff14;font-size:22px">Merci !</b><br>${vus?`${ESSAI.nbOk||0} ordre${(ESSAI.nbOk||0)>1?'s':''} compris du premier coup sur ${vus}.<br><br>`:'<br>'}Bientôt, le Labo Plus sera disponible dans l’application pour lancer vos propres ordres.<div id="essaiFinT" style="color:#8a8a8a;font-size:13px;margin-top:12px"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="essaiQuit" class="essaiB plein">Quitter</button></div></div>`;
   document.body.appendChild(F);
   let t=8;const maj=()=>{const e=document.getElementById('essaiFinT');if(e)e.textContent='Retour à la page de connexion dans '+t+' s…'};maj();
   ESSAI.tmFin=setInterval(()=>{t--;if(t<=0){clearInterval(ESSAI.tmFin);essaiQuitter()}else maj()},1000);
-  $('essaiQuit').onclick=essaiQuitter;$('essaiRef').onclick=()=>{essaiFinAnnule();const I=document.getElementById('essaiIntro');if(I)I.remove();essaiDebut()}}
+  $('essaiQuit').onclick=essaiQuitter}
 function essaiQuitter(){try{clearTimeout(ESSAI.tm)}catch(e){}location.replace('/')}
 function essaiSuivant(){clearTimeout(ESSAI.tm);ESSAI.i++;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];essaiMaj()}
 function essaiVerdict(){clearTimeout(ESSAI.tm);const i=ESSAI.i;if(i<0||i>=ESSAI_ORDRES.length||(ESSAI.etat!=='attente'&&ESSAI.etat!=='retry'))return;
