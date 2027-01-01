@@ -44,6 +44,12 @@ Deno.serve(async (req) => {
   if (!Array.isArray(rows) || rows.length < 30 || !/^\d{4}-\d{2}-\d{2}$/.test(b.jour || "")) {
     return new Response("Données invalides", { status: 400 });
   }
+  // Jour sans séance (week-end ou jour férié, liste de data/feries.json à tenir à jour ici) : on ne range rien.
+  const JOURS_FERIES = ["2027-01-01", "2027-03-10", "2027-03-11", "2027-04-09", "2027-05-17", "2027-08-13", "2027-10-15", "2027-12-17"];
+  const wj = new Date(b.jour + "T12:00:00Z").getUTCDay();
+  if (wj === 0 || wj === 6 || JOURS_FERIES.includes(b.jour)) {
+    return new Response(JSON.stringify({ ok: true, ignore: "jour sans séance" }), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   // deuxième source : dernier relevé Tunisie Valeurs du jour (carnet_seance), prioritaire titre par titre, sauf si ilboursa a un volume cumulé plus élevé
   let rowsOut = rows;

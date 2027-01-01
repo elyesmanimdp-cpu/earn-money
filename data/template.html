@@ -925,8 +925,10 @@ function liveVieux(n,r,jour){
   for(let k=LASTC;k>=0;k--){if(D[k]>=jour||!s.v[k])continue;
     if(s.v[k]===v&&s.c[k]===c&&s.h[k]===hh&&s.l[k]===ll)return true}
   return false}
+/* jour sans séance (week-end ou jour férié, liste data/feries.json) : un relevé daté de ce jour n'ouvre pas de nouvelle séance */
+function estFerie(j){const w=new Date(j+'T12:00:00Z').getUTCDay();return w===0||w===6||((DATA.feries||[]).indexOf(j)>=0)}
 function liveApply(snap){
-  if(!snap||!snap.rows||!snap.jour||snap.jour<=D[LASTC])return false;
+  if(!snap||!snap.rows||!snap.jour||snap.jour<=D[LASTC]||estFerie(snap.jour))return false;
   const codes=DATA.codes||{},by={};snap.rows.forEach(r=>{const n=codes[r[0]];if(n&&DATA.stocks[n])by[n]=r});
   if(Object.keys(by).length<30)return false;
   if(LIVE_DAY!==snap.jour){
@@ -1553,7 +1555,7 @@ let DIR_SNAPS=[],dirLoadT=null;
 /* charge les relevés du jour : tout au premier passage, ensuite seulement les nouveaux (un relevé toutes les 2 minutes : jusqu'à ~181 par séance) */
 async function dirFetchSnaps(cl){
   const a=await cl.from('cours_seance').select('jour').order('at',{ascending:false}).limit(1);if(a.error||!a.data||!a.data.length)return false;
-  const j=a.data[0].jour;if(DIR_SNAPS.length&&DIR_SNAPS[0].jour!==j)DIR_SNAPS=[];
+  const j=a.data[0].jour;if(estFerie(j))return false;if(DIR_SNAPS.length&&DIR_SNAPS[0].jour!==j)DIR_SNAPS=[];
   const from=DIR_SNAPS.length?DIR_SNAPS[DIR_SNAPS.length-1].at:null;
   let q=cl.from('cours_seance').select('at,rows').eq('jour',j).order('at',{ascending:true}).limit(900);if(from)q=q.gt('at',from);
   const b=await q;if(b.error||!b.data)return false;

@@ -142,6 +142,14 @@ def main():
         un_releve(); return
     if tunis().weekday() >= 5:
         log('Week-end : pas de seance.'); return
+    try:   # jours fériés : liste data/feries.json du dépôt (si le dossier du dépôt n'est pas à côté du script, seul le week-end est sauté)
+        sys.path.insert(0, ICI)
+        from ferie import est_ferie
+        f = est_ferie(tunis().date().isoformat())
+        if f:
+            log('Jour ferie (%s) : pas de seance.' % f); return
+    except Exception:
+        pass
     erreurs = 0
     while True:
         t = tunis(); hm = (t.hour, t.minute)
