@@ -4395,7 +4395,7 @@ function essaiRot(){if(!document.getElementById('essaiRotCss')){const st=documen
   @keyframes essaiTourne{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
   #essaiRotBox button{display:block;width:100%;font:inherit;font-size:16px;cursor:pointer;border:1px solid #39ff14;background:#39ff14;color:#000;font-weight:700;padding:13px 16px;border-radius:4px;margin-top:10px}#essaiRotBox button.sec{background:transparent;color:#8a8a8a;border-color:#444;font-weight:400}
 `;document.head.appendChild(st)}
-  const q=matchMedia('(max-width:700px) and (orientation:portrait)'),tel=matchMedia('(pointer:coarse)').matches;if(!tel||!q.matches||$('essaiRotBox'))return;
+  if(/FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(navigator.userAgent))return;const q=matchMedia('(max-width:700px) and (orientation:portrait)'),tel=matchMedia('(pointer:coarse)').matches;if(!tel||!q.matches||$('essaiRotBox'))return;
   const R=document.createElement('div');R.id='essaiRotBox';
   R.innerHTML='<div class="in"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><div class="t">Activez la rotation et tournez votre téléphone</div><div class="d">Vérifiez que la <b style="color:#39ff14">rotation automatique</b> de l’écran est activée, puis mettez le téléphone en <b style="color:#39ff14">paysage</b> (à l’horizontale) pour voir les graphiques en grand.</div><button id="essaiRotOk">Passer en paysage</button><button id="essaiRotNo" class="sec">Continuer à la verticale</button></div>';
   document.body.appendChild(R);const fermer=()=>{R.remove();try{q.removeEventListener('change',auto)}catch(e){}},auto=()=>{if(!q.matches)fermer()};
@@ -4426,7 +4426,7 @@ function essaiDemo(){window.essaiEntendu=essaiEntendu;document.body.classList.ad
   <div class="bl">Vous allez dire à voix haute <b style="color:#39ff14">19 ordres</b>, un par un, et voir le résultat s’afficher à l’écran, comme dans le vrai outil. Comptez 4 à 5 minutes. Démonstration avec les vrais cours de la Bourse de Tunis.</div>
   <div class="bl"><b style="color:#39ff14">Ce que nous gardons :</b> uniquement les phrases qui ont été mal comprises, pour améliorer l’outil. Aucune donnée personnelle : ni nom, ni e-mail, ni enregistrement de votre voix.<br><span style="color:#8a8a8a">Votre navigateur (Chrome conseillé) utilise le service de reconnaissance vocale de Google pour transformer la voix en texte.</span></div>
   <div class="bl"><label><input type="checkbox" id="essaiOk"><span>J’ai compris et j’accepte que les phrases mal comprises soient gardées pour améliorer l’outil.</span></label></div>
-  <button id="essaiGo" disabled>Commencer</button> <button id="essaiQi" class="essaiB" style="margin-left:8px">Quitter</button>${SR?'':'<p style="color:#ffd400">Votre navigateur ne permet pas la reconnaissance vocale. Ouvrez cette page avec Chrome, sur ordinateur ou sur Android.</p>'}
+  ${/FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(navigator.userAgent)?'<p style="color:#ffd400;font-size:14px">Vous êtes dans le navigateur de Facebook. Pour tourner l’écran et une meilleure reconnaissance vocale, touchez ⋯ puis « Ouvrir dans le navigateur » (Chrome). Le test fonctionne aussi ici, écran droit.</p>':''}<button id="essaiGo" disabled>Commencer</button> <button id="essaiQi" class="essaiB" style="margin-left:8px">Quitter</button>${SR?'':'<p style="color:#ffd400">Votre navigateur ne permet pas la reconnaissance vocale. Ouvrez cette page avec Chrome, sur ordinateur ou sur Android.</p>'}
   <p style="color:#8a8a8a;font-size:13px;margin-top:20px">Outil de formation et d’analyse. Ne constitue pas un conseil en investissement.</p></div>`;document.body.appendChild(I);
   $('essaiOk').onchange=()=>{$('essaiGo').disabled=!$('essaiOk').checked||!SR};
   $('essaiQi').onclick=()=>{ESSAI.vus=0;essaiFinie()};$('essaiGo').onclick=()=>{if($('essaiGo').disabled)return;I.remove();essaiDebut();essaiRot()}}
@@ -4623,6 +4623,7 @@ async function initOnline(){
     catch(x){console.warn(x);ME=null;$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}
   else{track(signup?'inscription':'connexion');if(last)$('fPass').focus()}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSync()});
+try{if(location.hash!=='#essai'&&(/^\/essai-voix/.test(location.pathname)||/[?&]essai=1(&|$)/.test(location.search)))history.replaceState(null,'',location.pathname+location.search+'#essai')}catch(e){}
 (async function init(){if(location.hash==='#essai'&&window.essaiDemo)return essaiDemo();if(ONLINE)return initOnline();await seedAdmin();migrateExpiry();let me=null;try{me=sessionStorage.getItem('sb_me')}catch(e){}me=me||store.get('sb_remember',null);
   const last=store.get('sb_last','');if(last){$('fEmail').value=last}
   if(me&&users()[me]&&!accessState(users()[me]).ok){$('authErr').textContent=accessMsg(accessState(users()[me]));store.set('sb_remember',null);try{sessionStorage.removeItem('sb_me')}catch(e){};me=null}
