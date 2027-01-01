@@ -3814,6 +3814,8 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:moi|moin|mois d')(?= (?:plus|les? |la |mm|m m|cours|volume|rsi|\d|bas|haut|amplitude))/gi,'moins'],
+ [/(?<![\wÀ-ÿ])(?:pour|pourre|pours|cour|cours?|courre)\s+(de la|du|de l['’]?|des)(?= ?[a-zà-ÿ0-9])/gi,'cours $1'],
  [/(?<![\wÀ-ÿ])(?:on|en|an|un)\s?l[eè]ve(?:z|nt)?(?= (?:la |le |les )?(?:colonnes?|lignes?))/gi,'enlève'],[/(?<![\wÀ-ÿ])(?:plus au|plus o|plus eau|plus auto|du haut|plus haute)(?= moins)/gi,'plus haut'],
  [/(?<![\wÀ-ÿ])pour de (?=l['’]?\s?esti?b)/gi,'cours de la '],[/(?<![\wÀ-ÿ])(de la |la |de l['’]?|l['’]?)?esti?b[eè]r?e?r?(?![\wÀ-ÿ])/gi,'de la STB'],[/(?<![\wÀ-ÿ])(?:de la |la )(?:s\.?\s?c\.?\s?b|c\.?\s?b)(?![\wÀ-ÿ])/gi,'de la STB'],
  [/(?<![\wÀ-ÿ])l['’]?\s?(adx|obv|atr|rsi|macd)(?![\wÀ-ÿ])/gi,'$1'],[/(?<![\wÀ-ÿ])(?:la|l['’]?)\s?(?:a\s?d\s?x|adix|adixe|a dix|à dix|addix)(?![\wÀ-ÿ])/gi,'adx'],
