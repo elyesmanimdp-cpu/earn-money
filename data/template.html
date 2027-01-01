@@ -3814,6 +3814,8 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:sciences?|science|scènes?|sciance|séances?|seances?)\s+(?:en|an|on|au|a)\s+(?:os|oz|ose|o|eau|haut|hausse|ausse)(?![\wÀ-ÿ])/gi,'séances en hausse'],
+ [/(?<![\wÀ-ÿ])(?:sciences?|science|scènes?|sciance|séances?|seances?)\s+(?:en|an|on|au|a)\s+(?:baisse|bec|best|bess)(?![\wÀ-ÿ])/gi,'séances en baisse'],
  [/(?<![\wÀ-ÿ])(?:créé|crée|créée|cree|créer)\s+par(?![\wÀ-ÿ])/gi,'trie par'],
  [/(?<![\wÀ-ÿ])(?:de )?(?:la diète|la diette|l'adiète)(?![\wÀ-ÿ])/gi,'de la BIAT'],
  [/formule (?:pour|pourquoi|pur|court|coup|cour)\s+(divis\w*|moins|plus|fois|multipli\w*)/gi,'formule cours $1'],
