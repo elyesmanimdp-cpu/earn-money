@@ -1547,7 +1547,7 @@ function dirSonAuto(){if(dirSonOff)return;
     document.addEventListener('pointerdown',go,true);document.addEventListener('keydown',go,true)})}
 function dirSonStop(){if(dirAudio&&!dirAudio.paused)dirAudio.pause()}
 window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('/')[0]!=='direct')dirSonStop()});
-window.addEventListener('hashchange',()=>{if(location.hash==='#laboplus'||typeof LPP==='undefined')return;if(LPP.rec){const r=LPP.rec;LPP.rec=null;try{r.stop()}catch(e){}}if(matchMedia('(pointer:coarse)').matches){try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}try{screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}});
+window.addEventListener('hashchange',()=>{if(location.hash==='#laboplus'||location.hash==='#essai'||typeof LPP==='undefined')return;if(LPP.rec){const r=LPP.rec;LPP.rec=null;try{r.stop()}catch(e){}}if(matchMedia('(pointer:coarse)').matches){try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}try{screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}});
 window.addEventListener('resize',()=>{const e0=document.getElementById('dirEcran');if(e0&&dirLastN&&dirN()!==dirLastN)dirEcranDraw();const e=document.getElementById('dirEcran'),hd=document.querySelector('header.top');if(e)e.style.setProperty('--dirTop',(hd?hd.offsetHeight:0)+'px')});
 let DIR_SNAPS=[],dirLoadT=null;
 /* charge les relevés du jour : tout au premier passage, ensuite seulement les nouveaux (un relevé toutes les 2 minutes : jusqu'à ~181 par séance) */
@@ -3880,7 +3880,7 @@ function lpCorriger(x){let y=String(x||'');for(const [r,v] of LP_CORR)y=y.replac
 function lpMeilleure(alts){let best=alts[0]||'',bs=-1;for(const a of alts){const t=lpNorm(lpCorriger(a));let sc=0;
   if(/\b(courbe|tableau|camembert|graphique|ajoute|executer|memo|ecran|seance|actualites|moyenne|somme|volume)\b/.test(t))sc+=2;if(lpActions(t).length)sc+=3;if(lpPeriode(t)||lpDates(t))sc+=1;if(sc>bs){bs=sc;best=a}}return best}
 /* journal de la dictée (sur cet appareil seulement) pour améliorer le dictionnaire */
-function lpJournal(alts,choisi){try{const J=JSON.parse(localStorage.getItem('lp_journal')||'[]');J.push({t:new Date().toISOString(),alts,choisi});localStorage.setItem('lp_journal',JSON.stringify(J.slice(-400)))}catch(e){}}
+function lpJournal(alts,choisi){try{if(window.essaiEntendu)essaiEntendu(alts)}catch(e){}try{const J=JSON.parse(localStorage.getItem('lp_journal')||'[]');J.push({t:new Date().toISOString(),alts,choisi});localStorage.setItem('lp_journal',JSON.stringify(J.slice(-400)))}catch(e){}}
 /* traite un morceau de phrase reconnu (ou tapé) : commandes immédiates (sans « exécuter ») ou texte de l'ordre */
 const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉMO DES COMMANDES</div>
 <table class="lpm"><tr><td colspan="2" class="t">COMMANDES IMMÉDIATES</td></tr>
@@ -4268,7 +4268,7 @@ function lpMicro(on){const SR=window.SpeechRecognition||window.webkitSpeechRecog
   r.onresult=e=>{let tmp='',brut='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){const alts=[...x].map(a=>a.transcript.trim()),ch=lpMeilleure(alts);lpJournal(alts,ch);LPP.interim='';lpMorceau(ch)}else{brut+=x[0].transcript;tmp+=lpCorriger(x[0].transcript)}}LPP.interim=brut.trim();lpAfficher(tmp)};
   r.onerror=e=>{if(e.error==='not-allowed'){LPP.ecoute=false;$('lppMic')&&$('lppMic').classList.remove('on');lpNotif('Autorise le micro pour ce site',false)}};
   r.onend=()=>{if(LPP.interim){const x=LPP.interim;LPP.interim='';lpJournal([x+' (fin coupée)'],x);lpMorceau(x)}   // la reconnaissance s'est arrêtée avant la fin : on garde ce qui était entendu
-    if(LPP.ecoute&&LPP.rec===r&&location.hash==='#laboplus'){try{r.start()}catch(e){setTimeout(()=>{try{r.start()}catch(e2){}},300)}}};   // Chrome coupe après un silence : on relance
+    if(LPP.ecoute&&LPP.rec===r&&(location.hash==='#laboplus'||location.hash==='#essai')){try{r.start()}catch(e){setTimeout(()=>{try{r.start()}catch(e2){}},300)}}};   // Chrome coupe après un silence : on relance
   try{r.start();lpNotif('🎙  Micro activé : je t’écoute')}catch(e){}}
 function pageLaboPlus(){
   V().innerHTML=`<style>
@@ -4320,6 +4320,57 @@ function pageLaboPlus(){
     if(e.key==='Escape'){e.preventDefault();LPP.txt='';lpAfficher();lpNotif('🗑  Tout le texte est effacé');return}
     if(e.key==='F1'){e.preventDefault();LPP.memo=!LPP.memo;lpRendreSortie();return}
     if(e.key.length===1){e.preventDefault();LPP.txt+=e.key;lpAfficher()}}}
+/* ===== Essai public de la voix : le vrai Labo Plus, sans connexion, avec la liste des 19 ordres ===== */
+const ESSAI_ORDRES=["Effacer l'écran.","Courbe de la BIAT avec les MM 50 et les MM 200. Exécuter.","Ajouter des bandes de Bollinger.","Ajoute le MACD.","Ajoute le stochastique.","Ajoute ADX.","Effacer l'écran.","Courbe de la STB début janvier 2026. Exécuter.","Ajoute la BIAT au graphique numéro 1. Exécuter.","Graphique numéro 1 sur 6 mois.","Moyenne du cours de la SFBT sur trois mois. Exécuter.","Volatilité de la BIAT sur 6 mois. Exécuter.","Annuler.","Effacer l'écran.","Tableau de la BIAT sur 20 séances. Exécuter.","Ajoute la colonne MM 50. Exécuter.","Applique la formule cours divisé par MM 50. Exécuter.","Ajoute la colonne RSI.","Trie par RSI croissant."];
+const ESSAI={i:-1,essais:0,etat:'attente',buf:[],tm:null,sess:'',envoyes:0,nbOk:0};
+function essaiCle(t){return lpNorm(t).replace(/\bexecuter\b/g,'').replace(/\s+/g,'')}
+function essaiSim(a,b){const A=essaiCle(a),B=essaiCle(b);if(!A||!B)return 0;return 1-lpLev(A,B)/Math.max(A.length,B.length)}
+function essaiEnvoi(o){if(ESSAI.envoyes>=30)return;ESSAI.envoyes++;try{fetch(SB_URL+'/rest/v1/essai_voix',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
+function essaiRejouer(i){/* l'ordre attendu est exécuté à la place de la voix : l'écran reste cohérent pour les ordres suivants */
+  try{LPP.txt='';LPP.choix=null;lpMorceau(ESSAI_ORDRES[i].replace(/\s*Exécuter\.?$/i,'').replace(/\.$/,'')+' exécuter')}catch(e){}}
+function essaiMaj(){const P=$('essaiBarre');if(!P)return;const i=ESSAI.i,n=ESSAI_ORDRES.length,e=ESSAI.etat;
+  if(i>=n){P.innerHTML=`<b style="color:#39ff14">Merci !</b> ${ESSAI.nbOk} ordre${ESSAI.nbOk>1?'s':''} compris du premier coup sur ${n}. Le Labo Plus arrive bientôt sur earnmoney.tn. <button id="essaiRef" class="essaiB">Refaire l’essai</button>`;$('essaiRef').onclick=()=>essaiDebut();return}
+  const msg=e==='ok'?'<span style="color:#39ff14">✔ Bien compris : regarde le résultat à l’écran</span>':e==='rate'?'<span style="color:#ffd400">Pas compris. Merci, nous le notons. Le résultat est affiché quand même.</span>':e==='retry'?'<span style="color:#ffd400">Pas tout à fait compris. Redis l’ordre en entier.</span>':'<span style="color:#8a8a8a">Je t’écoute… (micro en bas à droite)</span>';
+  P.innerHTML=`<div class="essaiH">Ordre ${i+1} sur ${n} <span class="essaiBar"><i style="width:${i/n*100}%"></i></span></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiM">${msg}</div><div class="essaiBt">${e==='ok'||e==='rate'?`<button id="essaiSuiv" class="essaiB plein">${i+1>=n?'Terminer':'Ordre suivant →'}</button>`:`<button id="essaiPasse" class="essaiB">Passer</button>`}</div>`;
+  if($('essaiSuiv'))$('essaiSuiv').onclick=essaiSuivant;if($('essaiPasse'))$('essaiPasse').onclick=()=>{essaiRejouer(ESSAI.i);essaiSuivant()}}
+function essaiSuivant(){clearTimeout(ESSAI.tm);ESSAI.i++;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];essaiMaj()}
+function essaiVerdict(){clearTimeout(ESSAI.tm);const i=ESSAI.i;if(i<0||i>=ESSAI_ORDRES.length||(ESSAI.etat!=='attente'&&ESSAI.etat!=='retry'))return;
+  const alts=ESSAI.buf.slice();ESSAI.buf=[];if(!alts.length)return;ESSAI.essais++;
+  let best=alts[0],bs=-1;for(const a of alts){const s=essaiSim(a,ESSAI_ORDRES[i]);if(s>bs){bs=s;best=a}}
+  const trace=()=>essaiEnvoi({ordre:i+1,attendu:ESSAI_ORDRES[i].slice(0,200),entendu:best.slice(0,300),autres:alts.filter(a=>a!==best).slice(0,4).map(a=>a.slice(0,300)),session:ESSAI.sess,appareil:matchMedia('(pointer:coarse)').matches?'mobile':'ordinateur'});
+  if(bs>=.88){if(bs<1)trace();if(ESSAI.essais===1)ESSAI.nbOk++;ESSAI.etat='ok'}
+  else{trace();if(ESSAI.essais>=2){essaiRejouer(i);ESSAI.etat='rate'}else ESSAI.etat='retry'}
+  essaiMaj()}
+/* appelé à chaque phrase reconnue : on cumule les morceaux jusqu'à ce que l'ordre soit complet ou que la voix se taise */
+function essaiEntendu(alts){if(!$('essaiBarre')||ESSAI.i<0||ESSAI.i>=ESSAI_ORDRES.length)return;if(ESSAI.etat!=='attente'&&ESSAI.etat!=='retry')return;
+  const A=alts.map(a=>String(a).replace(/ \(fin coupée\)$/,'').trim()).filter(Boolean);if(!A.length)return;
+  const prev=ESSAI.buf.length?ESSAI.buf[0]:'';ESSAI.buf=A.map((a,k)=>((k===0?prev:(ESSAI.buf[k]||prev))+' '+a).trim());
+  if(ESSAI.buf.some(x=>essaiSim(x,ESSAI_ORDRES[ESSAI.i])>=.88)){essaiVerdict();return}
+  clearTimeout(ESSAI.tm);ESSAI.tm=setTimeout(essaiVerdict,4000)}
+function essaiDebut(){ESSAI.i=0;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];ESSAI.envoyes=0;ESSAI.nbOk=0;{const a=new Uint8Array(8);crypto.getRandomValues(a);ESSAI.sess=[...a].map(v=>v.toString(16).padStart(2,'0')).join('')}
+  essaiMaj();try{lpMorceau('effacer l’écran')}catch(e){}LPP.txt='';lpAfficher();if(!LPP.ecoute)lpMicro(true)}
+function essaiDemo(){window.essaiEntendu=essaiEntendu;document.body.classList.add('essai');$('auth').style.display='none';$('app').style.display='block';
+  const st=document.createElement('style');st.textContent=`body.essai header.top,body.essai #decouv{display:none!important}body.essai #lppEcran{top:var(--essaiH,160px)!important}
+  #essaiBarre{position:fixed;left:0;right:0;top:0;z-index:60;background:#050505;border-bottom:2px solid #39ff14;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;padding:8px 14px;font-size:15px;line-height:1.4}
+  .essaiH{color:#8a8a8a;font-size:13px;display:flex;gap:10px;align-items:center}.essaiBar{flex:1;height:5px;background:#111;display:block}.essaiBar i{display:block;height:100%;background:#39ff14}
+  .essaiO{font-size:clamp(16px,4.2vw,22px);color:#fff;margin:2px 0}.essaiM{min-height:1.4em;font-size:14px}.essaiBt{margin-top:4px}
+  .essaiB{font:inherit;font-size:14px;cursor:pointer;border:1px solid #39ff14;background:transparent;color:#39ff14;padding:6px 12px;border-radius:4px}.essaiB.plein{background:#39ff14;color:#000;font-weight:700}
+  #essaiIntro{position:fixed;inset:0;z-index:100;background:#000;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;overflow:auto;padding:18px 16px}
+  #essaiIntro .in{max-width:640px;margin:0 auto}#essaiIntro h1{color:#39ff14;font-size:clamp(20px,5.6vw,28px);line-height:1.25;margin:6px 0}
+  #essaiIntro .bl{border:1px solid #1f6f12;background:#050505;padding:12px 14px;margin:12px 0}#essaiIntro label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+  #essaiIntro input{width:22px;height:22px;accent-color:#39ff14;flex:none}#essaiIntro button{font:inherit;cursor:pointer;border:1px solid #39ff14;background:#39ff14;color:#000;font-weight:700;padding:12px 18px;border-radius:4px}#essaiIntro button:disabled{opacity:.35;cursor:default}`;document.head.appendChild(st);
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const P=document.createElement('div');P.id='essaiBarre';P.innerHTML='<span style="color:#8a8a8a">Essai du Labo Plus</span>';document.body.appendChild(P);
+  const maj=()=>document.documentElement.style.setProperty('--essaiH',P.offsetHeight+'px');try{new ResizeObserver(()=>{maj();window.dispatchEvent(new Event('resize'))}).observe(P)}catch(e){}maj();
+  pageLaboPlus();
+  const I=document.createElement('div');I.id='essaiIntro';I.innerHTML=`<div class="in"><h1>Essayez le Labo Plus avec votre voix</h1><p style="color:#8a8a8a">Le Labo Plus sera bientôt disponible sur earnmoney.tn. Aidez-nous à le rendre meilleur.</p>
+  <div class="bl">Vous allez dire à voix haute <b style="color:#39ff14">19 ordres</b>, un par un, et voir le résultat s’afficher à l’écran, comme dans le vrai outil. Comptez 4 à 5 minutes. Démonstration avec les vrais cours de la Bourse de Tunis.</div>
+  <div class="bl"><b style="color:#39ff14">Ce que nous gardons :</b> uniquement les phrases qui ont été mal comprises, pour améliorer l’outil. Aucune donnée personnelle : ni nom, ni e-mail, ni enregistrement de votre voix.<br><span style="color:#8a8a8a">Votre navigateur (Chrome conseillé) utilise le service de reconnaissance vocale de Google pour transformer la voix en texte.</span></div>
+  <div class="bl"><label><input type="checkbox" id="essaiOk"><span>J’ai compris et j’accepte que les phrases mal comprises soient gardées pour améliorer l’outil.</span></label></div>
+  <button id="essaiGo" disabled>Commencer</button>${SR?'':'<p style="color:#ffd400">Votre navigateur ne permet pas la reconnaissance vocale. Ouvrez cette page avec Chrome, sur ordinateur ou sur Android.</p>'}
+  <p style="color:#8a8a8a;font-size:13px;margin-top:20px">Outil de formation et d’analyse. Ne constitue pas un conseil en investissement.</p></div>`;document.body.appendChild(I);
+  $('essaiOk').onchange=()=>{$('essaiGo').disabled=!$('essaiOk').checked||!SR};
+  $('essaiGo').onclick=()=>{if($('essaiGo').disabled)return;I.remove();essaiDebut()}}
 let labName=null,labPer=63,labShow=false;
 function pageLabo(){const a=acct();if(!a.labo)a.labo=[LAB_PRESETS[0][1],LAB_PRESETS[1][1],LAB_PRESETS[3][1],LAB_PRESETS[6][1]].map(x=>({...x}));
   if(!labName||!DATA.stocks[labName])labName=TRADABLE.includes('BIAT')?'BIAT':TRADABLE[0];
@@ -4499,7 +4550,7 @@ async function initOnline(){
     catch(x){console.warn(x);ME=null;$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}
   else{track(signup?'inscription':'connexion');if(last)$('fPass').focus()}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSync()});
-(async function init(){if(ONLINE)return initOnline();await seedAdmin();migrateExpiry();let me=null;try{me=sessionStorage.getItem('sb_me')}catch(e){}me=me||store.get('sb_remember',null);
+(async function init(){if(location.hash==='#essai'&&window.essaiDemo)return essaiDemo();if(ONLINE)return initOnline();await seedAdmin();migrateExpiry();let me=null;try{me=sessionStorage.getItem('sb_me')}catch(e){}me=me||store.get('sb_remember',null);
   const last=store.get('sb_last','');if(last){$('fEmail').value=last}
   if(me&&users()[me]&&!accessState(users()[me]).ok){$('authErr').textContent=accessMsg(accessState(users()[me]));store.set('sb_remember',null);try{sessionStorage.removeItem('sb_me')}catch(e){};me=null}
   if(me&&users()[me]){ME=me;enter()}else if(last)$('fPass').focus()})();
