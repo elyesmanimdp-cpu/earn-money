@@ -4330,8 +4330,9 @@ function essaiRejouer(i){/* l'ordre attendu est exécuté à la place de la voix
   try{LPP.txt='';LPP.choix=null;lpMorceau(ESSAI_ORDRES[i].replace(/\s*Exécuter\.?$/i,'').replace(/\.$/,'')+' exécuter')}catch(e){}}
 function essaiMaj(){const P=$('essaiBarre');if(!P)return;const i=ESSAI.i,n=ESSAI_ORDRES.length,e=ESSAI.etat;
   if(i>=n){P.innerHTML=`<b style="color:#39ff14">Merci !</b> ${ESSAI.nbOk} ordre${ESSAI.nbOk>1?'s':''} compris du premier coup sur ${n}. Le Labo Plus arrive bientôt sur earnmoney.tn. <button id="essaiRef" class="essaiB">Refaire l’essai</button>`;$('essaiRef').onclick=()=>essaiDebut();return}
-  const msg=e==='ok'?'<span style="color:#39ff14">✔ Bien compris : regarde le résultat à l’écran</span>':e==='rate'?'<span style="color:#ffd400">Pas compris. Merci, nous le notons. Le résultat est affiché quand même.</span>':e==='retry'?'<span style="color:#ffd400">Pas tout à fait compris. Redis l’ordre en entier.</span>':'<span style="color:#8a8a8a">Je t’écoute… (micro en bas à droite)</span>';
-  P.innerHTML=`<div class="essaiH">Ordre ${i+1} sur ${n} <span class="essaiBar"><i style="width:${i/n*100}%"></i></span></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiM">${msg}</div><div class="essaiBt">${e==='ok'||e==='rate'?`<button id="essaiSuiv" class="essaiB plein">${i+1>=n?'Terminer':'Ordre suivant →'}</button>`:`<button id="essaiPasse" class="essaiB">Passer</button>`}</div>`;
+  const msg=e==='ok'?'<span style="color:#39ff14">✔ Bien compris : regarde l’écran</span>':e==='rate'?'<span style="color:#ffd400">Pas compris, merci. Résultat affiché quand même.</span>':e==='retry'?'<span style="color:#ffd400">Pas compris. Redis l’ordre en entier.</span>':'<span style="color:#8a8a8a">Je t’écoute… (micro en bas à droite)</span>';
+  const bouton=e==='ok'||e==='rate'?`<button id="essaiSuiv" class="essaiB plein">${i+1>=n?'Terminer':'Suivant →'}</button>`:`<button id="essaiPasse" class="essaiB">Passer</button>`;
+  P.innerHTML=`<div class="essaiH"><span>${i+1}/${n}</span><span class="essaiBar"><i style="width:${i/n*100}%"></i></span></div><div class="essaiO"><span style="color:#39ff14">Dis :</span> ${esc(ESSAI_ORDRES[i])}</div><div class="essaiL"><span class="essaiM">${msg}</span>${bouton}</div><div class="essaiTel">↻ Tourne ton téléphone en paysage : le graphique sera plus grand.</div>`;
   if($('essaiSuiv'))$('essaiSuiv').onclick=essaiSuivant;if($('essaiPasse'))$('essaiPasse').onclick=()=>{essaiRejouer(ESSAI.i);essaiSuivant()}}
 function essaiSuivant(){clearTimeout(ESSAI.tm);ESSAI.i++;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];essaiMaj()}
 function essaiVerdict(){clearTimeout(ESSAI.tm);const i=ESSAI.i;if(i<0||i>=ESSAI_ORDRES.length||(ESSAI.etat!=='attente'&&ESSAI.etat!=='retry'))return;
@@ -4352,9 +4353,15 @@ function essaiDebut(){ESSAI.i=0;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[]
 function essaiDemo(){window.essaiEntendu=essaiEntendu;document.body.classList.add('essai');$('auth').style.display='none';$('app').style.display='block';
   const st=document.createElement('style');st.textContent=`body.essai header.top,body.essai #decouv{display:none!important}body.essai #lppEcran{top:var(--essaiH,160px)!important}
   #essaiBarre{position:fixed;left:0;right:0;top:0;z-index:60;background:#050505;border-bottom:2px solid #39ff14;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;padding:8px 14px;font-size:15px;line-height:1.4}
-  .essaiH{color:#8a8a8a;font-size:13px;display:flex;gap:10px;align-items:center}.essaiBar{flex:1;height:5px;background:#111;display:block}.essaiBar i{display:block;height:100%;background:#39ff14}
-  .essaiO{font-size:clamp(16px,4.2vw,22px);color:#fff;margin:2px 0}.essaiM{min-height:1.4em;font-size:14px}.essaiBt{margin-top:4px}
-  .essaiB{font:inherit;font-size:14px;cursor:pointer;border:1px solid #39ff14;background:transparent;color:#39ff14;padding:6px 12px;border-radius:4px}.essaiB.plein{background:#39ff14;color:#000;font-weight:700}
+  .essaiH{color:#8a8a8a;font-size:12px;display:flex;gap:8px;align-items:center}.essaiBar{flex:1;height:4px;background:#111;display:block}.essaiBar i{display:block;height:100%;background:#39ff14}
+  .essaiO{font-size:clamp(15px,4vw,20px);color:#fff;margin:2px 0;line-height:1.3}.essaiL{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}.essaiM{font-size:13px;flex:1}
+  .essaiB{font:inherit;font-size:13px;cursor:pointer;border:1px solid #39ff14;background:transparent;color:#39ff14;padding:5px 10px;border-radius:4px;white-space:nowrap}.essaiB.plein{background:#39ff14;color:#000;font-weight:700}
+  .essaiTel{display:none;color:#8a8a8a;font-size:12px;margin-top:2px}
+  body.essai #lppBarre{height:56px}body.essai #lppSortie{padding:8px 8px 34px}body.essai #lppNotif{right:100px;top:-24px;font-size:12px}
+  @media (max-width:700px) and (orientation:portrait){#essaiBarre{padding:6px 10px}.essaiTel{display:block}
+   body.essai #lppGrille{grid-template-columns:1fr!important;grid-template-rows:none!important;grid-auto-rows:minmax(260px,1fr);height:auto!important;min-height:0}
+   body.essai #lppGrille:has(.lpcase:only-child){height:calc(100% - 26px)!important}body.essai .lpcase{grid-area:auto!important}}
+  @media (orientation:landscape) and (max-height:520px){#essaiBarre{padding:4px 12px;display:flex;align-items:center;gap:12px}.essaiH{display:none}.essaiO{flex:1;font-size:14px;margin:0}.essaiL{flex:none;min-height:0}.essaiM{font-size:12px}.essaiTel{display:none!important}body.essai #lppBarre{height:44px}body.essai #lppGrille{min-height:0}body.essai .lpinfo{display:none}body.essai #lppGrille{height:100%}}
   #essaiIntro{position:fixed;inset:0;z-index:100;background:#000;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;overflow:auto;padding:18px 16px}
   #essaiIntro .in{max-width:640px;margin:0 auto}#essaiIntro h1{color:#39ff14;font-size:clamp(20px,5.6vw,28px);line-height:1.25;margin:6px 0}
   #essaiIntro .bl{border:1px solid #1f6f12;background:#050505;padding:12px 14px;margin:12px 0}#essaiIntro label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
