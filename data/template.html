@@ -4377,7 +4377,7 @@ const lpMorceauSect=lpMorceau;
 lpMorceau=function(brut){const m=lpCorriger(String(brut||'').trim());try{if(m&&!LPP.formAtt&&lpSecteursCmd(m)){LPP.choix=null;return}}catch(e){console.warn(e)}lpMorceauSect(brut)};
 const lpDessinerSect=lpDessiner;
 lpDessiner=function(P,el){if(P.type!=='secteurs')return lpDessinerSect(P,el);
-  const A=D.findIndex(d=>d>=P.d0),b=D.length-1,rows=Object.entries(SECTEURS).map(([k,L])=>{const v=L.filter(n=>DATA.stocks[n]).map(n=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;return c[a]?c[z]/c[a]-1:null}).filter(x=>x!=null&&isFinite(x));
+  const A=D.findIndex(d=>d>=P.d0),b=(()=>{let z=D.length-1;while(z>0&&P.d1&&D[z]>P.d1)z--;return z})(),rows=Object.entries(SECTEURS).map(([k,L])=>{const v=L.filter(n=>DATA.stocks[n]).map(n=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;return c[a]?c[z]/c[a]-1:null}).filter(x=>x!=null&&isFinite(x));
     return{k,n:L.length,m:v.length?v.reduce((s,x)=>s+x,0)/v.length:null}}).sort((x,y)=>(y.m??-9)-(x.m??-9));
   el.innerHTML=`<div style="height:100%;overflow:auto"><table class="lpt"><thead><tr><th>Secteur</th><th class="num">Valeurs</th><th class="num">Variation</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.k)}</td><td class="num">${r.n}</td><td class="num ${r.m>0?'up':r.m<0?'down':''}">${r.m==null?'–':pct(r.m)}</td></tr>`).join('')}</tbody></table><div style="color:#8a8a8a;font-size:12px;margin-top:6px">Variation moyenne depuis le ${dfr(P.d0)}. Dis par exemple : « courbe du secteur banques depuis le début de l’année » ou « transforme ça en barres ».</div></div>`};
 const lpTitreSect=lpTitre;
@@ -4476,7 +4476,7 @@ function lpConvertir(L,k){if(!L||L.type==='aide'){lpNotif('Rien à transformer',
     else P={type:'courbe',style:k,series:k==='combine'?[sr[0]]:sr,calc:'',...d}}
   lpAjouterPanneau(P);LPP.conv=null;LPP.msg='';LPP.txt='';LPP.dernier='en '+LP_TYPE_NOM[k];lpRendreSortie();lpNotif('▶  Transformé en '+LP_TYPE_NOM[k])}
 function lpTypesAffiches(){const S=new Set();LPP.pan.forEach(x=>{if(x.type==='courbe')S.add(x.style||'courbe');else if(x.type==='camembert')S.add(x.style==='anneau'?'anneau':'camembert');else if(x.type==='secteurs')S.add(x.mode||'tableau')});return S}
-function lpVarsDe(L){const A=Math.max(0,L&&L.d0?D.findIndex(d=>d>=L.d0):0),b=D.length-1;
+function lpVarsDe(L){const A=Math.max(0,L&&L.d0?D.findIndex(d=>d>=L.d0):0),b=(()=>{let z=D.length-1;while(z>0&&L&&L.d1&&D[z]>L.d1)z--;return z})();
   const v=n=>{const st=DATA.stocks[n];if(!st)return null;const c=st.c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;return c[a]?c[z]/c[a]-1:null};
   if(L&&L.type==='secteurs')return Object.values(SECTEURS).map(M=>{const x=M.map(v).filter(y=>y!=null&&isFinite(y));return x.length?x.reduce((u,w)=>u+w,0)/x.length:null}).filter(y=>y!=null);
   return ((L&&L.series)||[]).map(v).filter(y=>y!=null&&isFinite(y))}
@@ -4518,7 +4518,7 @@ lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNor
   }catch(e){console.warn(e)}lpMorceauConv(brut)};
 const lpDessinerConv=lpDessiner;
 lpDessiner=function(P,el){if(P.type!=='secteurs'||!P.mode)return lpDessinerConv(P,el);
-  const A=D.findIndex(d=>d>=P.d0),b=D.length-1,rows=Object.entries(SECTEURS).map(([k,L])=>{const v=[];let cap=0;L.filter(n=>DATA.stocks[n]).forEach(n=>{const S=DATA.stocks[n],c=S.c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;if(c[a]){const x=c[z]/c[a]-1;if(isFinite(x))v.push(x)}for(let i=A;i<=b;i++)if(c[i]!=null)cap+=(S.v[i]||0)*c[i]});
+  const A=D.findIndex(d=>d>=P.d0),b=(()=>{let z=D.length-1;while(z>0&&P.d1&&D[z]>P.d1)z--;return z})(),rows=Object.entries(SECTEURS).map(([k,L])=>{const v=[];let cap=0;L.filter(n=>DATA.stocks[n]).forEach(n=>{const S=DATA.stocks[n],c=S.c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;if(c[a]){const x=c[z]/c[a]-1;if(isFinite(x))v.push(x)}for(let i=A;i<=b;i++)if(c[i]!=null)cap+=(S.v[i]||0)*c[i]});
     return{k,m:v.length?v.reduce((s,x)=>s+x,0)/v.length:null,cap}});
   if(P.mode==='barres'){const R=rows.filter(r=>r.m!=null).sort((x,y)=>y.m-x.m),mx=Math.max(...R.map(r=>Math.abs(r.m)),0.01);
     el.innerHTML=`<div style="height:100%;overflow:auto"><div style="color:#8a8a8a;font-size:11px;margin-bottom:4px">Variation moyenne de chaque secteur depuis le ${dfr(P.d0)}</div>${R.map((r,q)=>`<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12px"><div style="width:42%;text-align:right;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.k)}</div><div style="flex:1;display:flex;align-items:center"><div style="height:14px;width:${(Math.abs(r.m)/mx*100).toFixed(1)}%;background:${r.m<0?'#ff5c5c':LP_COUL[q%LP_COUL.length]}"></div><span style="margin-left:5px;color:${r.m<0?'#ff5c5c':'#39ff14'}">${pct(r.m)}</span></div></div>`).join('')}</div>`;return}
@@ -4622,6 +4622,20 @@ lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNor
     LPP.choix=null;const L=[...LPP.pan].reverse().find(x=>x.type==='tableau'||x.type==='secteurs');
     if(L){lpProposerTypes(L);return}
     lpDemander({wait:'valeur'},'Un graphique de quelle valeur ? Dis son nom, par exemple « BIAT ».');return}}catch(e){console.warn(e)}lpMorceauGrNu(brut)};
+/* ---------- « ce graphique selon la performance de l'année 2026 » : re-classe ce qui est à l'écran par performance ---------- */
+const lpMorceauPerf=lpMorceau;
+lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNorm(m);
+  if(m&&!LPP.formAtt&&!LPP.parle&&!LPP.menu&&!LPP.conv&&!LPP.prop&&t.split(' ').length<=18&&/\b(selon|par|en fonction (?:de|des)|d apres|suivant|classe[es]? (?:par|selon)|trie[es]? (?:par|selon)|ordonne[es]? (?:par|selon)|base sur)\s+(?:la |les |leur |leurs |l )?(performances?|rendements?|variations?|evolutions?|hausses?|classements?)\b/.test(t)&&!/\b(palmares|top \d+)\b/.test(t)&&/\b(graphique|tableau|courbe|camembert|barres?|histogramme|secteurs?|ca|ce|cette|transform[a-z]*|convertis|change[rz]?|mets|met|fais|affiche[rz]?|montre[rz]?|classe[rz]?|trie[rz]?)\b/.test(t)){
+    const an=(t.match(/\b(20[12]\d)\b/)||[])[1],L=[...LPP.pan].reverse().find(x=>x.type!=='aide'&&x.type!=='seance');
+    if(!L){if(an){LPP.choix=null;return lpMorceauPerf('palmarès '+an)}lpDemander({wait:'valeur'},'Quelle valeur veux-tu classer par performance ? Dis son nom, ou dis « palmarès 2026 ».');return}
+    LPP.choix=null;let d0=L.d0,d1=L.d1;
+    if(an){const i=D.findIndex(d=>d>=an+'-01-01'),j=(()=>{let z=D.length-1;while(z>0&&D[z]>an+'-12-31')z--;return z})();if(i<0||D[j]<an+'-01-01'){lpNotif('Pas de données pour '+an,false);lpMorceauPerf('palmarès '+an);return}d0=D[i];d1=D[j]}
+    let P;
+    if(L.type==='secteurs')P={type:'secteurs',series:[],mode:'barres',d0,d1,pos:null};
+    else if(L.series&&L.series.length>=2)P={type:'courbe',style:'barres',series:L.series.slice(),calc:'',d0,d1,pos:null};
+    else if(L.series&&L.series.length===1)P={type:'courbe',style:'histo',series:L.series.slice(),calc:'',d0,d1,pos:null};
+    else{lpMorceauPerf(brut);return}
+    lpAjouterPanneau(P);LPP.msg='';LPP.txt='';LPP.dernier='par performance';lpRendreSortie();lpNotif('▶  Classé par performance'+(an?' · '+an:''));return}}catch(e){console.warn(e)}lpMorceauPerf(brut)};
 /* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
 function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
   const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
