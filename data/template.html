@@ -4244,7 +4244,8 @@ function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;co
   P.forEach(x=>{const q=x.pos&&area[x.pos]?x.pos:libres.shift();out.set(x,q?area[q]:'none')});
   // une case seule sur sa ligne s'étale en largeur
   return out}
-function lpTitre(P,i){if(P.type==='seance')return`<span class="lpn">${i+1}</span> Séance ${P.vue==='tableau'?'(relevés)':''} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${P.jour?dfr(P.jour):'dernière séance'}</span>`;const per=`du ${dfr(P.d0)} au ${dfr(P.d1)}`;return`<span class="lpn">${i+1}</span> ${P.type==='camembert'?'Capitaux échangés':P.type==='tableau'?'Séances':'Courbe'} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${per}</span>`}
+function lpIndice(P,i){return`<span class="lpHint" style="float:right;color:#39ff14;opacity:.75;font-weight:400;font-size:11.5px;white-space:nowrap">🔊 dis « interprète le ${P.type==='tableau'||(P.type==='seance'&&P.vue==='tableau')?'tableau':'graphique'} ${i+1} »</span>`}
+function lpTitre(P,i){if(P.type==='seance')return`<span class="lpn">${i+1}</span> Séance ${P.vue==='tableau'?'(relevés)':''} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${P.jour?dfr(P.jour):'dernière séance'}</span>${lpIndice(P,i)}`;const per=`du ${dfr(P.d0)} au ${dfr(P.d1)}`;return`<span class="lpn">${i+1}</span> ${P.type==='camembert'?'Capitaux échangés':P.type==='tableau'?'Séances':'Courbe'} · ${esc(P.series.join(', '))} <span style="color:#8a8a8a;font-weight:400">${per}</span>${lpIndice(P,i)}`}
 function lpRendreSortie(){const o=$('lppSortie');if(!o)return;const G=lpGrille();
   /* historique : à chaque changement des graphiques, l'état d'avant est gardé pour « annuler » */
   try{const e=JSON.stringify(LPP.pan,(k,v)=>k[0]==='_'?undefined:v);if(LPP.cur==null)LPP.cur=e;else if(e!==LPP.cur){(LPP.hist=LPP.hist||[]).push(LPP.cur);if(LPP.hist.length>30)LPP.hist.shift();LPP.cur=e}}catch(x){}
