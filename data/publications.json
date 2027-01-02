@@ -1,72 +1,79 @@
 [
-  {
-    "id": "2026-12-31-apprenti-apprend",
-    "titre": "L'Apprenti apprend chaque jour",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons fait évoluer la prédiction : chaque matin, notre Apprenti annonce ses alertes d'achat et de vente pour la séance. Le soir, il vérifie lui-même s'il avait raison, puis il ajuste un peu sa façon de calculer.\n\nCe qui change pour toi : des prédictions qui s'améliorent séance après séance, et un bilan honnête publié chaque soir à 18 h 30, réussites comme erreurs.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Prédiction"
-  },
-  {
-    "id": "2026-12-31-intervenants",
-    "titre": "Le comportement des intervenants",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté l'analyse du comportement des intervenants : pendant chaque séance, Earn Money observe le carnet d'ordres et repère la pression des acheteurs ou des vendeurs, les gros ordres, et les titres bloqués au seuil haut ou bas.\n\nCe qui change pour toi : chaque soir, ces signaux sont comparés à ce qui se passe le lendemain, pour savoir lesquels annoncent vraiment une hausse ou une baisse.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Prédiction"
-  },
-  {
-    "id": "2026-12-31-actualites",
-    "titre": "Les actualités prises en compte",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons intégré les actualités des sociétés cotées : chaque nouvelle est classée bonne, mauvaise ou neutre, et fait désormais partie des mesures suivies par notre système de prédiction.\n\nCe qui change pour toi : tu vois les actualités sur la courbe de chaque action, et leur effet réel sur le cours est mesuré séance après séance.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Prédiction"
-  },
-  {
-    "id": "2026-12-31-filtre-marche",
-    "titre": "Un filtre de prudence sur le marché",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté un filtre de prudence à la prédiction : quand le marché est nettement orienté à la baisse (TUNINDEX à plus de 2 % sous sa moyenne mobile 50), les alertes d'achat sont suspendues.\n\nCe qui change pour toi : moins d'achats à contre-courant quand toute la Bourse recule.\n\n#Bourse #Tunisie #TUNINDEX #EarnMoney",
-    "categorie": "Prédiction"
-  },
-  {
-    "id": "2026-12-31-score-20-mesures",
-    "titre": "Un score sur 20 mesures",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons renforcé notre score d'analyse : chaque action est jugée sur 20 mesures (tendance, moyennes mobiles, RSI, MACD, ADX, volumes, dividende…), chacune avec son poids selon sa fiabilité.\n\nCe qui change pour toi : une conclusion claire pour chaque valeur (acheter, attendre ou vendre), expliquée en mots simples.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Analyse et score"
-  },
-  {
-    "id": "2026-12-19-bourse-en-direct",
-    "titre": "Bourse en direct : un écran de salle de marché",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons créé « Bourse en direct » : un écran façon salle de marché, avec le TUNINDEX en haut, la liste des valeurs qui bougent en vert et en rouge, et la courbe de chaque valeur d'un clic. Les cotations se mettent à jour pendant la séance.\n\nCe qui change pour toi : tu suis la séance d'un seul coup d'œil, sur ordinateur comme sur téléphone.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Bourse en direct",
-    "numero": 1,
-    "description": "📺 Suis la séance comme dans une salle de marché : le TUNINDEX, les valeurs qui montent en vert, celles qui baissent en rouge. Bourse en direct, sur Earn Money."
-  },
-  {
-    "id": "2026-12-28-notifications",
-    "titre": "Les notifications sur ton téléphone",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons simplifié les notifications : à la connexion, une fenêtre te propose d'activer les notifications d'Earn Money sur ton téléphone, avec des étapes claires si ton téléphone les bloque.\n\nCe qui change pour toi : tu ne rates plus une alerte importante.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Alertes et notifications",
-    "numero": 5,
-    "description": "🔔 Active les notifications d'Earn Money et ne rate plus une alerte importante, directement sur ton téléphone."
-  },
-  {
-    "id": "2026-12-26-profils-apprenti",
-    "titre": "L'Apprenti reconnaît les profils des intervenants",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons enrichi les prédictions de l'Apprenti : il reconnaît désormais les profils des intervenants sur le marché.\n\nCe qui change pour toi : des prédictions mieux informées, car l'Apprenti tient compte de la façon d'agir de ceux qui font bouger les cours.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Prédiction",
-    "numero": 6,
-    "description": "🧠 L'Apprenti reconnaît les profils des intervenants du marché pour affiner ses prédictions."
-  },
-  {
-    "id": "2026-12-28-frais-reels",
-    "titre": "Des frais calculés comme chez l'intermédiaire",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons aligné le calcul des frais sur ceux d'un vrai avis d'opéré : commission de la Bourse, TVA et minimum de commission, comme sur le document de ton intermédiaire.\n\nCe qui change pour toi : un portefeuille qui se rapproche de la réalité, ordre après ordre.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Portefeuille et frais",
-    "numero": 7,
-    "description": "🧾 Tes frais sont calculés comme sur un vrai avis d'opéré : commission de la Bourse, TVA, minimum de commission."
-  },
-  {
-    "id": "2026-12-25-lettre-cloture",
-    "titre": "La lettre de clôture dans ta boîte e-mail",
-    "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté la lettre de clôture : après chaque séance, Earn Money t'envoie l'essentiel du marché de la journée, lisible, avec un en-tête doré pour les abonnés Pro.\n\nCe qui change pour toi : tu gardes le fil, même les jours où tu n'as pas ouvert l'application.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
-    "categorie": "Bilan et stories",
-    "numero": 8,
-    "description": "✉️ Chaque soir, la lettre de clôture dans ta boîte e-mail : l'essentiel de la séance, même si tu n'as pas ouvert l'appli."
-  }
+ {
+  "id": "2027-01-02-interpretation-vocale",
+  "titre": "Le Labo Plus interprète tes graphiques à voix haute",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté au Labo Plus l'interprétation vocale des graphiques et des tableaux. Il suffit de demander à voix haute, et le Labo Plus commente ce qui est affiché à l'écran.\n\nCe qui change pour toi : tu comprends plus vite ce que montre un graphique, sans avoir à le lire toi-même. Tu peux l'arrêter à tout moment d'un mot. Il s'agit d'une lecture pédagogique de l'écran, pas d'un conseil d'investissement.\n\nLe Labo Plus arrive bientôt.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Labo Plus",
+  "description": "🔊 Le Labo Plus commente tes graphiques et tes tableaux à voix haute, et s'arrête d'un mot."
+ },
+ {
+  "id": "2026-12-31-apprenti-apprend",
+  "titre": "L'Apprenti apprend chaque jour",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons fait évoluer la prédiction : chaque matin, notre Apprenti annonce ses alertes d'achat et de vente pour la séance. Le soir, il vérifie lui-même s'il avait raison, puis il ajuste un peu sa façon de calculer.\n\nCe qui change pour toi : des prédictions qui s'améliorent séance après séance, et un bilan honnête publié chaque soir à 18 h 30, réussites comme erreurs.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Prédiction"
+ },
+ {
+  "id": "2026-12-31-intervenants",
+  "titre": "Le comportement des intervenants",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté l'analyse du comportement des intervenants : pendant chaque séance, Earn Money observe le carnet d'ordres et repère la pression des acheteurs ou des vendeurs, les gros ordres, et les titres bloqués au seuil haut ou bas.\n\nCe qui change pour toi : chaque soir, ces signaux sont comparés à ce qui se passe le lendemain, pour savoir lesquels annoncent vraiment une hausse ou une baisse.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Prédiction"
+ },
+ {
+  "id": "2026-12-31-actualites",
+  "titre": "Les actualités prises en compte",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons intégré les actualités des sociétés cotées : chaque nouvelle est classée bonne, mauvaise ou neutre, et fait désormais partie des mesures suivies par notre système de prédiction.\n\nCe qui change pour toi : tu vois les actualités sur la courbe de chaque action, et leur effet réel sur le cours est mesuré séance après séance.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Prédiction"
+ },
+ {
+  "id": "2026-12-31-filtre-marche",
+  "titre": "Un filtre de prudence sur le marché",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté un filtre de prudence à la prédiction : quand le marché est nettement orienté à la baisse (TUNINDEX à plus de 2 % sous sa moyenne mobile 50), les alertes d'achat sont suspendues.\n\nCe qui change pour toi : moins d'achats à contre-courant quand toute la Bourse recule.\n\n#Bourse #Tunisie #TUNINDEX #EarnMoney",
+  "categorie": "Prédiction"
+ },
+ {
+  "id": "2026-12-31-score-20-mesures",
+  "titre": "Un score sur 20 mesures",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons renforcé notre score d'analyse : chaque action est jugée sur 20 mesures (tendance, moyennes mobiles, RSI, MACD, ADX, volumes, dividende…), chacune avec son poids selon sa fiabilité.\n\nCe qui change pour toi : une conclusion claire pour chaque valeur (acheter, attendre ou vendre), expliquée en mots simples.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Analyse et score"
+ },
+ {
+  "id": "2026-12-19-bourse-en-direct",
+  "titre": "Bourse en direct : un écran de salle de marché",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons créé « Bourse en direct » : un écran façon salle de marché, avec le TUNINDEX en haut, la liste des valeurs qui bougent en vert et en rouge, et la courbe de chaque valeur d'un clic. Les cotations se mettent à jour pendant la séance.\n\nCe qui change pour toi : tu suis la séance d'un seul coup d'œil, sur ordinateur comme sur téléphone.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Bourse en direct",
+  "numero": 1,
+  "description": "📺 Suis la séance comme dans une salle de marché : le TUNINDEX, les valeurs qui montent en vert, celles qui baissent en rouge. Bourse en direct, sur Earn Money."
+ },
+ {
+  "id": "2026-12-28-notifications",
+  "titre": "Les notifications sur ton téléphone",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons simplifié les notifications : à la connexion, une fenêtre te propose d'activer les notifications d'Earn Money sur ton téléphone, avec des étapes claires si ton téléphone les bloque.\n\nCe qui change pour toi : tu ne rates plus une alerte importante.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Alertes et notifications",
+  "numero": 5,
+  "description": "🔔 Active les notifications d'Earn Money et ne rate plus une alerte importante, directement sur ton téléphone."
+ },
+ {
+  "id": "2026-12-26-profils-apprenti",
+  "titre": "L'Apprenti reconnaît les profils des intervenants",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons enrichi les prédictions de l'Apprenti : il reconnaît désormais les profils des intervenants sur le marché.\n\nCe qui change pour toi : des prédictions mieux informées, car l'Apprenti tient compte de la façon d'agir de ceux qui font bouger les cours.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Prédiction",
+  "numero": 6,
+  "description": "🧠 L'Apprenti reconnaît les profils des intervenants du marché pour affiner ses prédictions."
+ },
+ {
+  "id": "2026-12-28-frais-reels",
+  "titre": "Des frais calculés comme chez l'intermédiaire",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons aligné le calcul des frais sur ceux d'un vrai avis d'opéré : commission de la Bourse, TVA et minimum de commission, comme sur le document de ton intermédiaire.\n\nCe qui change pour toi : un portefeuille qui se rapproche de la réalité, ordre après ordre.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Portefeuille et frais",
+  "numero": 7,
+  "description": "🧾 Tes frais sont calculés comme sur un vrai avis d'opéré : commission de la Bourse, TVA, minimum de commission."
+ },
+ {
+  "id": "2026-12-25-lettre-cloture",
+  "titre": "La lettre de clôture dans ta boîte e-mail",
+  "texte": "🆕 Mise à jour Earn Money\n\nNous avons ajouté la lettre de clôture : après chaque séance, Earn Money t'envoie l'essentiel du marché de la journée, lisible, avec un en-tête doré pour les abonnés Pro.\n\nCe qui change pour toi : tu gardes le fil, même les jours où tu n'as pas ouvert l'application.\n\n#Bourse #Tunisie #BVMT #EarnMoney",
+  "categorie": "Bilan et stories",
+  "numero": 8,
+  "description": "✉️ Chaque soir, la lettre de clôture dans ta boîte e-mail : l'essentiel de la séance, même si tu n'as pas ouvert l'appli."
+ }
 ]
