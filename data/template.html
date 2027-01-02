@@ -3309,13 +3309,15 @@ async function avisAdmin(){const box=$('avisBox');if(!box||!ONLINE||!sb)return;
 /* Phrases mal comprises envoyées par la page de test vocal (table essai_voix). Lecture réservée à l'administrateur.
    « Traité » = la correction est dans le dictionnaire : la phrase sort de la liste. */
 async function voixAdmin(){const box=$('voixBox'),zb=$('voixBtnZone');if(!box||!zb||!ONLINE||!sb)return;
-  try{const r=await sb.from('essai_voix').select('id,t,ordre,attendu,entendu,autres,appareil').eq('traite',false).order('t',{ascending:false}).limit(1000);if(r.error)throw r.error;const L=r.data||[];
+  try{const r=await sb.from('essai_voix').select('id,t,ordre,attendu,entendu,autres,appareil').eq('traite',false).not('attendu','like','[%').order('t',{ascending:false}).limit(1000);if(r.error)throw r.error;const L=r.data||[];
+    let ST='';try{const m=await sb.from('essai_voix').select('t,attendu,session,appareil').like('attendu','[%').order('t',{ascending:false}).limit(5000);if(!m.error){const M=m.data||[],d0=new Date();d0.setHours(0,0,0,0),D=M.filter(x=>x.attendu==='[DEBUT]'),F=M.filter(x=>x.attendu==='[FIN]'),aj=D.filter(x=>new Date(x.t)>=d0).length,mob=D.filter(x=>x.appareil==='mobile').length;
+      ST=`<div style="margin:0 0 10px;font-size:14px"><b>Tests commencés :</b> ${D.length} <span class="muted">(dont ${aj} aujourd'hui)</span> · <b>terminés :</b> ${F.length} · <span class="muted">téléphone ${mob} · ordinateur ${D.length-mob}</span></div>`}}catch(e){}
     const G={};L.forEach(x=>{const k=x.ordre+'|'+String(x.entendu||'').toLowerCase().trim();(G[k]=G[k]||{o:x.ordre,att:x.attendu,ent:x.entendu,autres:x.autres||[],ids:[],t:x.t}).ids.push(x.id)});
     const A=Object.values(G).sort((a,b)=>b.ids.length-a.ids.length||(a.t<b.t?1:-1));const ouv=!!window.VOIX_OUVERT;
     zb.innerHTML=`<button type="button" class="btn small primary" id="voixBtn" style="text-decoration:none">Projet Labo Plus${L.length?` (${L.length})`:''} ${ouv?'▴':'▾'}</button>`;
     $('voixBtn').onclick=()=>{window.VOIX_OUVERT=!window.VOIX_OUVERT;voixAdmin()};
     box.innerHTML=!ouv?'':`<div class="card" style="margin:0 0 14px;border-color:#D4A93E"><h3 style="margin-top:0">Projet Labo Plus : phrases mal comprises <span class="muted" style="font-weight:400;font-size:13px">· ${A.length} différente${A.length>1?'s':''}</span></h3>
-      ${A.length?`<div class="muted" style="font-size:12px;margin-bottom:6px">Coche les phrases, choisis « Traité » (la correction est faite, la phrase sort de la liste) ou « Supprimer » (la phrase ne convient pas), puis valide.</div>
+      ${ST}${A.length?`<div class="muted" style="font-size:12px;margin-bottom:6px">Coche les phrases, choisis « Traité » (la correction est faite, la phrase sort de la liste) ou « Supprimer » (la phrase ne convient pas), puis valide.</div>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0"><input type="checkbox" id="voixAll"> Tout sélectionner</label>
       ${A.slice(0,60).map(g=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer"><input type="checkbox" class="voixC" data-ids="${g.ids.join(',')}" style="margin-top:3px"><span><span class="muted">Ordre ${g.o} · ${g.ids.length} fois · ${fdt(g.t)}</span><br>Attendu : <b>${esc(g.att)}</b><br>Entendu : <b style="color:#D4A93E">${esc(g.ent)}</b>${g.autres.length?`<br><span class="muted" style="font-size:12px">Autres hypothèses : ${g.autres.map(esc).join(' · ')}</span>`:''}</span></label>`).join('')}
       ${A.length>60?`<div class="muted" style="font-size:12px;margin-top:6px">… et ${A.length-60} autres (traite d'abord celles-ci).</div>`:''}
@@ -4395,7 +4397,9 @@ const ESSAI_ORDRES=["Effacer l'écran.","Courbe de la BIAT avec les MM 50 et les
 const ESSAI={i:-1,essais:0,etat:'attente',buf:[],tm:null,sess:'',envoyes:0,nbOk:0};
 function essaiCle(t){return lpNorm(t).replace(/\bexecuter\b/g,'').replace(/\s+/g,'')}
 function essaiSim(a,b){const A=essaiCle(a),B=essaiCle(b);if(!A||!B)return 0;return 1-lpLev(A,B)/Math.max(A.length,B.length)}
-function essaiEnvoi(o){if(ESSAI.envoyes>=30)return;ESSAI.envoyes++;try{fetch(SB_URL+'/rest/v1/essai_voix',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
+function essaiEnvoi(o,marque){if(!marque){if(ESSAI.envoyes>=30)return;ESSAI.envoyes++}try{fetch(SB_URL+'/rest/v1/essai_voix',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
+/* compteur anonyme : un repère « [DEBUT] » quand le test commence, « [FIN] » quand l'écran de fin s'affiche (aucun nom, aucun e-mail, aucun son) */
+function essaiMarque(m){essaiEnvoi({ordre:1,attendu:m,entendu:'',autres:[],session:ESSAI.sess,appareil:matchMedia('(pointer:coarse)').matches?'mobile':'ordinateur'},true)}
 function essaiRejouer(i){/* l'ordre attendu est exécuté à la place de la voix : l'écran ne montre jamais qu'un résultat attendu */
   ESSAI.passe=true;try{LPP.txt='';LPP.choix=null;lpMorceau(ESSAI_ORDRES[i].replace(/\s*Exécuter\.?$/i,'').replace(/\.$/,'')+' exécuter')}catch(e){}ESSAI.passe=false}
 function essaiMaj(){const P=$('essaiBarre');if(!P)return;const i=ESSAI.i,n=ESSAI_ORDRES.length,e=ESSAI.etat;
@@ -4407,7 +4411,7 @@ function essaiMaj(){const P=$('essaiBarre');if(!P)return;const i=ESSAI.i,n=ESSAI
   if($('essaiQ'))$('essaiQ').onclick=()=>{clearTimeout(ESSAI.tm);ESSAI.vus=ESSAI.i;ESSAI.buf=[];essaiFinie()};if($('essaiSuiv'))$('essaiSuiv').onclick=essaiSuivant;if($('essaiPasse'))$('essaiPasse').onclick=()=>{essaiRejouer(ESSAI.i);essaiSuivant()}}
 /* fin du test, ou clic sur « Quitter » à tout moment : le message s'affiche sur l'écran de test, puis redirection vers la page de connexion */
 function essaiFinAnnule(){clearInterval(ESSAI.tmFin);const f=document.getElementById('essaiFin');if(f)f.remove()}
-function essaiFinie(){try{clearTimeout(ESSAI.tm)}catch(e){}essaiFinAnnule();const n=ESSAI_ORDRES.length;
+function essaiFinie(){try{clearTimeout(ESSAI.tm)}catch(e){}essaiFinAnnule();if(!ESSAI.finEnv){ESSAI.finEnv=true;essaiMarque('[FIN]')}const n=ESSAI_ORDRES.length;
   const F=document.createElement('div');F.id='essaiFin';F.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
   const vus=Math.max(0,ESSAI.vus||(ESSAI.i>=n?n:ESSAI.i));
   F.innerHTML=`<div style="max-width:460px;background:#050505;border:2px solid #39ff14;border-radius:12px;padding:20px;color:#e6e6e6;font-family:Consolas,'Courier New',monospace;font-size:16px;line-height:1.5"><b style="color:#39ff14;font-size:22px">Merci !</b><br>${vus?`${ESSAI.nbOk||0} ordre${(ESSAI.nbOk||0)>1?'s':''} compris du premier coup sur ${vus}.<br><br>`:'<br>'}Bientôt, le Labo Plus sera disponible dans l’application pour lancer vos propres ordres.<div id="essaiFinT" style="color:#8a8a8a;font-size:13px;margin-top:12px"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="essaiQuit" class="essaiB plein">Quitter</button></div></div>`;
@@ -4433,6 +4437,7 @@ function essaiEntendu(alts){if(!$('essaiBarre')||ESSAI.i<0||ESSAI.i>=ESSAI_ORDRE
   if(ESSAI.buf.some(x=>essaiSim(x,ESSAI_ORDRES[ESSAI.i])>=.88)){essaiVerdict();return}
   clearTimeout(ESSAI.tm);ESSAI.tm=setTimeout(essaiVerdict,4000)}
 function essaiDebut(){ESSAI.i=0;ESSAI.vus=0;ESSAI.essais=0;ESSAI.etat='attente';ESSAI.buf=[];ESSAI.envoyes=0;ESSAI.nbOk=0;{const a=new Uint8Array(8);crypto.getRandomValues(a);ESSAI.sess=[...a].map(v=>v.toString(16).padStart(2,'0')).join('')}
+  ESSAI.finEnv=false;essaiMarque('[DEBUT]');
   essaiMaj();try{lpMorceau('effacer l’écran')}catch(e){}LPP.txt='';lpAfficher();if(!LPP.ecoute)lpMicro(true)}
 /* téléphone tenu à la verticale : grand message qui demande de tourner l'écran en paysage */
 function essaiRot(){if(!document.getElementById('essaiRotCss')){const st=document.createElement('style');st.id='essaiRotCss';st.textContent=`  #essaiRotBox{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;padding:24px;font-family:Consolas,'Courier New',monospace;text-align:center}
