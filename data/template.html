@@ -4476,18 +4476,33 @@ function lpConvertir(L,k){if(!L||L.type==='aide'){lpNotif('Rien à transformer',
     else P={type:'courbe',style:k,series:k==='combine'?[sr[0]]:sr,calc:'',...d}}
   lpAjouterPanneau(P);LPP.conv=null;LPP.msg='';LPP.txt='';LPP.dernier='en '+LP_TYPE_NOM[k];lpRendreSortie();lpNotif('▶  Transformé en '+LP_TYPE_NOM[k])}
 function lpTypesAffiches(){const S=new Set();LPP.pan.forEach(x=>{if(x.type==='courbe')S.add(x.style||'courbe');else if(x.type==='camembert')S.add(x.style==='anneau'?'anneau':'camembert');else if(x.type==='secteurs')S.add(x.mode||'tableau')});return S}
-function lpTypesLibres(L){const multi=!L||L.type==='secteurs'||(L.series&&L.series.length>1);
-  const tous=L&&L.type==='secteurs'?['barres','camembert','anneau']:multi?['courbe','histo','barres','aire','camembert','anneau']:['courbe','histo','aire','combine'];
-  const vus=lpTypesAffiches(),libres=tous.filter(k=>!vus.has(k));return {libres:libres.length?libres:tous,vus:tous.filter(k=>vus.has(k)&&libres.length)}}
-function lpProposerTypes(L){LPP.conv={t:Date.now(),L};const T=lpTypesLibres(L),noms=T.libres.map(k=>LP_TYPE_NOM[k]).join(' · ');
-  LPP.msg=`<span style="color:#ffd400">En quel type de graphique ? Je te propose ceux qui ne sont pas encore à l’écran :</span> <b style="color:#39ff14">${noms}</b>${T.vus.length?` <span style="color:#8a8a8a">(déjà affichés : ${T.vus.map(k=>LP_TYPE_NOM[k]).join(', ')})</span>`:''} <span style="color:#8a8a8a">· ou « annuler »</span>`;
-  LPP.txt='';lpRendreSortie();lpNotif('❓  Quel type de graphique ?',false);try{lpParler('En quel type de graphique ? Je te propose : '+T.libres.map(k=>LP_TYPE_NOM[k]).join(', ')+'.')}catch(e){}}
+function lpVarsDe(L){const A=Math.max(0,L&&L.d0?D.findIndex(d=>d>=L.d0):0),b=D.length-1;
+  const v=n=>{const st=DATA.stocks[n];if(!st)return null;const c=st.c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;return c[a]?c[z]/c[a]-1:null};
+  if(L&&L.type==='secteurs')return Object.values(SECTEURS).map(M=>{const x=M.map(v).filter(y=>y!=null&&isFinite(y));return x.length?x.reduce((u,w)=>u+w,0)/x.length:null}).filter(y=>y!=null);
+  return ((L&&L.series)||[]).map(v).filter(y=>y!=null&&isFinite(y))}
+/* analyse les données affichées et recommande seulement les types de graphiques lisibles */
+function lpAnalyser(L){const V=lpVarsDe(L),n=V.length,neg=V.some(x=>x<0),sec=L&&L.type==='secteurs',nb=sec?n:((L&&L.series)||[]).length,rec=[],why=[],evite=[];
+  const jours=L&&L.d0?Math.max(0,D.length-1-D.findIndex(d=>d>=L.d0)):250;
+  if(sec||nb>=2){
+    rec.push('barres');why.push(nb+' '+(sec?'secteurs':'valeurs')+' à comparer : des barres classées se lisent tout de suite');
+    if(!sec&&nb<=6){rec.unshift('courbe');why.unshift('la courbe montre l’évolution de chaque valeur dans le temps, et on les compare d’un coup d’œil')}
+    if(nb<=7&&!neg){rec.push('camembert','anneau');why.push('peu de parts, toutes positives : le camembert reste clair')}
+    else{evite.push('camembert et anneau'+(neg?' (il y a une valeur négative)':' (trop de parts)'))}
+    if(!sec&&nb>6)evite.push('courbe (trop de courbes qui se mélangent)')}
+  else{rec.push('courbe');why.push('une seule valeur : la courbe montre son évolution');
+    rec.push('aire');if(jours>=40){rec.push('histo');why.push('l’histogramme montre les variations mois par mois')}rec.push('combine');why.push('le combiné ajoute le volume échangé');evite.push('camembert et barres (il n’y a qu’une valeur)')}
+  return {rec,why,evite}}
+function lpProposerTypes(L){const R=lpAnalyser(L),sec=L&&L.type==='secteurs',un=!sec&&!(L.series&&L.series.length>1);
+  const tous=sec?['barres','camembert','anneau']:un?['courbe','aire','histo','combine']:['courbe','histo','barres','aire','camembert','anneau'];
+  LPP.conv={t:Date.now(),L,rec:R.rec};const nm=k=>LP_TYPE_NOM[k],best=R.rec[0];
+  LPP.msg=`<span style="color:#ffd400">Je peux faire :</span> <b style="color:#39ff14">${tous.map(nm).join(' · ')}</b><br><span style="color:#ffd400">★ Le mieux pour un affichage clair : <b>${nm(best)}</b></span> <span style="color:#cfcfcf">— ${esc(R.why[0])}.</span>${R.rec.length>1?` <span style="color:#8a8a8a">Aussi lisible : ${R.rec.slice(1).map(nm).join(', ')}.</span>`:''}${R.evite.length?` <span style="color:#8a8a8a">Moins adapté ici : ${esc(R.evite.join(' ; '))}.</span>`:''} <span style="color:#8a8a8a">· dis le type, « oui » pour ${nm(best)}, ou « annuler »</span>`;
+  LPP.txt='';lpRendreSortie();lpNotif('❓  Quel type de graphique ?',false);try{lpParler('Je peux faire : '+tous.map(nm).join(', ')+'. Le mieux pour un affichage clair : '+nm(best)+'. '+R.why[0]+'. Dis le type que tu veux, ou oui pour '+nm(best)+'.')}catch(e){}}
 const lpMorceauConv=lpMorceau;
 lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNorm(m);
     if(m&&!LPP.formAtt&&!LPP.parle){
       if(LPP.conv){if(Date.now()-LPP.conv.t>90000)LPP.conv=null;
         else if(/^(annule|annuler|non|laisse|rien)$/.test(t)){LPP.conv=null;LPP.msg='';lpRendreSortie();lpNotif('Transformation annulée');return}
-        else if(t.split(' ').length<=4){const k=lpTypeDe(t)||(/\bgraphique\b/.test(t)?null:null);if(k){const L=LPP.conv.L;LPP.conv=null;lpConvertir(L,k);return}}}
+        else if(t.split(' ').length<=4){const k=lpTypeDe(t)||(/^(oui|ok|d accord|au choix|comme tu veux|celui que tu recommandes|recommande|le premier)\b/.test(t)?(LPP.conv.rec||[])[0]:null);if(k){const L=LPP.conv.L;LPP.conv=null;lpConvertir(L,k);return}}}
       let L=LPP.pan[LPP.pan.length-1];
       {const num=(()=>{try{return lpNumero(t)}catch(e){return 0}})();
        if(num&&LPP.pan[num-1])L=LPP.pan[num-1];                                   // « transforme le graphique 2 en barres »
@@ -4523,8 +4538,8 @@ const LP_PER=[[/\b(semaine|7 jours)\b/,'sur une semaine'],[/\b(1 mois|un mois|mo
 function lpDialogue(M,m,t){
   if(M.wait==='valeur'){if(/\b(courbe|tableau|camembert)\b/.test(t))return false;lpDemander({wait:'periode',val:m},'Sur quelle période ? Une semaine, un mois, trois mois, six mois ou cette année ?');return true}
   if(M.wait==='periode'){const p=LP_PER.find(x=>x[0].test(t));if(!p){lpDemander(M,'Je n’ai pas compris la période. Une semaine, un mois, trois mois, six mois ou cette année ?');return true}
-    const T=lpTypesLibres({type:'courbe',series:[M.val]}),nm=T.libres.map(k=>LP_TYPE_NOM[k]).join(', ');lpDemander({wait:'type',val:M.val,per:p[1]},'Quel type de graphique ? Je te propose : '+nm+'. Si tu ne sais pas, dis « au choix ».');return true}
-  if(M.wait==='type'){const k=/\b(histogramme|histo|colonnes?)\b/.test(t)?'histogramme':/\baires?\b/.test(t)?'aires':/\bcombine\b/.test(t)?'combiné':/\b(barres?)\b/.test(t)?'barres':/\b(camembert|anneau)\b/.test(t)?'camembert':/\b(courbe|axe)\b/.test(t)?'courbe':/\b(je ne sais pas|sais pas|au choix|peu importe|ok|oui)\b/.test(t)?(lpTypesLibres({type:'courbe',series:[M.val]}).libres[0]==='histo'?'histogramme':lpTypesLibres({type:'courbe',series:[M.val]}).libres[0]==='aire'?'aires':'courbe'):null;
+    const T=lpAnalyser({type:'courbe',series:[M.val]}),nm=T.rec.map(k=>LP_TYPE_NOM[k]).join(', ');lpDemander({wait:'type',val:M.val,per:p[1]},'Quel type de graphique ? Pour cette valeur je recommande : '+nm+'. Si tu ne sais pas, dis « au choix ».');return true}
+  if(M.wait==='type'){const k=/\b(histogramme|histo|colonnes?)\b/.test(t)?'histogramme':/\baires?\b/.test(t)?'aires':/\bcombine\b/.test(t)?'combiné':/\b(barres?)\b/.test(t)?'barres':/\b(camembert|anneau)\b/.test(t)?'camembert':/\b(courbe|axe)\b/.test(t)?'courbe':/\b(je ne sais pas|sais pas|au choix|peu importe|ok|oui)\b/.test(t)?'courbe':null;
     if(!k){lpDemander(M,'Je n’ai pas compris le type. Courbe, histogramme, barres, aires ou combiné ?');return true}
     LPP.menu=null;LPP.msg='';const val=M.val;lpMorceauMenu(k+' de '+val+' '+M.per+' exécuter');
     setTimeout(()=>{if(!LPP.menu&&!LPP.choix)lpDemander({wait:'suite',val,per:M.per},'C’est fait. Tu veux la même chose pour une autre valeur ? Dis son nom, ou « non ».')},400);return true}
