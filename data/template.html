@@ -551,6 +551,9 @@ td.down::before,.pill.down::before{content:'▼';margin-right:2px;font-size:.55e
 .btn.primary{background:linear-gradient(180deg,#e0b456,#c8962e);color:#1a1304;border-color:transparent}
 #alertBtn svg path{fill:var(--accent);stroke:var(--accent)}
 @media (max-width:760px){td.num{padding-left:3px;padding-right:3px}td.up::before,td.down::before{font-size:.5em;margin-right:1px}}
+#bBuy::before{content:'▲ ';font-size:.7em}#bSell::before{content:'▼ ';font-size:.7em}
+#bBuy,#bSell{font-size:1.05em;padding:14px}
+#bSell[disabled]{background:transparent;border:1px dashed var(--down);color:var(--down);opacity:.8}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
 </head>
