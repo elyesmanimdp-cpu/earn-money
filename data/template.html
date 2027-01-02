@@ -4017,6 +4017,8 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>quels sont les secteurs du marché · donne-moi, cite-moi, liste-moi les catégories</td><td>tableau des secteurs (secteur = catégorie = branche = domaine = famille) · « courbe du secteur banques depuis janvier » : toutes les valeurs du secteur</td></tr>
 <tr><td>un ordre mal compris</td><td>jamais d’erreur sèche : le Labo Plus te propose ce qu’il a cru comprendre et un petit menu (dis le numéro)</td></tr>
 <tr><td>palmarès 2026 · classement 2025 · top 10 de 2026 · les pires de 2026</td><td>classement des valeurs selon leur performance sur l’année (barres) ; dis ensuite « transforme ça en courbe »</td></tr>
+<tr><td>c’est quoi le RSI ? · explique le palmarès · que veut dire volatilité</td><td>définition tirée du glossaire de l’application (affichée et lue à voix haute)</td></tr>
+<tr><td>la même chose pour la STB · et pour la BNA ? · la BNA aussi · sur trois mois</td><td>continuité : le Labo Plus agit sur le dernier graphique affiché (autre valeur, valeur ajoutée, autre période)</td></tr>
 <tr><td>transforme ça en graphique · mets-le en barres · en camembert</td><td>change le dernier tableau ou graphique affiché en un autre type (sans type précis, le Labo Plus te propose la liste)</td></tr>
 <tr><td>qu’est-ce que tu peux faire ? · quels sont les types de graphiques ?</td><td>le Labo Plus répond à l’écran et à voix haute (type = sorte = genre = forme ; graphique = courbe = diagramme)</td></tr>
 <tr><td>courbe de la BIAT en rouge et de l’ATB en bleu</td><td>choix des couleurs : rouge, bleu, vert, jaune, orange, violet, rose, blanc, cyan, turquoise, gris, marron, doré — données aux valeurs dans l’ordre cité, sur tous les types</td></tr>
@@ -4532,6 +4534,43 @@ function lpPalmares(m){const t=lpNorm(m).replace(/\bexecut[a-z]*\s*$/,'').trim()
   LPP.dernier=(pire?'les '+N+' moins bonnes valeurs de ':'palmarès ')+y;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('🏆  '+(pire?'Classement ':'Palmarès ')+y);return true}
 const lpMorceauPal=lpMorceau;
 lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim());if(m&&!LPP.formAtt&&!LPP.parle&&!LPP.menu&&!LPP.conv&&lpPalmares(m)){LPP.choix=null;return}}catch(e){console.warn(e)}lpMorceauPal(brut)};
+/* ---------- Tout le vocabulaire de l'application + continuité générale ----------
+   « c'est quoi le RSI ? », « explique le palmarès » : définitions du glossaire de l'application (+ les mots propres au Labo Plus).
+   « la même chose pour la STB », « et pour la BNA ? », « la BNA aussi », « sur 3 mois » : le Labo Plus agit sur le dernier graphique affiché. */
+const LP_GLOSS_PLUS={'palmarès':'Classement des valeurs selon leur performance sur une année : les 5 actions les plus performantes, affichées sur la page d’accueil. Dans le Labo Plus, dis « palmarès 2026 » ou « les pires de 2026 ».',
+ 'secteur':'Groupe de sociétés qui font le même métier (banques, assurances, leasing…). Synonymes dans le Labo Plus : catégorie, branche, domaine, famille. Dis « quels sont les secteurs du marché ».',
+ 'base 100':'Façon de comparer plusieurs valeurs : chaque courbe part de 100 au début de la période, donc on voit directement laquelle a le plus progressé.',
+ 'tunindex':'Indice principal de la Bourse de Tunis : il résume l’évolution des grandes valeurs cotées.',
+ 'sicav':'Société d’investissement qui regroupe l’argent de nombreux épargnants et le place en bourse ou en obligations.',
+ 'camembert':'Graphique en disque : la part de chaque valeur dans le total (ici, les capitaux échangés).',
+ 'anneau':'Camembert avec un trou au centre : même information, présentation plus légère.',
+ 'barres':'Barres horizontales classées : la variation de chaque valeur sur la période, de la meilleure à la moins bonne.',
+ 'aires':'Courbe dont la surface est remplie : on voit mieux l’ampleur du mouvement.',
+ 'combiné':'Le cours en courbe avec, en dessous, le volume échangé en barres.',
+ 'labo plus':'Ton écran de commande vocale : tu dis un ordre (courbe, tableau, palmarès…), puis « exécuter ». Dis « mémo » pour voir toutes les commandes.',
+ 'bourse en direct':'Écran des relevés pendant la séance : cours, écarts et volumes mis à jour toutes les deux minutes environ.'};
+function lpDefinition(t){const cand=[];for(const [k,v] of Object.entries(GLOSSAIRE))cand.push([k,v]);for(const [k,v] of Object.entries(LP_GLOSS_PLUS))cand.push([k,v]);
+  cand.sort((a,b)=>b[0].length-a[0].length);const tt=' '+t+' ';for(const [k,v] of cand){const n=lpNorm(k);if(n.length>=2&&tt.includes(' '+n+' '))return{k,v}}return null}
+function lpQuestionDef(m){const t=lpNorm(m);if(t.split(' ').length>10||/\bexecut/.test(t))return false;
+  if(!/\b(c est quoi|qu est ce que|qu est ce qu|que veut dire|que signifie|ca veut dire quoi|ca signifie quoi|definition|definis|explique|expliquer|expliquez|quest ce que|c est quoi|qu est ce)\b/.test(t))return false;
+  if(/\b(tu peux faire|types? de|sais faire|peux tu|pouvez vous)\b/.test(t))return false;
+  const r=lpDefinition(t);if(!r)return false;
+  lpAjouterPanneau({type:'aide',series:[],d0:D[0],d1:D[D.length-1],pos:null,aide:{titre:r.k.charAt(0).toUpperCase()+r.k.slice(1),html:`<b>${esc(r.k)}</b><br>${esc(r.v)}`,voix:r.k+'. '+r.v}});
+  LPP.dernier=m;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('💬  Définition affichée');try{lpParler(r.k+'. '+r.v)}catch(e){}return true}
+function lpContinuer(m){const L=LPP.pan[LPP.pan.length-1];if(!L)return false;const t=lpNorm(m).replace(/\bexecut[a-z]*\s*$/,'').trim(),w=t.split(' ');if(w.length>10||!t)return false;
+  let noms=[];try{noms=lpActions(t)||[]}catch(e){}
+  const typeMot=/\b(courbe|tableau|camembert|histogramme|barres?|aires?|anneau|graphique|palmares|classement|secteurs?)\b/.test(t);
+  // « la même chose pour la STB » · « et pour la BNA » · « pareil pour l'ATB » · « idem BIAT »
+  if(noms.length&&!typeMot&&/^(et |la meme chose|meme chose|pareil|idem|refais|recommence|fais la meme chose|fais pareil|et la |et le |et l )/.test(t)&&L.type!=='secteurs'&&L.type!=='aide'){
+    const P={...L,series:L.type==='tableau'?[noms[0]]:noms.slice(),pos:null};delete P._an;lpAjouterPanneau(P);LPP.dernier=m;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('▶  Même graphique pour '+noms.join(', '));return true}
+  // « la BNA aussi » · « avec la STB aussi » : on ajoute la valeur au dernier graphique
+  if(noms.length&&!typeMot&&/\b(aussi|egalement|en plus)\b/.test(t)&&(L.type==='courbe'||L.type==='camembert')){noms.forEach(n=>{if(!L.series.includes(n)&&L.series.length<12)L.series.push(n)});lpRendreSortie();lpNotif('▶  Ajouté : '+noms.join(', '));return true}
+  // « sur trois mois » · « depuis janvier » · « en 2025 » : même graphique, autre période
+  if(!noms.length&&!typeMot&&w.length<=6&&/\b(mois|semaines?|jours?|ans?|annees?|seances?|depuis|en 20\d\d|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|cette annee|ce mois|hier|aujourd)\b/.test(t)&&L.type!=='secteurs'&&L.type!=='aide'){
+    lpMorceauBase2('graphique '+LPP.pan.length+' '+m+' exécuter');return true}
+  return false}
+const lpMorceauBase2=lpMorceau;
+lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim());if(m&&!LPP.formAtt&&!LPP.parle&&!LPP.menu&&!LPP.conv&&!LPP.prop){if(lpQuestionDef(m)){LPP.choix=null;return}if(!LPP.choix&&lpContinuer(m))return}}catch(e){console.warn(e)}lpMorceauBase2(brut)};
 /* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
 function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
   const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
