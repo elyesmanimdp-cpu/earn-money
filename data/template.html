@@ -3906,6 +3906,16 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:fait|faire|fais|faits|fè|fée) (?:moi|mois|moins)(?![\wÀ-ÿ])/gi,'fais moi'],
+ [/(?<![\wÀ-ÿ])(?:tracé|tracée|tracer|tracez|traces|tracent) (?:moi|mois)(?![\wÀ-ÿ])/gi,'trace moi'],
+ [/(?<![\wÀ-ÿ])(?:dessiné|dessinée|dessiner|dessinez|dessines) (?:moi|mois)(?![\wÀ-ÿ])/gi,'dessine moi'],
+ [/(?<![\wÀ-ÿ])(?:donné|donnée|donner|donnez|donnes) (?:moi|mois)(?![\wÀ-ÿ])/gi,'donne moi'],
+ [/(?<![\wÀ-ÿ])(?:affiché|affichée|afficher|affichez|affiches) (?:moi|mois)(?![\wÀ-ÿ])/gi,'affiche moi'],
+ [/(?<![\wÀ-ÿ])(?:montré|montrée|montrer|montrez|montres) (?:moi|mois)(?![\wÀ-ÿ])/gi,'montre moi'],
+ [/(?<![\wÀ-ÿ])(?:généré|générée|générer|générez|génères) (?:moi|mois)(?![\wÀ-ÿ])/gi,'génère moi'],
+ [/(?<![\wÀ-ÿ])(?:sortir|sortez|sors|sorts) (?:moi|mois)(?![\wÀ-ÿ])/gi,'sors moi'],
+ [/(?<![\wÀ-ÿ])(?:construit|construire|construisez|construis) (?:moi|mois)(?![\wÀ-ÿ])/gi,'construis moi'],
+ [/(?<![\wÀ-ÿ])(?:produit|produire|produisez|produis) (?:moi|mois)(?![\wÀ-ÿ])/gi,'produis moi'],
  [/(?<![\wÀ-ÿ])(?:rectogrammes?|électrogrammes?|electrogrammes?|histogrammes|historamme|histograme|hystogramme|histo[ -]gramme|istogramme|octogramme|rectangramme|l'histogramme)(?![\wÀ-ÿ])/gi,'histogramme'],
  [/(?<![\wÀ-ÿ])(?:moin|mois d')(?= (?:plus|les? |la |mm|m m|cours|volume|rsi|\d|bas|haut|amplitude))/gi,'moins'],
  [/(?<![\wÀ-ÿ])(?:pour|pourre|pours|cour|cours?|courre)\s+(de la|du|de l['’]?|des)(?= ?[a-zà-ÿ0-9])/gi,'cours $1'],
@@ -4360,7 +4370,7 @@ lpActions=function(t){const sp=lpSecteurPhrase(t);if(!sp)return lpActionsBase(t)
   const reste=t.replace(sp.phrase,' ').replace(/\s+/g,' ');let autres=[];try{autres=lpActionsBase(reste)}catch(e){}
   return [...new Set([...SECTEURS[sp.k].filter(n=>DATA.stocks[n]),...autres])]};
 function lpSecteursCmd(m){const t=lpNorm(m);if(t.split(' ').length>14||lpSecteurPhrase(t))return false;
-  if(!new RegExp('\\b'+LP_SECT_MOTS+'\\b').test(t)||!(t.split(' ').length<=7||/\b(quel|quels|quelle|quelles|list[a-z]*|donn[a-z]*|affich[a-z]*|montr[a-z]*|cit[a-z]*|enumer[a-z]*|present[a-z]*|dis|dites|dire|voir|tableau|resume[a-z]*|sont|veux|voudrais)\b/.test(t))||/\b(courbe|graphique|camembert|disque)\b/.test(t))return false;
+  if(!(new RegExp('\\b'+LP_SECT_MOTS+'\\b').test(t)||/\b(types?|sortes?|genres?|classes?|groupes?) (?:des |d |de |du |d')?(?:toutes? (?:les |des )?)?(actions?|valeurs?|titres?|societes?|entreprises?)\b/.test(t)||/\b(types?|sortes?|genres?) d actions?\b/.test(t))||!(t.split(' ').length<=7||/\b(quel|quels|quelle|quelles|list[a-z]*|donn[a-z]*|affich[a-z]*|montr[a-z]*|cit[a-z]*|enumer[a-z]*|present[a-z]*|dis|dites|dire|voir|tableau|resume[a-z]*|sont|veux|voudrais)\b/.test(t))||/\b(courbe|graphique|camembert|disque)\b/.test(t))return false;
   const an=D[LAST>=0?D.length-1:0],a0=D.findIndex(d=>d.slice(0,4)===D[D.length-1].slice(0,4));
   lpAjouterPanneau({type:'secteurs',series:[],d0:D[Math.max(0,a0)],d1:D[D.length-1],pos:null});LPP.dernier=m;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('▦  Secteurs du marché affichés');return true}
 const lpMorceauSect=lpMorceau;
@@ -4499,7 +4509,7 @@ const lpTitreConv=lpTitre;
 lpTitre=function(P,i){return P.type==='secteurs'&&P.mode?`<span class="lpn">${i+1}</span> Secteurs · ${P.mode==='barres'?'barres':P.mode}`:lpTitreConv(P,i)};
 /* ---------- Jamais d'erreur sèche : quand un ordre n'est pas compris, le Labo Plus demande ce que tu veux ---------- */
 const LP_MENU=[['1','les types de graphiques que je sais faire'],['2','la courbe d’une valeur (je te demande laquelle)'],['3','les secteurs du marché'],['4','le mémo des commandes']];
-lpNonCompris=function(ordre,pourquoi){const t=lpNorm(String(ordre||'')),guess=/\btypes? d(?:e|es|u)?\b|\b(sortes?|genres?) d(?:e|es)?\b|\bgraph[a-z]*\b/.test(t)&&!/\b(courbe|tableau|camembert)\b/.test(t)?'types':null;
+lpNonCompris=function(ordre,pourquoi){const t=lpNorm(String(ordre||'')),guess=/\btypes? d(?:e|es|u)?\b|\b(sortes?|genres?) d(?:e|es)?\b|\bgraph[a-z]*\b/.test(t)&&!/\b(courbe|tableau|camembert|actions?|valeurs?|titres?)\b/.test(t)?'types':null;
   LPP.menu={t:Date.now(),guess};LPP.txt='';lpNotif('❓  Dis-moi ce que tu veux',false);
   LPP.msg=`<span style="color:#ffd400">Je n’ai pas bien compris « ${esc(ordre)} ».${guess?' Tu voulais voir <b>les types de graphiques</b> ? Dis « oui ». Sinon,':''} Qu’est-ce que tu veux ? Dis le numéro :</span><br>${LP_MENU.map(([n,x])=>`<b style="color:#39ff14">${n}.</b> ${x}`).join(' &nbsp; ')} <span style="color:#8a8a8a">· ou « annuler »${pourquoi&&!/non compris|non reconnue/i.test(pourquoi)?' · '+esc(pourquoi):''}</span>`;lpRendreSortie()};
 const lpMorceauMenu=lpMorceau;
