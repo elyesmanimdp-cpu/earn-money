@@ -3992,15 +3992,73 @@ function lpRel(y){let t=lpNorm(y),ch=false;const sb=(r,f)=>{const u=t.replace(r,
   sb(/\b(?:la )?semaine (?:derniere|passee|precedente)\b/,()=>{const a=new Date(lundi);a.setDate(a.getDate()-7);const b=new Date(a);b.setDate(b.getDate()+4);return `du ${dt(a)} au ${dt(b)}`});
   sb(/\b(?:les |ces )?(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|soixante) (?:derniers?|dernieres?|precedents?|precedentes?) jours\b/,(a,n)=>{const k=nb(n);if(!k)return a;const d=new Date(L+'T12:00:00');d.setDate(d.getDate()-k);return `depuis le ${dt(d)}`});
   sb(/\b(?:les |ces )?(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|soixante) (?:derniers?|dernieres?|precedents?|precedentes?) (mois|ans?|annees?|semaines?|seances?)\b/,'$1 $2');
-  sb(/\b(premier|1er|deuxieme|2eme|second|troisieme|3eme|quatrieme|4eme) (trimestre|semestre)(?: (20\d\d))?/,(a,o,u,yy)=>{const i={premier:1,'1er':1,deuxieme:2,'2eme':2,second:2,troisieme:3,'3eme':3,quatrieme:4,'4eme':4}[o],Y=yy?+yy:ly,w=u==='trimestre'?3:6,m1=(i-1)*w+1,m2=m1+w-1;if(m2>12)return a;return `du 1er ${LP_MN[m1-1]} ${Y} au ${fin(Y,m2)} ${LP_MN[m2-1]} ${Y}`});
+  sb(/\b(premier|1er|deuxieme|2eme|second|troisieme|3eme|quatrieme|4eme) (trimestre|semestre)(?: (?:de |d |en )?(20\d\d))?/,(a,o,u,yy)=>{const i={premier:1,'1er':1,deuxieme:2,'2eme':2,second:2,troisieme:3,'3eme':3,quatrieme:4,'4eme':4}[o],Y=yy?+yy:ly,w=u==='trimestre'?3:6,m1=(i-1)*w+1,m2=m1+w-1;if(m2>12)return a;return `du 1er ${LP_MN[m1-1]} ${Y} au ${fin(Y,m2)} ${LP_MN[m2-1]} ${Y}`});
   sb(/\bcam(?:a|e|am)?n?m?b[ae]?r?[et]?\b(?<!camembert)/,m=>/^(camembert)$/.test(m)?m:'camembert');
   sb(/\b(camanbert|camambert|camenbert|cammembert|kamembert|camanbaire|camenbaire)\b/,'camembert');
   sb(/\bcourbes? (?:remplies?|pleines?|coloriees?)\b/,'aires');
   if(!/\b(courbe|tableau|histogramme|barres?|camembert|aires?|combine|anneau|volume de)\b/.test(t)&&/\bavec (?:le |les |l )?volumes?\b/.test(t)){t=('cours et volume de '+t.replace(/\bavec (?:le |les |l )?volumes?\b/,'')).replace(/\s+/g,' ').trim();ch=true}
-  if(!/\btableau\b/.test(t))sb(/\b(?:les )?(?:historique|dernieres seances|derniers cours|dernieres cotations)\b/,'tableau');
+  if(!/\btableau\b/.test(t))sb(/(?<!tout l )(?<!tout le )(?<!ensemble de l )(?<!tout son )\b(?:les )?(?:historique|dernieres seances|derniers cours|dernieres cotations)\b/,'tableau');
   return ch?t:y}
 const lpCorrigerBase=lpCorriger;
-lpCorriger=function(x){return lpRel(lpCorrigerBase(x))};
+/* ---------- périodes dites de toutes les façons : tout est ramené à une forme que lpDates comprend ---------- */
+function lpRel0(y){return String(y||'').replace(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d\d)\b/g,(a,d,m,yy)=>(+m>=1&&+m<=12&&+d>=1&&+d<=31)?`${+d} ${LP_MN[+m-1]} ${yy}`:a)}
+function lpRel2(y){let t=lpNorm(y),ch=false;const sb=(r,f)=>{const u=t.replace(r,f);if(u!==t){t=u;ch=true}};
+  const L=(typeof D!=='undefined'&&D[LAST])||'2026-12-31',ly=+L.slice(0,4),lm=+L.slice(5,7),fin=(yy,m)=>new Date(yy,m,0).getDate();
+  const D0=(typeof D!=='undefined'&&D[0])||'2022-01-03',y0=+D0.slice(0,4);
+  const M='(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)',Y='(20\\d\\d)',MI=m=>LP_MN.indexOf(m);
+  const plage=(y1,m1,y2,m2)=>`du 1er ${LP_MN[m1-1]} ${y1} au ${fin(y2,m2)} ${LP_MN[m2-1]} ${y2}`;
+  const ORD={premier:1,'1er':1,'1re':1,'1ere':1,deuxieme:2,'2e':2,'2eme':2,second:2,seconde:2,troisieme:3,'3e':3,'3eme':3,quatrieme:4,'4e':4,'4eme':4,dernier:9};
+  /* trimestres et semestres : « T1 2025 », « le 2e trimestre de 2025 », « le dernier trimestre » */
+  sb(/\b(?:t|trim\s?)([1-4])(?: (?:de |d |en )?(20\d\d))?\b(?=$| |\b)/,(a,i,yy)=>{if(!yy&&!/\b(au|en|du|sur|le|pour)\s+t[1-4]\b/.test(t))return a;const Yy=yy?+yy:ly,m1=(+i-1)*3+1;return plage(Yy,m1,Yy,m1+2)});
+  sb(/\b(?:au |en |du |sur |le |pour )s([12])(?: (?:de |d |en )?(20\d\d))\b/,(a,i,yy)=>{const Yy=+yy,m1=(+i-1)*6+1;return plage(Yy,m1,Yy,m1+5)});
+  sb(/\b(premier|1er|1re|1ere|deuxieme|2e|2eme|second|seconde|troisieme|3e|3eme|quatrieme|4e|4eme|dernier) (trimestre|semestre)(?: (?:de |d |en )?(20\d\d))?/,(a,o,u,yy)=>{const w=u==='trimestre'?3:6;let i=ORD[o];if(i===9){if(!yy)return u==='trimestre'?'sur trois mois':'sur six mois';i=12/w}if(i*w>12)return a;const Yy=yy?+yy:ly,m1=(i-1)*w+1;return plage(Yy,m1,Yy,m1+w-1)});
+  /* plages d'années */
+  sb(new RegExp('\\b(?:depuis |du |de |entre |sur la periode |sur les annees |sur deux annees |les annees |sur |en )?(?:le )?(?:debut )?(?:de |d )?'+Y+' (?:a|au|et|jusqu a|jusqu en|jusqu au|jusqu a la|jusqu a fin|aux)? ?(?:la )?(?:fin )?(?:de |d )?'+Y+'\\b'),(a,y1,y2)=>(+y2>=+y1&&+y2-+y1<=10)?plage(+y1,1,+y2,12):a);
+  /* mois à mois : « entre janvier et mars 2025 », « juillet août 2025 » */
+  sb(new RegExp('\\bentre (?:le )?(\\d{1,2}|1er) et (?:le )?(\\d{1,2}) '+M+'(?: '+Y+')?'),(a,d1,d2,m,yy)=>`du ${d1} au ${d2} ${m}${yy?' '+yy:''}`);
+  sb(new RegExp('\\bentre (?:le )?(\\d{1,2}|1er) '+M+' et (?:le )?(\\d{1,2}) '+M+'(?: '+Y+')?'),(a,d1,m1,d2,m2,yy)=>`du ${d1} ${m1}${yy?' '+yy:''} au ${d2} ${m2}${yy?' '+yy:''}`);
+  sb(new RegExp('\\bentre '+M+'(?: '+Y+')? et '+M+'(?: '+Y+')?'),(a,m1,y1,m2,y2)=>`de ${m1}${(y1||y2)?' '+(y1||y2):''} a ${m2}${y2?' '+y2:''}`);
+  sb(new RegExp('\\b(?:en |sur |durant |pendant |au cours de )?'+M+' '+M+'(?: '+Y+')?\\b'),(a,m1,m2,yy)=>(MI(m2)>MI(m1))?`de ${m1}${yy?' '+yy:''} a ${m2}${yy?' '+yy:''}`:a);
+  sb(new RegExp('\\b(?:en |sur |durant |pendant )?'+M+' (?:et|a|au) '+M+' '+Y+'\\b'),(a,m1,m2,yy)=>`de ${m1} ${yy} a ${m2} ${yy}`);
+  /* saisons */
+  const SAIS={ete:[6,8],printemps:[3,5],automne:[9,11],hiver:[12,14]};
+  sb(new RegExp('\\b(?:l |en |pendant l |durant l |cet |cette |au |a l )?(ete|printemps|automne|hiver)(?: (?:de |d )?'+Y+')?\\b'),(a,s,yy)=>{const Yy=yy?+yy:ly,[a1,a2]=SAIS[s];if(a2>12)return plage(Yy,12,Yy+1,a2-12);return plage(Yy,a1,Yy,a2)});
+  /* avant / jusqu'à */
+  sb(new RegExp('\\b(?:avant|jusqu a|jusqu en|jusqu au|jusqu a fin|jusqu a la fin de|jusqu a fin de) ?(?:fin )?(?:de )?(?:l annee )?'+Y+'\\b'),(a,yy)=>{const av=/avant/.test(a),Yf=av?+yy-1:+yy;return plage(y0,1,Yf,12)});
+  sb(new RegExp('\\bjusqu a (?:la fin d[eu] |fin )?'+M+'(?: '+Y+')?\\b'),(a,m,yy)=>{const Yy=yy?+yy:(MI(m)+1>lm?ly-1:ly);return plage(y0,1,Yy,MI(m)+1)});
+  /* début, milieu, fin */
+  sb(new RegExp('\\b(?:depuis )(?:le )?debut (?:de |d )?(?:l annee )?'+Y),(a,yy)=>`depuis ${yy}`);
+  sb(new RegExp('\\b(?:a la |en )?fin (?:de |d )?(?:l )?(?:annee |exercice )?'+Y+'\\b'),(a,yy)=>plage(+yy,10,+yy,12));
+  sb(/\b(?:a la |en )?fin (?:de |d )?(?:l annee|annee)(?! 20)/,()=>plage(ly,10,ly,12));
+  sb(new RegExp('\\b(?:au |en |a )?debut (?:de |d )?(?:l )?(?:annee |exercice )?'+Y+'\\b'),(a,yy)=>plage(+yy,1,+yy,3));
+  sb(new RegExp('\\b(?:a la |en )?mi '+Y+'\\b|\\b(?:au |en |a )?milieu (?:de |d )?(?:l )?(?:annee |exercice )?'+Y+'\\b'),(a,y1,y2)=>plage(+(y1||y2),4,+(y1||y2),9));
+  /* en 2025 sous toutes ses formes */
+  sb(new RegExp('\\b(?:au cours d[eu]|tout au long d[eu]|durant|pendant|sur|pour|dans|lors d[eu]) (?:toute )?(?:l |la )?(?:annee |exercice )?(?:de )?'+Y+'\\b(?! et| a| au)'),(a,yy)=>`en ${yy}`);
+  /* depuis / à partir de / dès */
+  sb(new RegExp('\\b(?:a partir d[eu]|a compter d[eu]|des|depuis)(?: le| l| la)? ?(?:mois d[eu] )?(?:1er )?'+M+'(?: '+Y+')?\\b(?! a | au | jusqu)'),(a,m,yy)=>{const Yy=yy?+yy:(MI(m)+1>lm?ly-1:ly);return `depuis le 1er ${m} ${Yy}`});
+  sb(new RegExp('\\b(?:a partir d[eu]|a compter d[eu]|des) '+Y+'\\b'),(a,yy)=>`depuis ${yy}`);
+  /* toute la période */
+  sb(/\b(?:depuis toujours|depuis la creation|depuis l origine|sur toute la periode|sur la totalite|la totalite de l historique|toute l histoire|tout l historique|l ensemble de l historique|sur tout l historique|depuis l ouverture)\b/,'depuis le debut');
+  sb(/\b(?:l an|l annee) (?:passe|passee|precedent|precedente)\b/,`en ${ly-1}`);
+  sb(/\b(?:hier|la veille|avant hier)\b/,'sur 2 seances');
+  sb(/\b(?:la |une )?decennie\b/,'sur dix ans');
+  sb(/\bcette annee la\b/,'cette annee');
+  /* numéro d'un graphique : « agrandi numéro 2 », « ferme le un », « numéro 2 en grand » */
+  sb(/\b(?:a grandi|agrandi|agrandit|grandis|grandir|agrandir|agrandissez)\b/,'agrandis');
+  sb(/(?<!graphique )\b(?:le |la |l )?(?:numero|no|n) ?(\d|un|deux|trois|quatre)\b/,(a,n)=>' le graphique '+(/^\d$/.test(n)?n:LP_NB[n]));
+  t=t.replace(/\s+/g,' ').trim();
+  sb(/^(agrandis|ferme|fermez|supprime|enleve|retire|reduis|efface)[a-z]* (?:le |la )?(\d|un|deux|trois|quatre)$/,(a,v,n)=>v+' le graphique '+(/^\d$/.test(n)?n:LP_NB[n]));
+  sb(/\b(?:mets|met|mettre|passe|passer|fais|faire) (?:le |la )?(graphique \d) en (?:grand|plein ecran)\b/,(a,x)=>'agrandis le '+x);
+  sb(/\b(?:le )?(graphique \d) en grand\b|\ben grand (?:le )?(graphique \d)\b/,(a,x,y)=>'agrandis le '+(x||y));
+  /* types de graphiques dits autrement */
+  sb(/\b(?:courbes?|lignes?) (?:et|avec) (?:des |les |la )?barres?\b|\bbarres? (?:et|avec) (?:la |une |les )?(?:courbes?|lignes?)\b|\bcourbe mixte\b/,'combine');
+  sb(/\bdiagrammes? (?:a|en|avec des) (barres?|colonnes?|batons?)\b/,'$1');
+  sb(/\b(?:diagrammes?|graphiques?) (?:circulaire|en secteurs?|en parts?|en rond)\b|\b(?:tarte|fromage|gateau|pie chart)\b/,'camembert');
+  sb(/\bbatonnets?\b|\bbatons\b|\bbaton\b/,'histogramme');
+  sb(/\ben (?:une |simple )?(?:ligne|lignes|trait|traits)\b/,'en courbe');
+  sb(/\b(?:en )?(?:surface|zone coloree)\b/,'en aires');
+  return ch?t:y}
+lpCorriger=function(x){return lpRel2(lpRel(lpRel0(lpCorrigerBase(x))))};
 /* parmi les variantes proposées par la reconnaissance, garder celle qui contient le plus de mots connus */
 function lpMeilleure(alts){let best=alts[0]||'',bs=-1;for(const a of alts){const t=lpNorm(lpCorriger(a));let sc=0;
   if(/\b(courbe|tableau|camembert|graphique|ajoute|executer|memo|ecran|seance|actualites|moyenne|somme|volume)\b/.test(t))sc+=2;if(lpActions(t).length)sc+=3;if(lpPeriode(t)||lpDates(t))sc+=1;if(sc>bs){bs=sc;best=a}}return best}
@@ -4455,8 +4513,12 @@ const lpTitreStyle=lpTitre;
 lpTitre=function(P,i){const h=lpTitreStyle(P,i);return P.style&&LP_STYLE_NOM[P.style]?h.replace(/Courbe|Camembert/,LP_STYLE_NOM[P.style]):h};
 /* ---------- Couleurs choisies par le client : « courbe de BIAT en rouge et ATB en bleu » ----------
    les couleurs citées sont données aux valeurs dans l'ordre où elles sont citées ; une seule couleur pour une seule valeur. */
-const LP_COULEURS={rouge:'#ff3b3b',bleu:'#2f7bff',vert:'#39ff14',jaune:'#ffd400',orange:'#ff8c00',violet:'#b266ff',rose:'#ff4fd8',blanc:'#ffffff',cyan:'#00e5ff',turquoise:'#1de9b6',gris:'#9a9a9a',marron:'#b5651d',dore:'#e0b84c',or:'#e0b84c'};
-function lpCouleursDe(t){const L=[],re=new RegExp('\\b(?:en |de couleur |couleur )?('+Object.keys(LP_COULEURS).join('|')+')s?\\b','g');let m;while((m=re.exec(t)))L.push(LP_COULEURS[m[1]]);return L}
+const LP_COULEURS={rouge:'#ff3b3b',bleu:'#2f7bff',vert:'#39ff14',jaune:'#ffd400',orange:'#ff8c00',violet:'#b266ff',rose:'#ff4fd8',blanc:'#ffffff',cyan:'#00e5ff',turquoise:'#1de9b6',gris:'#9a9a9a',marron:'#b5651d',dore:'#e0b84c',or:'#e0b84c',
+  magenta:'#ff00ff',fuchsia:'#ff4fd8',bordeaux:'#c2185b',pourpre:'#d81b60',carmin:'#ff2a55',indigo:'#7c6bff',mauve:'#c39bff',lilas:'#d1a3ff',lavande:'#c5b3ff',saumon:'#ff8f7a',beige:'#e8d5a3',kaki:'#9caf5a',emeraude:'#2ecc71',argent:'#c0c0c0',corail:'#ff6f61',bronze:'#cd7f32'};
+const LP_NUANCE={clair:1,claire:1,pale:1,pastel:1,ciel:1,fonce:-1,foncee:-1,marine:-1,nuit:-1,vif:0,vive:0,roi:0};
+function lpNuancer(h,k){if(!k)return h;const n=parseInt(h.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map(v=>Math.round(k>0?v+(255-v)*.4:v*.6));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')}
+const lpCoulSrc=()=>'\\b(?:en |de couleur |couleur )?('+Object.keys(LP_COULEURS).join('|')+')(?:s|e|es|te|tes|he|hes)?\\b(?: (clair|claire|fonce|foncee|vif|vive|pastel|pale|marine|nuit|ciel|roi)\\b)?';
+function lpCouleursDe(t){const L=[],re=new RegExp(lpCoulSrc(),'g');let m;while((m=re.exec(t))){if(m[1]==='or'&&!/\b(en or|couleur or|dore)\b/.test(t))continue;L.push(lpNuancer(LP_COULEURS[m[1]],LP_NUANCE[m[2]]||0))}return L}
 const lpExecuterCoul=lpExecuter;
 lpExecuter=function(){let cl=[],n0=LPP.pan.length;try{cl=lpCouleursDe(lpNorm(lpDernierOrdre(LPP.txt)))}catch(e){}
   lpExecuterCoul();
@@ -4716,10 +4778,37 @@ function lpResume(P){const fmt=x=>lpPc(x);
   const s=L.slice().sort((a,b)=>b.p-a.p);
   const h=L.length===1?`<b>${esc(L[0].n)}</b> : de ${px(L[0].d)} à ${px(L[0].f)} DT, soit ${fmt(L[0].p)}. Plus haut ${px(L[0].hi)}, plus bas ${px(L[0].lo)}.`:`Sur la période affichée, la meilleure est <b>${esc(s[0].n)}</b> (${fmt(s[0].p)}) et la plus faible <b>${esc(s[s.length-1].n)}</b> (${fmt(s[s.length-1].p)}).`;
   return{h,v:h.replace(/<[^>]*>/g,'')}}
+/* impression : seulement les graphiques, sans le menu, la barre de commande ni les boutons ; l'écran est redessiné à la taille d'une page A4 en paysage */
+function lpImprimer(){if(!LPP.pan.length){lpNotif('Il n’y a rien à imprimer',false);return}
+  const fin=()=>{document.body.classList.remove('lpImp');window.removeEventListener('afterprint',fin);clearTimeout(lpImprimer.t);try{lpRendreSortie()}catch(x){}};
+  window.addEventListener('afterprint',fin);lpImprimer.t=setTimeout(fin,180000);
+  document.body.classList.add('lpImp');try{lpRendreSortie()}catch(x){}
+  setTimeout(()=>{try{window.print()}catch(e){fin()}},250)}
 function lpGestion(m){let t=lpNorm(m).replace(/\bexecut[a-z]*\s*$/,'').trim();if(!t||t.split(' ').length>16)return false;
   const pan=LPP.pan,last=()=>pan[pan.length-1];
   const fait=(msg)=>{LPP.txt='';LPP.msg='';LPP.dernier=m;lpRendreSortie();if(msg)lpNotif(msg);return true};
   const ORD={premier:1,'1er':1,deuxieme:2,second:2,troisieme:3,quatrieme:4};
+  /* 0. agrandir / réduire / fermer un graphique, dit de toutes les façons : verbe + (numéro, ordinal ou « dernier ») */
+  {const NUM={1:1,un:1,une:1,premier:1,premiere:1,'1er':1,'1ere':1,2:2,deux:2,deuxieme:2,second:2,seconde:2,'2eme':2,'2e':2,3:3,trois:3,troisieme:3,'3eme':3,'3e':3,4:4,quatre:4,quatrieme:4,'4eme':4,'4e':4};
+   const RED=/\b(reduis[a-z]*|reduit|reduire|reduite|retreci[a-z]*|minimis[a-z]*|diminue[a-z]*|rapetisse[a-z]*|en petit|taille normale|affichage normal|ramene[a-z]*|quitte[a-z]* (?:le )?plein ecran|sor[a-z]* du plein ecran|normale?|petit|plus petite?|retour a la (?:normale|grille)|reviens? a la (?:normale|grille)|revenir a la (?:normale|grille)|vue normale)\b/,
+         FER=/\b(ferme[a-z]*|supprim[a-z]*|enlev[a-z]*|retir[a-z]*|efface[a-z]*|cache[a-z]*|cachez|ote[a-z]*|elimin[a-z]*|vire[a-z]*|degage[a-z]*|jette[a-z]*)\b/,
+         AGR=/\b(agrandi[a-z]*|grandis[a-z]*|maximis[a-z]*|zoom[a-z]*|plein ecran|pleine taille|en grand|taille reelle)\b/;
+   const kind=RED.test(t)?'red':FER.test(t)?'fer':AGR.test(t)?'agr':null;
+   if(kind){let r=t.replace(RED,' ').replace(FER,' ').replace(AGR,' ');let n=null;
+     if(/\b(dernier|derniere)\b/.test(r)){n=pan.length;r=r.replace(/\b(dernier|derniere)\b/,' ')}
+     else if(/\b(avant dernier|avant derniere|precedent|precedente)\b/.test(r)){n=pan.length-1;r=r.replace(/\b(avant dernier|avant derniere|precedent|precedente)\b/,' ')}
+     else{const mm=r.match(/\b(1er|1ere|2eme|3eme|4eme|2e|3e|4e|\d|un|une|deux|trois|quatre|premier|premiere|deuxieme|second|seconde|troisieme|quatrieme)\b/);if(mm){n=NUM[mm[1]];r=r.replace(mm[0],' ')}}
+     const FILL=/\b(je|tu|vous|on|veux|voudrais|voudrait|peux|peut|pouvez|te|plait|stp|svp|s|il|moi|donc|alors|bien|maintenant|aussi|encore|ca|cela|ce|cet|cette|celui|celle|ci|la|le|les|l|du|de|des|d|au|aux|sur|a|en|et|mets|met|mettre|mettez|remets|remet|remettre|remettez|reviens|revenir|retour|sors|sortir|sortez|quitte|quitter|quittez|passe|passer|passez|fais|faire|faites|affiche|affichez|montre|montrez|voir|regarder|vois|possible|ordre|graphique|graphiques|graphe|graphes|courbe|courbes|tableau|tableaux|camembert|numero|no|n|tout|taille|petit|grand|grande|normal|normale|ecran|plein|pleine|vite|svp|un peu|peu|plus|tres)\b/g;
+     r=r.replace(FILL,' ').replace(/[^a-z0-9]+/g,' ').trim();
+     const typed=/\b(courbes?|tableaux?|camembert|histogramme|barres?|secteurs?)\b/.test(t)&&!n,aucun=!n&&!/\b(graphique|graphiques|graphe|dernier|derniere)\b/.test(t)&&kind==='fer',tous=kind==='fer'&&/\b(tout|tous|toutes)\b/.test(t)&&!n;
+     if(!r&&!typed&&!aucun&&!tous){const idx=n?n-1:(kind==='red'?pan.findIndex(x=>x.pos==='plein'):pan.length-1);
+       if(kind==='red'&&/\btout\b/.test(t)&&!n){pan.forEach(x=>{if(x.pos==='plein')x.pos=null});return fait('⤡  Retour à l’affichage normal')}
+       if(!pan.length){lpNotif(kind==='red'?'Il n’y a rien à réduire':'Il n’y a pas de graphique',false);return fait()}
+       const P=pan[idx<0?pan.length-1:idx];if(!P){lpNotif('Il n’y a pas de graphique '+(n||''),false);return fait()}
+       const num=pan.indexOf(P)+1;
+       if(kind==='fer'){pan.splice(num-1,1);return fait('✖  Graphique '+num+' fermé')}
+       if(kind==='red'){P.pos=null;return fait('⤡  Graphique '+num+' réduit')}
+       pan.forEach(x=>{if(x.pos==='plein')x.pos=null});P.pos='plein';return fait('⤢  Graphique '+num+' en plein écran')}}}
   /* 1. ordinal seul : « plein écran le deuxième » → « plein écran le deuxième graphique » */
   const mo=t.match(/^(agrandi[a-z]*|plein ecran|maximise[a-z]*|ferme[a-z]*|enleve[a-z]*|retire[a-z]*|supprime[a-z]*|efface[a-z]*|reduis|reduit)( en plein ecran)? (?:le |la |l )?(premier|1er|deuxieme|second|troisieme|quatrieme)$/);
   if(mo){const n=ORD[mo[3]],P=pan[n-1];if(!P){lpNotif('Il n’y a pas de graphique '+n,false);return fait()}
@@ -4733,8 +4822,10 @@ function lpGestion(m){let t=lpNorm(m).replace(/\bexecut[a-z]*\s*$/,'').trim();if
   if(/^(quitte|quittez|sors|sortez|sortir|quitter|ferme|fermez)( du| le| de l| en)? ?(plein ecran|mode plein ecran)$|^(retour a la grille|affichage normal|vue normale|retour a l affichage normal|remets? normal|taille normale)$/.test(t)){pan.forEach(x=>{if(x.pos==='plein')x.pos=null});return fait('⤡  Retour à l’affichage normal')}
   if(/\b(quatre quarts|4 quarts|en quatre|en 4|grille 2 par 2|2 par 2|en grille|remets? en grille|range tout|reorganise|tout ranger|tous les graphiques)\b/.test(t)&&/\b(mets|met|mettre|affiche|afficher|range|ranger|place|reorganise|remets|remet|fais|tout)\b/.test(t)&&!/\b(courbe|tableau|camembert) de\b/.test(t)){if(!pan.length){lpNotif('Il n’y a rien à ranger',false);return fait()}const Q=['hg','hd','bg','bd'];pan.forEach((x,i)=>{x.pos=Q[i]||null});return fait('▦  Graphiques rangés en grille')}
   if(/^(refais|refaire|refaites|retablis|retablir|retablissez|restaure|restaurer|reviens en avant|annule l annulation|remets le)( le dernier ordre| ca| le dernier graphique)?$/.test(t)){const R=LPP.refaire||[];if(!R.length){lpNotif('Rien à rétablir',false);return fait()}const e=R.pop();try{(LPP.hist=LPP.hist||[]).push(LPP.cur);LPP.pan=JSON.parse(e);LPP.cur=e}catch(x){}return fait('↷  Dernier changement rétabli')}
+  /* 2a. « efface tout », « supprimer tout » : seulement le texte écrit dans la barre, l'écran n'est PAS touché */
+  if(/^(efface|effacez|effacer|supprime|supprimez|supprimer|annule|annulez|annuler|gomme|gommez|gommer)[a-z]* (tout|tous|toute|toutes)$|^(tout|tous) (effacer|supprimer|effacez|supprimez)$/.test(t)){LPP.txt='';LPP.msg='';LPP.choix=null;lpRendreSortie();lpNotif('🗑  Texte effacé (l’écran n’est pas touché)');LPP.dernier=m;return true}
   /* 2. vider l'écran */
-  if(/^(efface|effacez|supprime|supprimez|ferme|fermez|enleve|enlevez|retire|retirez|vide|videz|nettoie|nettoyez)[a-z]* (tout|tous|tous les graphiques|tout l ecran|l ecran|les graphiques|tout le reste)$|^(recommence|recommencez|on recommence|remets? a zero|remise a zero|reinitialise[a-z]*|nouvelle page|table rase)$/.test(t)){pan.length=0;LPP.choix=null;LPP.menu=null;LPP.conv=null;return fait('🧹  Écran vidé')}
+  if(!/^(efface|effacez|supprime|supprimez)[a-z]* (tout|tous)$/.test(t)&&/^(efface|effacez|supprime|supprimez|ferme|fermez|enleve|enlevez|retire|retirez|vide|videz|nettoie|nettoyez)[a-z]* (tout|tous|tous les graphiques|tout les graphiques|tout l ecran|l ecran|les graphiques|tout le reste)$|^(recommence|recommencez|on recommence|remets? a zero|remise a zero|reinitialise[a-z]*|nouvelle page|table rase)$/.test(t)){pan.length=0;LPP.choix=null;LPP.menu=null;LPP.conv=null;return fait('🧹  Écran vidé')}
   /* 3. fermer par type : « ferme le tableau », « enlève la courbe » */
   const mf=t.match(/^(ferme|fermez|enleve|enlevez|retire|retirez|supprime|supprimez|efface|effacez) (?:le |la |l |ce |cette )?(tableau|courbe|camembert|graphique|secteurs?|histogramme|barres?)$/);
   if(mf){const ty=mf[2];const i=(()=>{for(let k=pan.length-1;k>=0;k--){const P=pan[k];if(ty==='graphique'||(ty==='tableau'&&(P.type==='tableau'||P.type==='seance'))||(ty==='courbe'&&P.type==='courbe'&&!P.style)||(/^secteur/.test(ty)&&P.type==='secteurs')||(ty==='camembert'&&P.type==='camembert')||(ty==='histogramme'&&P.style==='histo')||(/^barre/.test(ty)&&(P.style==='barres'||P.mode==='barres')))return k}return -1})();
@@ -4745,13 +4836,21 @@ function lpGestion(m){let t=lpNorm(m).replace(/\bexecut[a-z]*\s*$/,'').trim();if
   /* 5. changer la couleur du dernier graphique */
   if(/\b(change|changer|changez|mets|met|mettre|passe|colorie|colore)\b.*\b(couleur|en (?:rouge|bleu|vert|jaune|orange|violet|rose|blanc|cyan|turquoise|gris|marron|dore|or))\b/.test(t)&&!/\b(courbe|camembert) de\b/.test(t)){const cl=lpCouleursDe(t);if(!cl.length){lpDemander({wait:'couleur'},'Quelle couleur ? Rouge, bleu, vert, jaune, orange, violet, rose, blanc…');return true}
     const P=[...pan].reverse().find(x=>x.type==='courbe'||x.type==='camembert');if(!P){lpNotif('Pas de graphique à colorier',false);return fait()}P.coul=cl;return fait('🎨  Couleur changée')}
+  /* 5b. la couleur dite seule (« rouge », « je la veux en jaune », « la ligne en orange ») ; « une autre couleur » */
+  const FILL=/\b(je|tu|on|il|te|s|plait|stp|svp|la|le|les|l|un|une|veux|voudrais|voudrait|prefere|preferes|aimerais|aime|plutot|en|de|d|du|des|couleur|teinte|nuance|ligne|lignes|courbe|courbes|graphique|camembert|barres?|aires?|fais|fait|faire|faites|mets|met|mettre|mettez|passe|passer|passez|colorie|colorier|colorez|change|changer|changez|peux|peut|pouvez|ca|ce|cette|celui|celle|ci|plus|peu|aussi|maintenant|donc|alors|moi|meme|bien|tres|mieux|vaut|ton|ta|votre|avec|tracee|trace|affichee|nouvelle|autre|qui|soit|est|etre|coloree|colore)\b/g;
+  if(/^(?:je )?(?:veux |voudrais |prefere )?(?:une |la )?(?:autre|nouvelle) couleur$|^change(?:r|z)? de couleur$/.test(t)){lpDemander({wait:'couleur'},'Quelle couleur ? Rouge, bleu, vert, jaune, orange, violet, rose, blanc…');return true}
+  {const cl=lpCouleursDe(t);if(cl.length){const reste=t.replace(new RegExp(lpCoulSrc(),'g'),' ').replace(FILL,' ').replace(/\b(clair|claire|fonce|foncee|vif|vive|pastel|pale)\b/g,' ').replace(/\s+/g,' ').trim();
+    if(!reste){const P=[...pan].reverse().find(x=>x.type==='courbe'||x.type==='camembert');if(!P){lpNotif('Il n’y a pas encore de graphique à colorier',false);return fait()}P.coul=cl;return fait('🎨  Couleur changée')}}}
+  /* 5c. le style dit seul, même avec « exécuter » : « en ligne », « en bâtons », « mets-le en barres » */
+  {const k=lpTypeDe(t);if(k&&/\b(en|sous forme)\b/.test(t)&&!/\b(de|du|des|pour|avec|sur)\b/.test(t)){const reste=t.replace(/\b(histogrammes?|colonnes?|batons?|barres?|aires?|camembert|anneau|donut|beignet|combine|combinee|tableau|courbes?|graphiques?)\b/g,' ').replace(FILL,' ').replace(/\s+/g,' ').trim();
+    if(!reste){const Lx=[...pan].reverse().find(x=>x.type!=='aide');if(Lx&&!(k==='tableau'&&Lx.type==='tableau')){lpConvertir(Lx,k);return true}}}}
   /* 6. changer la période d'un graphique */
   const mp=t.match(/^(?:change|changer|changez|modifie|modifier|modifiez|mets|met|mettre)(?: moi)? (?:la |les )?(?:periode|dates?|duree)(?: (?:du|de la|des|de ce|de cette))?(?: (?:graphique|courbe|tableau|camembert))?(?: (?:numero |n )?(\d+|un|deux|trois|quatre|premier|deuxieme))? (?:en|sur|a|pour|de)\b(.*)$/);
   if(mp){const n=mp[1]?(/^\d+$/.test(mp[1])?+mp[1]:LP_NB[mp[1]]||ORD[mp[1]]):pan.length,per=(LP_PER.find(x=>x[0].test(mp[2]))||[])[1];
     if(!per){lpDemander({wait:'periode2',n},'Quelle période ? Une semaine, un mois, trois mois, six mois ou cette année ?');return true}
     lpMorceauG1('graphique '+n+' '+per+' exécuter');return true}
   /* 7. imprimer / exporter / enregistrer / télécharger / partager */
-  if(/^(imprime|imprimer|imprimez|impression)\b/.test(t)||(/\bpdf\b/.test(t)&&/^(enregistre|enregistrer|enregistrez|exporte|exporter|exportez|telecharge|telecharger|telechargez|sauvegarde|sauvegarder|sauvegardez|fais|faire|faites|genere|generer|generez|cree|creer|creez|produis|envoie|envoyer|envoyez|donne|donnez|sors|sortez|convertis|mets|met|mettre)\b/.test(t))){setTimeout(()=>{try{window.print()}catch(e){}},200);return fait('🖨  Pour un PDF, choisis « Enregistrer au format PDF »')}
+  if(/^(imprime|imprimer|imprimez|impression)\b/.test(t)||(/\bpdf\b/.test(t)&&/^(enregistre|enregistrer|enregistrez|exporte|exporter|exportez|telecharge|telecharger|telechargez|sauvegarde|sauvegarder|sauvegardez|fais|faire|faites|genere|generer|generez|cree|creer|creez|produis|envoie|envoyer|envoyez|donne|donnez|sors|sortez|convertis|mets|met|mettre)\b/.test(t))){lpImprimer();return fait('🖨  Impression du graphique seul. Pour un PDF, choisis « Enregistrer au format PDF »')}
   if(/^(partage|partager|partagez|envoie|envoyer|envoyez)\b/.test(t)&&/\b(graphique|tableau|courbe|ecran|ca)\b/.test(t)){lpInfo('Partager','Le partage direct n’existe pas encore. Je peux <b>enregistrer en image</b> ou <b>télécharger le tableau</b>, puis tu l’envoies toi-même. Dis « exporte en image » ou « télécharge le tableau ».','Le partage direct n’existe pas encore. Dis exporte en image, ou télécharge le tableau.');return true}
   if(/^(exporte|exporter|exportez|enregistre|enregistrer|enregistrez|telecharge|telecharger|telechargez|sauvegarde|sauvegarder|sauvegardez)\b/.test(t)&&/\b(image|graphique|courbe|tableau|png|csv|excel|photo|ecran|camembert|ca)\b/.test(t)){
     const num=lpNumero(t),P=num?pan[num-1]:last();if(!P){lpNotif('Rien à enregistrer pour l’instant',false);return fait()}
@@ -4908,6 +5007,15 @@ function pageLaboPlus(){
   .lpactu{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #000;cursor:pointer;z-index:3;box-shadow:0 0 0 1px currentColor}
   #lppTip{position:fixed;display:none;z-index:60;max-width:320px;background:#050505;color:#e6e6e6;border:1px solid #39ff14;padding:6px 9px;font-size:12px;white-space:pre-line;pointer-events:none}
   @media (orientation:landscape) and (pointer:coarse){body:has(#lppEcran) header.top{display:none}}.lpleg{font-size:12px;color:#ccc;margin-bottom:2px}
+  body.lpImp #lppEcran{left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:1000px;height:690px}
+  body.lpImp #lppBarre,body.lpImp .lpinfo,body.lpImp #lppTip,body.lpImp .lpmemo,body.lpImp header.top,body.lpImp #newsBar,body.lpImp #lppNotif,body.lpImp .lpHint{display:none!important}
+  @page{size:A4 landscape;margin:8mm}
+  @media print{html,body{background:#000!important;height:auto!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body *{visibility:hidden!important}
+    body.lpImp #lppEcran,body.lpImp #lppEcran *{visibility:visible!important}
+    body.lpImp #lppEcran{position:absolute!important;left:0!important;top:0!important;width:1000px!important;height:690px!important;zoom:1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body.lpImp #lppBarre,body.lpImp .lpinfo,body.lpImp #lppTip,body.lpImp .lpmemo,body.lpImp #lppNotif,body.lpImp #lppBoutons{display:none!important}
+    body.lpImp #lppSortie{padding:0!important;height:100%!important}body.lpImp #lppGrille{height:100%!important}}
   .lpt{width:100%;border-collapse:collapse;font-size:12px}.lpt th{position:sticky;top:0;background:#000;color:#39ff14;text-align:left;border-bottom:1px solid #1f6f12;padding:3px 6px}.lpt th.num{text-align:right}.lpt td{padding:2px 6px;border-bottom:1px solid #111;color:#ddd}
   </style>
   <div id="lppEcran"><div id="lppTip"></div><div id="lppSortie"></div>
