@@ -4016,6 +4016,7 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>tableau de la BIAT sur 20 séances</td><td>tableau de chiffres (colonnes et lignes à ajouter)</td></tr>
 <tr><td>quels sont les secteurs du marché · donne-moi, cite-moi, liste-moi les catégories</td><td>tableau des secteurs (secteur = catégorie = branche = domaine = famille) · « courbe du secteur banques depuis janvier » : toutes les valeurs du secteur</td></tr>
 <tr><td>un ordre mal compris</td><td>jamais d’erreur sèche : le Labo Plus te propose ce qu’il a cru comprendre et un petit menu (dis le numéro)</td></tr>
+<tr><td>palmarès 2026 · classement 2025 · top 10 de 2026 · les pires de 2026</td><td>classement des valeurs selon leur performance sur l’année (barres) ; dis ensuite « transforme ça en courbe »</td></tr>
 <tr><td>transforme ça en graphique · mets-le en barres · en camembert</td><td>change le dernier tableau ou graphique affiché en un autre type (sans type précis, le Labo Plus te propose la liste)</td></tr>
 <tr><td>qu’est-ce que tu peux faire ? · quels sont les types de graphiques ?</td><td>le Labo Plus répond à l’écran et à voix haute (type = sorte = genre = forme ; graphique = courbe = diagramme)</td></tr>
 <tr><td>courbe de la BIAT en rouge et de l’ATB en bleu</td><td>choix des couleurs : rouge, bleu, vert, jaune, orange, violet, rose, blanc, cyan, turquoise, gris, marron, doré — données aux valeurs dans l’ordre cité, sur tous les types</td></tr>
@@ -4514,6 +4515,23 @@ lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNor
         if(c==='4'){LPP.menu=null;LPP.msg='';lpMorceauMenu('mémo');return}
         if(c==='2'){LPP.menu={t:Date.now(),wait:'valeur'};LPP.msg='<span style="color:#ffd400">De quelle valeur ? Dis son nom (par exemple « BIAT »).</span>';lpRendreSortie();return}}
       else LPP.menu=null}}catch(e){console.warn(e)}lpMorceauMenu(brut)};
+/* ---------- Vocabulaire de l'application : « palmarès 2026 », « classement », « top 10 », « les pires de 2025 » ----------
+   Palmarès = classement des valeurs selon leur performance sur une année (comme la rubrique de l'accueil). */
+const LP_NB_MOTS={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,douze:12};
+function lpPalmares(m){const t=lpNorm(m).replace(/\bexecut[a-z]*\s*$/,'').trim();if(t.split(' ').length>12)return false;
+  const pire=/\b(pires?|moins performantes?|plus mauvaises?|plus mauvais|derniers?|perdants?|plus fortes? baisses?|baisses?)\b/.test(t);
+  if(!/\b(palmares|classement|classements|top|meilleures?|plus performantes?|gagnants?|hausses?|plus fortes? hausses?)\b/.test(t)&&!pire)return false;
+  if(/\b(courbe|tableau|camembert|histogramme)\b/.test(t)&&lpActions(t).length)return false;   // « courbe de la BIAT » : pas un palmarès
+  const ys=palYears(),cur=D[LAST].slice(0,4),ym=t.match(/\b(20\d\d)\b/),y=ym?ym[1]:cur;
+  if(!ys.includes(y)){LPP.msg=`<span style="color:#ffd400">Je n’ai pas les données de ${esc(y)}. Le palmarès existe pour : <b style="color:#39ff14">${ys.join(' · ')}</b>. Dis par exemple « palmarès ${cur} ».</span>`;LPP.txt='';lpRendreSortie();lpNotif('❓  Quelle année ?',false);return true}
+  let N=5;const nm=t.match(/\b(?:top|les|des)\s+(\d{1,2}|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze)\b/);if(nm)N=Math.max(1,Math.min(12,+nm[1]||LP_NB_MOTS[nm[1]]||5));
+  const last=D.map((d,i)=>d.slice(0,4)===y?i:-1).filter(i=>i>=0).pop(),first=D.findIndex(d=>d.slice(0,4)===y),base=first-1;
+  const L=TRADABLE.map(n=>{const c=S(n).c,e=lastIdx(c,last),b=base>=0?lastIdx(c,base):-1;if(b<0||e<=b||c[e]==null||c[b]==null||c[b]<=0)return null;return{n,perf:c[e]/c[b]-1}}).filter(Boolean).sort((a,b)=>pire?a.perf-b.perf:b.perf-a.perf).slice(0,N);
+  if(!L.length){lpNotif('Pas assez de données pour ce palmarès',false);return true}
+  lpAjouterPanneau({type:'courbe',style:'barres',series:L.map(x=>x.n),d0:D[first],d1:D[last],calc:'',pos:null});
+  LPP.dernier=(pire?'les '+N+' moins bonnes valeurs de ':'palmarès ')+y;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('🏆  '+(pire?'Classement ':'Palmarès ')+y);return true}
+const lpMorceauPal=lpMorceau;
+lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim());if(m&&!LPP.formAtt&&!LPP.parle&&!LPP.menu&&!LPP.conv&&lpPalmares(m)){LPP.choix=null;return}}catch(e){console.warn(e)}lpMorceauPal(brut)};
 /* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
 function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
   const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
