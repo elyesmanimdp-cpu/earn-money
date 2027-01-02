@@ -4289,7 +4289,7 @@ function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now
     if(!C||(C.type!=='courbe'&&C.type!=='seance'))return lpNonCompris(ordre,'Pas de courbe à compléter');if(!n)return demander();
     noms.forEach(x=>{if(!C.series.includes(x))C.series.push(x)});if(C.type==='seance'){C.pts=null;C.charge=0}LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif(`➕  ${noms.join(', ')} ajouté à la courbe`);return}
   // camembert des volumes
-  if(/\b(camembert|disque|secteur|secteurs|repartition|circulaire)\b/.test(t)){
+  if(/\b(camembert|disque|secteur|secteurs|repartition|circulaire)\b/.test((sp0=>sp0?t.replace(sp0.phrase,' '):t)(lpSecteurPhrase(t)))){
     const L=noms.length?noms:(([...LPP.pan].reverse().find(x=>x.type==='courbe')||{}).series||[]);if(L.length<2){if(!L.length)return demander();return lpNonCompris(ordre,'Il faut au moins deux valeurs pour un camembert')}
     const bo=lpBornes(L[0],dt,p,21);if(!bo)return lpNonCompris(ordre,'Pas de cours sur ces dates');
     lpAjouterPanneau({type:'camembert',series:L,d0:D[bo[0]],d1:D[bo[1]],pos:null});LPP.dernier=ordre;LPP.txt='';lpRendreSortie();lpNotif('◔  Camembert ajouté');return}
@@ -4305,6 +4305,50 @@ const lpExecuterBase=lpExecuter;
 lpExecuter=function(){const av=LPP.pan.map(p=>JSON.stringify([p.series,p.d0,p.d1,p.mm,p.ind,p.actus])),n0=LPP.pan.length;lpExecuterBase();
   const plein=LPP.pan.find(x=>x.pos==='plein');if(!plein)return;const touche=LPP.pan.find((p,i)=>i<n0&&av[i]!==JSON.stringify([p.series,p.d0,p.d1,p.mm,p.ind,p.actus]));
   if(touche&&touche!==plein){plein.pos=null;lpRendreSortie()}};
+/* Analyse en arrière-plan : l'ordre du client est exécuté tel quel. Si le graphique obtenu est chargé (trop de courbes),
+   le Labo Plus PROPOSE un second graphique plus clair ; il ne s'affiche que si le client dit « oui ». */
+function lpAnalyse(){try{
+  const P=LPP.pan[LPP.pan.length-1];if(!P||P._an||P.type!=='courbe'||(P.series||[]).length<7)return;P._an=1;
+  const A=D.findIndex(d=>d>=P.d0);let b=D.length-1;while(b>0&&D[b]>P.d1)b--;
+  const perf=P.series.map(n=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;return{n,v:c[a]?c[z]/c[a]-1:null}}).filter(x=>x.v!=null&&isFinite(x.v)).sort((x,y)=>y.v-x.v);
+  if(perf.length<7)return;
+  const pick=[...perf.slice(0,3),...perf.slice(-3)].map(x=>x.n),N=P.series.length;
+  LPP.prop={t:Date.now(),go(){lpAjouterPanneau({type:'courbe',series:pick,d0:P.d0,d1:P.d1,calc:'',pos:null});LPP.dernier='les 3 meilleures et les 3 moins bonnes valeurs';LPP.msg='';LPP.txt='';lpRendreSortie();lpNotif('▶  Graphique plus clair ajouté')}};
+  LPP.msg=`<span style="color:#39ff14">💡 Ce graphique est chargé (${N} courbes). Pour plus de clarté : les 3 meilleures et les 3 moins bonnes valeurs sur la même période. Dis « oui » pour l’afficher, « non » pour ignorer.</span>`;
+  lpRendreSortie();lpNotif('💡  Proposition : un graphique plus clair. Dis « oui »')}catch(e){console.warn(e)}}
+const lpMorceauBase=lpMorceau;
+lpMorceau=function(brut){const t=lpNorm(String(brut||'')).trim();
+  if(LPP.prop){if(Date.now()-LPP.prop.t>120000)LPP.prop=null;
+    else if(/^(oui|ok|d accord|vas y|affiche|affiche le|montre|montre le|oui merci|oui affiche|oui montre)$/.test(t)){const pr=LPP.prop;LPP.prop=null;pr.go();return}
+    else if(/^(non|non merci|pas besoin|laisse|ignore)$/.test(t)){LPP.prop=null;LPP.msg='';lpRendreSortie();lpNotif('Proposition ignorée');return}}
+  lpMorceauBase(brut);setTimeout(lpAnalyse,0)};
+/* ---------- Secteurs / catégories du marché dans le Labo Plus ----------
+   « secteur », « catégorie », « branche », « domaine », « famille » veulent dire la même chose.
+   « courbe du secteur banques depuis janvier » : toutes les valeurs du secteur ; « quels sont les secteurs du marché » : tableau des secteurs. */
+const LP_SECT_MOTS='(?:secteurs?|categories?|branches?|domaines?|familles?|sectoriel(?:le)?s?)';
+const LP_SECT_ALIAS={'Banques':['banque','bancaire'],'Leasing':['leasing','location'],'Assurances':['assurance'],'Sociétés d\'investissement':['investissement','sicav','societes? d investissement'],
+  'Agroalimentaire':['agro','alimentaire','agricole'],'Distribution':['distribution','commerce','grande distribution'],'Automobile':['automobile','auto'],'Matériaux de construction':['materiaux','construction','ciment','batiment'],
+  'Industrie':['industri'],'Technologies et télécoms':['technolog','telecom','informatique','tech'],'Santé':['sante','pharma','medical'],'Immobilier':['immobili'],'Transport et services':['transport','service']};
+function lpSecteurPhrase(t){for(const k of Object.keys(SECTEURS)){const al=(LP_SECT_ALIAS[k]||[]).concat([lpNorm(k).replace(/s$/,'')]);
+    const re=new RegExp('\\b'+LP_SECT_MOTS+'(?: d activite)?(?: (?:de la|de l|de|du|des|d|la|le|les|l|en|sur))* (?:'+al.join('|')+')[a-z]*','');
+    const m=t.match(re);if(m)return{k,phrase:m[0]}}return null}
+const lpActionsBase=lpActions;
+lpActions=function(t){const sp=lpSecteurPhrase(t);if(!sp)return lpActionsBase(t);
+  const reste=t.replace(sp.phrase,' ').replace(/\s+/g,' ');let autres=[];try{autres=lpActionsBase(reste)}catch(e){}
+  return [...new Set([...SECTEURS[sp.k].filter(n=>DATA.stocks[n]),...autres])]};
+function lpSecteursCmd(m){const t=lpNorm(m);if(t.split(' ').length>14||lpSecteurPhrase(t))return false;
+  if(!new RegExp('\\b'+LP_SECT_MOTS+'\\b').test(t)||!/\b(quel|quels|quelle|quelles|liste|donne|donnez|affiche|afficher|montre|montrer|cite|citer|tableau)\b/.test(t)||/\b(courbe|graphique|camembert|disque)\b/.test(t))return false;
+  const an=D[LAST>=0?D.length-1:0],a0=D.findIndex(d=>d.slice(0,4)===D[D.length-1].slice(0,4));
+  lpAjouterPanneau({type:'secteurs',series:[],d0:D[Math.max(0,a0)],d1:D[D.length-1],pos:null});LPP.dernier=m;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('▦  Secteurs du marché affichés');return true}
+const lpMorceauSect=lpMorceau;
+lpMorceau=function(brut){const m=lpCorriger(String(brut||'').trim());try{if(m&&!LPP.formAtt&&!LPP.choix&&lpSecteursCmd(m))return}catch(e){console.warn(e)}lpMorceauSect(brut)};
+const lpDessinerSect=lpDessiner;
+lpDessiner=function(P,el){if(P.type!=='secteurs')return lpDessinerSect(P,el);
+  const A=D.findIndex(d=>d>=P.d0),b=D.length-1,rows=Object.entries(SECTEURS).map(([k,L])=>{const v=L.filter(n=>DATA.stocks[n]).map(n=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;return c[a]?c[z]/c[a]-1:null}).filter(x=>x!=null&&isFinite(x));
+    return{k,n:L.length,m:v.length?v.reduce((s,x)=>s+x,0)/v.length:null}}).sort((x,y)=>(y.m??-9)-(x.m??-9));
+  el.innerHTML=`<div style="height:100%;overflow:auto"><table class="lpt"><thead><tr><th>Secteur</th><th class="num">Valeurs</th><th class="num">Variation moyenne depuis le ${dfr(P.d0)}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.k)}</td><td class="num">${r.n}</td><td class="num ${r.m>0?'up':r.m<0?'down':''}">${r.m==null?'–':pct(r.m)}</td></tr>`).join('')}</tbody></table><div style="color:#8a8a8a;font-size:12px;margin-top:6px">Dis par exemple : « courbe du secteur banques depuis le début de l’année ».</div></div>`};
+const lpTitreSect=lpTitre;
+lpTitre=function(P,i){return P.type==='secteurs'?`<span class="lpn">${i+1}</span> Secteurs du marché`:lpTitreSect(P,i)};
 /* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
 function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
   const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
