@@ -2727,15 +2727,26 @@ function btInit(){
   <div class="toolbar"><label>Budget (DT) <input type="number" id="btBud" value="40000" min="1" step="1000" style="width:110px"></label>
   <label>Achat <input type="date" id="btA" value="${D[Math.max(0,LAST-250)]}" min="${D[0]}" max="${D[LAST]}" style="width:auto"></label>
   <label>Vente <input type="date" id="btB" value="${D[LAST]}" min="${D[0]}" max="${D[LAST]}" style="width:auto"></label>
-  <label>Choix <select id="btMode"><option value="t">Des titres</option><option value="s">Un secteur entier</option></select></label></div>
+  <label>Choix <select id="btMode"><option value="t">Des titres</option><option value="s">Un secteur entier</option></select></label>
+  <label id="btRepL">Répartition <select id="btRep"><option value="p">En pourcentage</option><option value="q">Par nombre d’actions</option></select></label></div>
   <div id="btSel" style="margin:8px 0"></div>
-  <div class="toolbar"><button class="btn small primary" id="btGo">Calculer</button><span class="muted" style="font-size:12px">Parts en pourcentage (total 100). Si elles sont laissées vides, le budget est réparti à parts égales.</span></div>
+  <div class="toolbar"><button class="btn small primary" id="btGo">Calculer</button><button class="btn small" id="btPf" type="button">Reprendre mon portefeuille actuel</button><span class="muted" style="font-size:12px" id="btHint">Parts en pourcentage (total 100). Si elles sont laissées vides, le budget est réparti à parts égales.</span></div>
   <div id="btRes" style="margin-top:10px"></div>
   <div class="muted" style="font-size:12px;margin-top:8px">Outil de formation et d’analyse. Ne constitue pas un conseil en investissement. Impôts non comptés.</div></div></details>`;
   const sel=$('btSel');
   const rempli=()=>{if($('btMode').value==='s'){sel.innerHTML=`<select id="btSec">${secs.map(k=>`<option>${esc(k)}</option>`).join('')}</select> <span class="muted" style="font-size:12px">tous les titres du secteur, à parts égales</span>`}
-    else{sel.innerHTML=`<div id="btL"></div><button class="btn small" id="btAdd">+ Ajouter un titre</button>`;const ajoute=()=>{const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin-bottom:4px;align-items:center';d.innerHTML=`<select class="btN">${noms.map(n=>`<option>${esc(n)}</option>`).join('')}</select><input type="number" class="btP" min="0" max="100" step="1" placeholder="%" style="width:70px"><button class="btn small btX" type="button">×</button>`;d.querySelector('.btX').onclick=()=>d.remove();$('btL').appendChild(d)};$('btAdd').onclick=ajoute;ajoute()}};
-  $('btMode').onchange=rempli;rempli();
+    else{sel.innerHTML=`<div id="btL"></div><button class="btn small" id="btAdd">+ Ajouter un titre</button>`;const ajoute=()=>{const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin-bottom:4px;align-items:center';d.innerHTML=`<select class="btN">${noms.map(n=>`<option>${esc(n)}</option>`).join('')}</select><input type="number" class="btP" min="0" step="1" placeholder="${$('btRep').value==='q'?'nombre':'%'}" style="width:84px"><button class="btn small btX" type="button">×</button>`;d.querySelector('.btX').onclick=()=>d.remove();$('btL').appendChild(d)};$('btAdd').onclick=ajoute;ajoute()}};
+  const majRep=()=>{const q=$('btRep').value==='q';document.querySelectorAll('.btP').forEach(x=>{x.placeholder=q?'nombre':'%';if(!q&&+x.value>100)x.value=100});const h=$('btHint');if(h)h.textContent=q?'Nombre d’actions achetées pour chaque titre. Le budget reste le capital de départ : ce qui n’est pas dépensé reste en liquidités.':'Parts en pourcentage (total 100). Si elles sont laissées vides, le budget est réparti à parts égales.'};
+  $('btRep').onchange=majRep;$('btMode').onchange=()=>{$('btRepL').style.display=$('btMode').value==='s'?'none':'';rempli()};rempli();
+  $('btPf').onclick=()=>{const res=$('btRes'),AC=acct(),ps=positions(AC,LAST).filter(x=>DATA.stocks[x.n]);
+    if(!ps.length){res.innerHTML='<span class="muted">Ton portefeuille ne contient aucun titre pour le moment.</span>';return}
+    $('btMode').value='t';$('btMode').onchange();$('btRep').value='q';$('btRep').onchange();
+    $('btL').innerHTML='';
+    ps.forEach(x=>{$('btAdd').click();const r=$('btL').lastElementChild;r.querySelector('.btN').value=x.n;r.querySelector('.btP').value=x.q});
+    const ia=D.findIndex(d=>d>=$('btA').value);let cout=0;
+    if(ia>=0)ps.forEach(x=>{const pa=btPrix(x.n,ia);if(pa!=null){const c=x.q*pa;cout+=c+feeParts(AC,c,false).f}});
+    $('btBud').value=Math.max(1000,Math.ceil(cout/1000)*1000);
+    $('btGo').click();const n=$('btRes');n.insertAdjacentHTML('afterbegin','<div class="muted" style="font-size:12px;margin-bottom:6px">Simulation de ton portefeuille actuel : mêmes titres et mêmes quantités, achetés à la date d’achat choisie. Le budget est ajusté au coût de l’achat. Change les dates ou les quantités puis clique sur Calculer.</div>')};
   $('btGo').onclick=()=>{
     const res=$('btRes'),bud=+$('btBud').value,da=$('btA').value,db=$('btB').value;
     if(!(bud>0)){res.innerHTML='<span class="muted">Mets un budget.</span>';return}
@@ -2744,18 +2755,22 @@ function btInit(){
     let L=[];
     if($('btMode').value==='s'){const k=$('btSec').value;L=SECTEURS[k].filter(n=>DATA.stocks[n]).map(n=>({n,p:null}))}
     else{document.querySelectorAll('#btL > div').forEach(d=>{const n=d.querySelector('.btN').value,v=d.querySelector('.btP').value;L.push({n,p:v===''?null:+v})})}
+    const parQ=$('btMode').value==='t'&&$('btRep').value==='q';
     const vus={};L=L.filter(x=>!vus[x.n]&&(vus[x.n]=1));
     if(!L.length){res.innerHTML='<span class="muted">Choisis au moins un titre.</span>';return}
-    const fixes=L.filter(x=>x.p!=null),libres=L.filter(x=>x.p==null),tf=fixes.reduce((t,x)=>t+x.p,0);
+    if(parQ){if(L.some(x=>!(x.p>0))){res.innerHTML='<span class="muted">Indique un nombre d’actions pour chaque titre.</span>';return}}
+    else{const fixes=L.filter(x=>x.p!=null),libres=L.filter(x=>x.p==null),tf=fixes.reduce((t,x)=>t+x.p,0);
     if(tf>100.001){res.innerHTML='<span class="muted">Le total des parts dépasse 100 %.</span>';return}
-    libres.forEach(x=>x.p=libres.length?(100-tf)/libres.length:0);
+    libres.forEach(x=>x.p=libres.length?(100-tf)/libres.length:0)}
     const AC=acct(),rows=[];let inv=0,val=0,reste=0,fr=0,ignores=[];
     L.forEach(x=>{const pa=btPrix(x.n,ia),pv=btPrix(x.n,ib),S=DATA.stocks[x.n],prem=S.c.findIndex(v=>v!=null);
-      if(pa==null||pv==null||prem>ia){ignores.push(x.n);reste+=bud*x.p/100;return}
-      const part=bud*x.p/100;let q=Math.floor(part/pa);while(q>0&&q*pa+feeParts(AC,q*pa,false).f>part)q--;const co=q*pa,va=q*pv,fa=q?feeParts(AC,co,false).f:0,fs=q?feeParts(AC,va,false).f:0;reste+=part-co-fa;inv+=co;val+=va-fs;fr+=fa+fs;rows.push({n:x.n,p:x.p,pa,pv,q,co,va,fa,fs})});
+      if(pa==null||pv==null||prem>ia){ignores.push(x.n);reste+=parQ?0:bud*x.p/100;return}
+      const part=parQ?0:bud*x.p/100;let q;if(parQ)q=Math.floor(x.p);else{q=Math.floor(part/pa);while(q>0&&q*pa+feeParts(AC,q*pa,false).f>part)q--}const co=q*pa,va=q*pv,fa=q?feeParts(AC,co,false).f:0,fs=q?feeParts(AC,va,false).f:0;reste+=parQ?-(co+fa):part-co-fa;inv+=co;val+=va-fs;fr+=fa+fs;rows.push({n:x.n,p:x.p,pa,pv,q,co,va,fa,fs})});
     const tim=2*(+AC.stamp||0);fr+=tim;
     if(!rows.length){res.innerHTML='<span class="muted">Aucun de ces titres n’était coté à la date d’achat.</span>';return}
+    if(parQ){reste+=bud;const T=rows.reduce((t,r)=>t+r.co,0)||1;rows.forEach(r=>r.p=r.co/T*100)}
     const fin=val+reste-tim,g=fin-bud;
+    if(parQ&&reste<-0.0005){res.innerHTML=`<span class="muted">Le coût de l’achat (frais compris) dépasse le budget de ${dt(-reste)}. Réduis le nombre d’actions ou augmente le budget.</span>`;return}
     res.innerHTML=`<div class="grid g4"><div class="card kpi"><div class="l">Budget de départ</div><div class="v num">${dt(bud)}</div></div><div class="card kpi"><div class="l">Valeur nette à la vente</div><div class="v num">${dt(fin)}</div></div><div class="card kpi"><div class="l">Résultat</div><div class="v num" style="color:${g>=0?'var(--up)':'var(--down)'}">${g>=0?'+':''}${dt(g)} (${g>=0?'+':''}${nf(2).format(g/bud*100)} %)</div></div><div class="card kpi"><div class="l">Frais (achat et vente)</div><div class="v num">${dt(fr)}</div></div></div>
     <div style="overflow-x:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Titre</th><th style="text-align:right">Part</th><th style="text-align:right">Cours achat</th><th style="text-align:right">Quantité</th><th style="text-align:right">Cours vente</th><th style="text-align:right">Valeur</th><th style="text-align:right">Variation</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}</td><td style="text-align:right">${nf(1).format(r.p)} %</td><td style="text-align:right">${nf(3).format(r.pa)}</td><td style="text-align:right">${r.q}</td><td style="text-align:right">${nf(3).format(r.pv)}</td><td style="text-align:right">${dt(r.va)}</td><td style="text-align:right;color:${r.pv>=r.pa?'var(--up)':'var(--down)'}">${r.pv>=r.pa?'+':''}${nf(2).format((r.pv/r.pa-1)*100)} %</td></tr>`).join('')}</tbody></table></div>
     <div class="muted" style="font-size:12px;margin-top:6px">Achat le ${dfr(D[ia])}, vente le ${dfr(D[ib])}. Non investi : ${dt(reste)}. Frais comptés : commission, Bourse de Tunis, TVA et timbre, comme dans ton portefeuille.${ignores.length?` Titres sans cours à l’achat, laissés en liquidités : ${esc(ignores.join(', '))}.`:''}</div>`}
@@ -4682,10 +4697,11 @@ function essaiInvite(){try{
   $('eiLater').onclick=()=>{try{localStorage.setItem('em_essai_plus_tard_'+ME,'1')}catch(e){}o.remove();try{alertBadge()}catch(e){}};
   $('eiNever').onclick=e=>{e.preventDefault();try{localStorage.setItem(cle,'1')}catch(x){}o.remove()};
 }catch(e){}}
-/* Bouton « Voir / Cacher » sur tous les champs de mot de passe (connexion, choix et changement du mot de passe) */
-function eyePass(){document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.setAttribute('data-eye','1');const w=document.createElement('span');w.style.cssText='position:relative;display:block';i.parentNode.insertBefore(w,i);w.appendChild(i);i.style.paddingRight='64px';
-  const b=document.createElement('button');b.type='button';b.textContent='Voir';b.setAttribute('aria-label','Afficher le mot de passe');b.style.cssText='position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;padding:4px 6px';
-  b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Cacher':'Voir';b.setAttribute('aria-label',v?'Cacher le mot de passe':'Afficher le mot de passe')};w.appendChild(b)})}
+/* Œil gris (afficher / cacher) sur tous les champs de mot de passe (connexion, choix et changement du mot de passe) */
+function eyePass(){const OEIL='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',BARRE='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+  document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.setAttribute('data-eye','1');const w=document.createElement('span');w.style.cssText='position:relative;display:block';i.parentNode.insertBefore(w,i);w.appendChild(i);i.style.paddingRight='44px';
+  const b=document.createElement('button');b.type='button';b.innerHTML=OEIL;b.setAttribute('aria-label','Afficher le mot de passe');b.style.cssText='position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#8a8f98;cursor:pointer;padding:4px;display:flex;align-items:center';
+  b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.innerHTML=v?BARRE:OEIL;b.setAttribute('aria-label',v?'Cacher le mot de passe':'Afficher le mot de passe')};w.appendChild(b)})}
 try{new MutationObserver(eyePass).observe(document.documentElement,{childList:true,subtree:true});eyePass()}catch(e){}
 function route(){if(!ME)return;setTimeout(essaiInvite,1200);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);doLogout();$('authErr').textContent=m;return}}
