@@ -4704,13 +4704,28 @@ function essaiInvite(){try{
   $('eiLater').onclick=()=>{try{localStorage.setItem('em_essai_plus_tard_'+ME,'1')}catch(e){}o.remove();try{alertBadge()}catch(e){}};
   $('eiNever').onclick=e=>{e.preventDefault();try{localStorage.setItem(cle,'1')}catch(x){}o.remove()};
 }catch(e){}}
+/* Alerte « Connexion par empreinte » : affichée UNE SEULE FOIS à chaque client (dès qu'elle a été vue, elle ne revient plus),
+   seulement si son téléphone sait lire l'empreinte et qu'elle n'est pas déjà activée. */
+async function bioInvite(){try{
+  if(!ME||!ONLINE||!sb||location.hash==='#essai'||document.getElementById('bioInv')||document.getElementById('essaiInv'))return;
+  const cle='em_bio_vu_'+ME;if(localStorage.getItem(cle))return;
+  const b=BIO.get();if(b&&b.email===normEmail(ME))return;
+  if(!(await BIO.ok()))return;
+  if(!ME||document.getElementById('essaiInv')||document.getElementById('bioInv'))return;
+  try{localStorage.setItem(cle,'1')}catch(e){}   /* marquée « vue » dès l'affichage : une seule fois */
+  const o=document.createElement('div');o.id='bioInv';o.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+  o.innerHTML=`<div class="card" style="max-width:440px;width:100%;padding:22px;border:1px solid var(--brand)"><div style="font-size:12px;color:var(--brand);letter-spacing:.08em;margin-bottom:6px">NOUVEAU · CONNEXION</div><h3 style="margin:0 0 8px">Ouvrez votre compte avec votre empreinte</h3><p style="margin:0 0 14px;line-height:1.5">Sur ce téléphone, vous pouvez désormais entrer en un geste, avec votre empreinte ou votre visage, sans retaper votre mot de passe. Votre empreinte reste dans votre téléphone : Earn Money ne la reçoit jamais.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="biGo">Activer maintenant</button><button class="btn" id="biClose">Fermer</button></div></div>`;
+  document.body.appendChild(o);
+  $('biGo').onclick=()=>{o.remove();location.hash='#compte'};
+  $('biClose').onclick=()=>o.remove();
+}catch(e){}}
 /* Œil gris (afficher / cacher) sur tous les champs de mot de passe (connexion, choix et changement du mot de passe) */
 function eyePass(){const OEIL='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',BARRE='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
   document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.setAttribute('data-eye','1');const w=document.createElement('span');w.style.cssText='position:relative;display:block';i.parentNode.insertBefore(w,i);w.appendChild(i);i.style.paddingRight='44px';
   const b=document.createElement('button');b.type='button';b.innerHTML=OEIL;b.setAttribute('aria-label','Afficher le mot de passe');b.style.cssText='position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#8a8f98;cursor:pointer;padding:4px;display:flex;align-items:center';
   b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.innerHTML=v?BARRE:OEIL;b.setAttribute('aria-label',v?'Cacher le mot de passe':'Afficher le mot de passe')};w.appendChild(b)})}
 try{new MutationObserver(eyePass).observe(document.documentElement,{childList:true,subtree:true});eyePass()}catch(e){}
-function route(){if(!ME)return;setTimeout(essaiInvite,1200);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
+function route(){if(!ME)return;setTimeout(essaiInvite,1200);setTimeout(bioInvite,2600);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);doLogout();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='publications'||page==='laboplus'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
