@@ -4149,7 +4149,7 @@ function lpInterpCmd(t){
     if(num!=null){if(!LPP.pan[num-1]){lpNotif(`Il n’y a pas de graphique ${num}`,false);return}L=[num-1]}
     else if(/\b(tableau|tableaux|releve|releves)\b/.test(t)){L=LPP.pan.map((x,i)=>(x.type==='tableau'||(x.type==='seance'&&x.vue==='tableau'))?i:-1).filter(i=>i>=0);if(!L.length){lpNotif('Il n’y a pas de tableau à l’écran',false);return}}
     else L=[LPP.pan.length-1]}
-  const txt=L.map(i=>lpInterpP(LPP.pan[i],i)).join(' ')+' Lecture pédagogique de l’écran, pas un conseil d’investissement.';
+  const txt='Si vous voulez arrêter l’interprétation, dites stop. '+L.map(i=>lpInterpP(LPP.pan[i],i)).join(' ')+' Lecture pédagogique de l’écran, pas un conseil d’investissement.';
   LPP.txt='';   /* voix seulement : rien n'est écrit sur l'écran, pour ne pas le charger (le texte ne s'affiche que si la voix n'est pas disponible) */
   if(lpParler(txt))lpNotif('🔊  Interprétation en cours · dis « stop » pour arrêter');else{LPP.msg=`<span style="color:#ffd400">La lecture à voix haute n’est pas disponible sur cet appareil :</span> <span style="color:#e6e6e6">${esc(txt)}</span>`;lpRendreSortie();lpNotif('Voix non disponible : le texte est affiché',false)}}
 /* indicateurs de la page Analyse reconnus dans un ordre */
