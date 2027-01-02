@@ -4477,7 +4477,7 @@ lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNor
        else if(/\b(courbe|graphique)\b/.test(t)&&!/\b(en|dans)\s+(?:un |une |le |la )?(graphique|courbe)\b/.test(t)){const C=[...LPP.pan].reverse().find(x=>x.type==='courbe'||x.type==='camembert');if(C)L=C}}
       if(L&&t.split(' ').length<=16&&!/\bexecut/.test(t)){
         const TYP='(graphique|courbe|histogramme|colonnes?|barres?|aires?|camembert|anneau|donut|combine|tableau)s?';
-        const ref=/\b(ca|cela|ceci|tableau|graphique|meme|dernier|precedent|celui ci|celle ci|ecran)\b/.test(t);
+        const ref=/\b(ca|cela|ceci|tableau|graphique|courbe|camembert|histogramme|barres?|aires?|anneau|colonnes?|meme|dernier|precedent|celui ci|celle ci|ecran)\b/.test(t);
         const mt=t.match(new RegExp('\\b(?:en|dans|sous forme de|sous forme d)\\s+(?:un |une |le |la |l |des |les )?'+TYP+'\\b'))||t.match(new RegExp('\\b'+TYP+' (?:de|du|pour|a partir de|a partir du|d apres|avec) (?:ce|cet|cette|ca|cela|le|la|l)\\b'));
         const nomExact=LP_NOMS().some(n=>{const k=lpNorm(n);return k.length>=3&&(' '+t+' ').includes(' '+k+' ')});
         const verbe=/\b(transforme[a-z]*|convertis[a-z]*|convertir|change[a-z]*|mets|mettre|mettez|met|affiche[a-z]*|montre[a-z]*|fais|faire|refais|passe[a-z]*|donne[a-z]*|veux|voudrais|aimerais|peux|pouvez)\b/.test(t)||/^(en|sous forme)\b/.test(t)||t.split(' ').length<=6;
