@@ -3913,7 +3913,7 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>« ferme le graphique 2 »</td><td>enlève un seul graphique</td></tr>
 <tr><td>« déplace le graphique 1 en haut à gauche »</td><td>positions : en haut / en bas, à gauche / à droite</td></tr>
 <tr><td>« agrandis le graphique 2 » · « réduis le graphique 1 »</td><td>plein écran / un quart de l’écran</td></tr>
-<tr><td>« interprète le graphique 1 » · « interprète le tableau » · « interprète tout »</td><td>lit à voix haute, en faits seulement (cours, variation, plus haut, plus bas, volume, indicateurs affichés), ce qui est à l’écran, sans conseil d’achat ni de vente. « stop » arrête la lecture</td></tr>
+<tr><td>« interprète le graphique 1 » · « interprète le tableau » · « interprète tout »</td><td>interprétation à voix haute de ce qui est à l’écran (tendance, moyennes mobiles, RSI, MACD, volume…), sans rien écrire sur l’écran. Pendant la lecture, dis « stop » pour l’arrêter. Lecture pédagogique, pas un conseil d’investissement</td></tr>
 <tr><td>« annuler »</td><td>annule le dernier changement (un graphique ajouté, un indicateur, une colonne, un tri…), un par un</td></tr>
 <tr><td>ajoute la colonne RSI · colonne MM 50 · colonne plus haut</td><td>ajoute des colonnes au dernier tableau (ou « au tableau 2 ») : cours, variation, volume, capitaux, plus haut, plus bas, amplitude, MM 20/50/100/200, RSI, MACD, signal, ADX, stochastique, OBV, ATR, Bollinger sup./inf.</td></tr>
 <tr><td>enlève la colonne volume</td><td>retire une colonne</td></tr>
@@ -4150,8 +4150,8 @@ function lpInterpCmd(t){
     else if(/\b(tableau|tableaux|releve|releves)\b/.test(t)){L=LPP.pan.map((x,i)=>(x.type==='tableau'||(x.type==='seance'&&x.vue==='tableau'))?i:-1).filter(i=>i>=0);if(!L.length){lpNotif('Il n’y a pas de tableau à l’écran',false);return}}
     else L=[LPP.pan.length-1]}
   const txt=L.map(i=>lpInterpP(LPP.pan[i],i)).join(' ')+' Lecture pédagogique de l’écran, pas un conseil d’investissement.';
-  LPP.txt='';LPP.msg=`<span style="color:#39ff14">🔊  Interprétation :</span> <span style="color:#e6e6e6">${esc(txt)}</span> <span style="color:#8a8a8a">· dis « stop » pour arrêter</span>`;lpRendreSortie();
-  if(!lpParler(txt))lpNotif('La lecture à voix haute n’est pas disponible ici : le texte est affiché',false);else lpNotif('🔊  Interprétation en cours')}
+  LPP.txt='';   /* voix seulement : rien n'est écrit sur l'écran, pour ne pas le charger (le texte ne s'affiche que si la voix n'est pas disponible) */
+  if(lpParler(txt))lpNotif('🔊  Interprétation en cours · dis « stop » pour arrêter');else{LPP.msg=`<span style="color:#ffd400">La lecture à voix haute n’est pas disponible sur cet appareil :</span> <span style="color:#e6e6e6">${esc(txt)}</span>`;lpRendreSortie();lpNotif('Voix non disponible : le texte est affiché',false)}}
 /* indicateurs de la page Analyse reconnus dans un ordre */
 const LP_IND={boll:['Bandes de Bollinger',/\bbollinger\b/],rsi:['RSI (14)',/\brsi\b/],macd:['MACD',/\bmacd\b/],adx:['ADX (14)',/\badx\b/],stoch:['Stochastique',/\bstochastique\b/],obv:['OBV',/\bobv\b/],atr:['ATR (14)',/\batr\b/],vol:['Volume',/\b(?:ajoute|avec|et) (?:le |les )?volumes?\b/],hl:['Plus haut / plus bas du jour',/\bplus hauts? et (?:les? |la )?plus bas\b|\bhauts? et (?:les? |la )?bas\b|\bplus bas et (?:les? |la )?plus hauts?\b/]};
 function lpIndSerie(n){return S(n)}
@@ -4439,7 +4439,7 @@ function essaiRot(){if(!document.getElementById('essaiRotCss')){const st=documen
   @keyframes essaiTourne{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
   #essaiRotBox button{display:block;width:100%;font:inherit;font-size:16px;cursor:pointer;border:1px solid #39ff14;background:#39ff14;color:#000;font-weight:700;padding:13px 16px;border-radius:4px;margin-top:10px}#essaiRotBox button.sec{background:transparent;color:#8a8a8a;border-color:#444;font-weight:400}
 `;document.head.appendChild(st)}
-  if(/FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(navigator.userAgent))return;const q=matchMedia('(max-width:700px) and (orientation:portrait)'),tel=matchMedia('(pointer:coarse)').matches;if(!tel||!q.matches||$('essaiRotBox'))return;
+  if(/FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(navigator.userAgent))return;const q=matchMedia('(max-width:1100px) and (orientation:portrait)'),tel=matchMedia('(pointer:coarse)').matches;if(!tel||!q.matches||$('essaiRotBox'))return;
   const R=document.createElement('div');R.id='essaiRotBox';
   R.innerHTML='<div class="in"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><div class="t">Activez la rotation et tournez votre téléphone</div><div class="d">Vérifiez que la <b style="color:#39ff14">rotation automatique</b> de l’écran est activée, puis mettez le téléphone en <b style="color:#39ff14">paysage</b> (à l’horizontale) pour voir les graphiques en grand.</div><button id="essaiRotOk">Passer en paysage</button><button id="essaiRotNo" class="sec">Continuer à la verticale</button></div>';
   document.body.appendChild(R);const fermer=()=>{R.remove();try{q.removeEventListener('change',auto)}catch(e){}},auto=()=>{if(!q.matches)fermer()};
