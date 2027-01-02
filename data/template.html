@@ -549,11 +549,17 @@ td.up::before,.pill.up::before{content:'▲';margin-right:2px;font-size:.55em;ve
 td.down::before,.pill.down::before{content:'▼';margin-right:2px;font-size:.55em;vertical-align:2px}
 .pill.muted{background:transparent;border:1px solid var(--accent);color:var(--accent)}
 .btn.primary{background:linear-gradient(180deg,#e0b456,#c8962e);color:#1a1304;border-color:transparent}
-#alertBtn svg path{fill:var(--accent);stroke:var(--accent)}
+#alertBtn svg path{fill:#c8962e;stroke:#c8962e}
 @media (max-width:760px){td.num{padding-left:3px;padding-right:3px}td.up::before,td.down::before{font-size:.5em;margin-right:1px}}
 #bBuy::before{content:'▲ ';font-size:.7em}#bSell::before{content:'▼ ';font-size:.7em}
 #bBuy,#bSell{font-size:1.05em;padding:14px}
 #bSell[disabled]{background:transparent;border:1px dashed var(--down);color:var(--down);opacity:.8}
+/* Abonnés Standard : même thème en argent (seuls la cloche et le logo restent dorés) */
+body.std{--accent:#7d8793}
+html.dark body.std{--accent:#c5ccd4}
+body.std .btn.primary{background:linear-gradient(180deg,#e3e7eb,#a9b2bc);color:#14181c}
+/* Boutons verts : vert royal du logo, pour tous les abonnés */
+.btn.buy,.seg button.on,.chip.on,.dBtn.buy{background:#0f5b4a!important;border-color:#1c7a63!important;color:#fff!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
 </head>
@@ -5430,7 +5436,7 @@ function eyePass(){const OEIL='<svg width="22" height="22" viewBox="0 0 24 24" f
   const b=document.createElement('button');b.type='button';b.innerHTML=OEIL;b.setAttribute('aria-label','Afficher le mot de passe');b.style.cssText='position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#8a8f98;cursor:pointer;padding:4px;display:flex;align-items:center';
   b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.innerHTML=v?BARRE:OEIL;b.setAttribute('aria-label',v?'Cacher le mot de passe':'Afficher le mot de passe')};w.appendChild(b)})}
 try{new MutationObserver(eyePass).observe(document.documentElement,{childList:true,subtree:true});eyePass()}catch(e){}
-function route(){if(!ME)return;setTimeout(essaiInvite,1200);setTimeout(()=>bioInvite(0),2600);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
+function route(){if(!ME)return;try{document.body.classList.toggle('std',!isPro())}catch(e){}setTimeout(essaiInvite,1200);setTimeout(()=>bioInvite(0),2600);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);doLogout();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='publications'||page==='laboplus'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
