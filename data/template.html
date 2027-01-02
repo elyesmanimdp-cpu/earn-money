@@ -560,6 +560,10 @@ html.dark body.std{--accent:#c5ccd4}
 body.std .btn.primary{background:linear-gradient(180deg,#e3e7eb,#a9b2bc);color:#14181c}
 /* Boutons verts : vert royal du logo, pour tous les abonnés */
 .btn.buy,.seg button.on,.chip.on,.dBtn.buy{background:#0f5b4a!important;border-color:#1c7a63!important;color:#fff!important}
+/* Cloche : liste compacte */
+#alertPanel .alitem{padding:7px 12px!important;border-bottom:1px solid var(--line);border-radius:0!important}
+#alertPanel .alitem>div:first-child{width:26px!important;height:26px!important;font-size:12px!important}
+#alertPanel .alitem .muted{display:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
 </head>
@@ -3817,9 +3821,13 @@ function openAlerts(){if($('alertPanel')){closeAlerts();return}closeAI();const L
   try{const its=[...p.querySelectorAll('.alitem')];const typ=t=>/opportunité d’achat/.test(t)?'a':/rebond probable/.test(t)?'r':/élan probable/.test(t)?'e':'';its.forEach(x=>x.dataset.t=typ(x.textContent));
     if(its.some(x=>x.dataset.t)){const bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;padding:0 8px 8px;flex-wrap:wrap';
       [['','Tout'],['a','Achats'],['r','Rebonds'],['e','Élans']].forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.className='pill muted';b.style.cssText='cursor:pointer;font:inherit;font-size:12px;padding:3px 10px';
-        b.onclick=e=>{e.stopPropagation();bar.querySelectorAll('button').forEach(z=>{z.style.background='transparent';z.style.color='var(--accent)'});b.style.background='var(--accent)';b.style.color='#1a1304';its.forEach(x=>{x.style.display=(!k||x.dataset.t===k)?'flex':'none'})};
+        b.onclick=e=>{e.stopPropagation();bar.querySelectorAll('button').forEach(z=>{z.style.background='transparent';z.style.color='var(--accent)'});b.style.background='var(--accent)';b.style.color='#1a1304';its.forEach(x=>{x.dataset.f=(!k||x.dataset.t===k)?'1':'0'});alRepli()};
         if(!k){b.style.background='var(--accent)';b.style.color='#1a1304'}bar.appendChild(b)});
       p.insertBefore(bar,p.children[1])}}catch(e){}
+  /* affichage compact : 4 alertes, le reste derrière « Voir les N autres » */
+  try{const its2=[...p.querySelectorAll('.alitem')];let ouvert=false;const more=document.createElement('div');more.style.cssText='text-align:center;padding:10px;color:var(--accent);font-weight:700;font-size:13px;cursor:pointer;border-top:1px solid var(--line)';
+    window.alRepli=()=>{let n=0,cache=0;its2.forEach(x=>{const ok=x.dataset.f!=='0';if(!ok){x.style.display='none';return}n++;const masque=!ouvert&&n>4;x.style.display=masque?'none':'flex';if(masque)cache++});more.style.display=(cache||ouvert&&n>4)?'':'none';more.textContent=ouvert?'Réduire ▴':'Voir les '+cache+' autres alertes ▾'};
+    more.onclick=e=>{e.stopPropagation();ouvert=!ouvert;alRepli()};const foot=p.lastElementChild;p.insertBefore(more,foot);alRepli()}catch(e){}
   p.querySelectorAll('.alitem').forEach(x=>x.onclick=()=>closeAlerts());const ae=p.querySelector('#alEssai');if(ae)ae.addEventListener('click',()=>{try{localStorage.setItem('em_essai_vu_'+ME,'1')}catch(e){}});const po=p.querySelector('#pnOpen');if(po)po.onclick=e=>{e.stopPropagation();openPanier()};setTimeout(()=>document.addEventListener('click',alertOutside,true),0);
   // tout est vu : le compteur repasse à zéro
   const a=acct();if(a){const keys=[...L.sell.map(x=>alertKey(x,'V')),...L.buy.map(x=>alertKey(x,'A')),...L.div.map(x=>alertKey(x,'D')),...L.reb.map(x=>alertKey(x,'R')),...L.elan.map(x=>alertKey(x,'E')),...L.bas2.map(x=>alertKey(x,'B')),...L.mvt.map(x=>alertKey(x,'M'))];const old=(a.alertSeen||[]).filter(k=>k.startsWith(D[SIGI()])||k.startsWith('DIV|'));const nv=[...new Set([...old,...keys])];if(nv.length!==old.length){a.alertSeen=nv;saveAcct(a)}}
@@ -5436,7 +5444,17 @@ function eyePass(){const OEIL='<svg width="22" height="22" viewBox="0 0 24 24" f
   const b=document.createElement('button');b.type='button';b.innerHTML=OEIL;b.setAttribute('aria-label','Afficher le mot de passe');b.style.cssText='position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#8a8f98;cursor:pointer;padding:4px;display:flex;align-items:center';
   b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.innerHTML=v?BARRE:OEIL;b.setAttribute('aria-label',v?'Cacher le mot de passe':'Afficher le mot de passe')};w.appendChild(b)})}
 try{new MutationObserver(eyePass).observe(document.documentElement,{childList:true,subtree:true});eyePass()}catch(e){}
-function route(){if(!ME)return;try{document.body.classList.toggle('std',!isPro())}catch(e){}setTimeout(essaiInvite,1200);setTimeout(()=>bioInvite(0),2600);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
+/* Feuille de bienvenue : une seule fenêtre à la connexion (alertes du jour), les invitations passent après */
+const _essaiInvite0=essaiInvite,_bioInvite0=bioInvite;let _bienv=false;
+essaiInvite=function(){if(_bienv)return;return _essaiInvite0.apply(this,arguments)};
+bioInvite=function(){if(_bienv)return;return bioInvite0(...arguments)};
+function bioInvite0(){return _bioInvite0.apply(this,arguments)}
+function bienvenue(){try{if(!ME||sessionStorage.getItem('em_bienv_'+ME))return;const nb=$('alertNb'),n=nb&&nb.style.display!=='none'?parseInt(nb.textContent)||0:0;if(!n)return;sessionStorage.setItem('em_bienv_'+ME,'1');_bienv=true;
+  const a=acct()||{},nom=esc(a.prenom||a.name||'');const d=document.createElement('div');d.id='bienv';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML=`<div style="width:100%;max-width:520px;background:var(--panel);border-top:3px solid var(--accent);border-radius:20px 20px 0 0;padding:18px 18px 22px"><div style="width:42px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px"></div><b style="font-size:20px;color:var(--accent)">Bonjour${nom?' '+nom:''}</b><div class="muted" style="font-size:13px;margin:2px 0 12px">Voici l’essentiel de la séance du ${dfr(D[LAST])}</div><div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px"><b style="font-size:24px">${n}</b> <span class="muted" style="font-size:13px">alerte${n>1?'s':''} du jour</span></div><button id="bienvOk" style="width:100%;background:#0f5b4a;border:1px solid #1c7a63;color:#fff;border-radius:12px;padding:13px;font-weight:700;font-size:16px;cursor:pointer">Voir mes alertes</button><div id="bienvNon" style="text-align:center;margin-top:12px;color:var(--muted);font-size:14px;cursor:pointer">Plus tard</div></div>`;
+  document.body.appendChild(d);const fin=(ouvre)=>{d.remove();_bienv=false;if(ouvre)setTimeout(openAlerts,50);else{setTimeout(essaiInvite,400);setTimeout(()=>bioInvite(0),1800)}};
+  $('bienvOk').onclick=()=>fin(true);$('bienvNon').onclick=()=>fin(false);d.addEventListener('click',e=>{if(e.target===d)fin(false)})}catch(e){_bienv=false}}
+function route(){if(!ME)return;try{document.body.classList.toggle('std',!isPro())}catch(e){}if(!window.__bv){window.__bv=1;setTimeout(bienvenue,900)}setTimeout(essaiInvite,1200);setTimeout(()=>bioInvite(0),2600);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);doLogout();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
   if((page==='admin'||page==='publications'||page==='laboplus'||page==='client'||page==='scenarios'||page==='apprenti'||page==='visites')&&!isAdmin())page='accueil';
