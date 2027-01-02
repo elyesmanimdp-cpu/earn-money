@@ -552,6 +552,12 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
     <div class="logo authBrand" role="img" aria-label="Earn Money"><span class="brandRing"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="goldA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E3A0"/><stop offset="0.5" stop-color="#D4A93E"/><stop offset="1" stop-color="#A97F22"/></linearGradient></defs><circle class="aRing" pathLength="1" cx="50" cy="50" r="46" fill="none" stroke="url(#goldA)" stroke-width="2.4"/><circle cx="50" cy="50" r="39" fill="none" stroke="url(#goldA)" stroke-width="0.8" opacity="0.6"/><path class="aArrow" pathLength="1" d="M24 66 L40 49 L52 58 L75 31" fill="none" stroke="#F7E3A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle class="aFlash" cx="75" cy="31" r="6" fill="#FFF3C4"/><circle class="aDot" cx="75" cy="31" r="6" fill="url(#goldA)"/></svg></span><b class="brandName">Earn Money</b></div>
     <h1 id="authTitle" style="text-align:center;font-size:17px;margin:2px 0 6px"></h1>
     <p id="authSub" style="white-space:nowrap;font-size:clamp(11px,3.6vw,15px)">Simulateur de formation à la Bourse de Tunis</p>
+    <div id="bioBox" style="display:none;text-align:center;margin-top:14px">
+      <p style="margin:0 0 12px;color:var(--ink);white-space:normal">Bon retour. Confirme avec ton empreinte pour ouvrir ton compte.</p>
+      <button type="button" class="btn primary block" id="bioGo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 11v3a7 7 0 0 1-1 3.6"/><path d="M8 13.5V11a4 4 0 0 1 8 0"/><path d="M5 11a7 7 0 0 1 14 0v1.5"/><path d="M8.5 17.5c.6-1.2 1-2.6 1-4"/><path d="M15 15c-.2 1.8-.7 3.3-1.5 4.7"/><path d="M19 15.5c-.2 1.3-.5 2.5-1 3.6"/></svg>Entrer avec l’empreinte</button>
+      <div class="err" id="bioErr"></div>
+      <button type="button" id="bioOther" style="background:none;border:0;color:var(--brand);cursor:pointer;margin-top:10px;font:inherit;font-size:13px">Utiliser un autre compte ou un mot de passe</button>
+    </div>
     <form id="authForm" autocomplete="on">
       <div id="nameRow" style="display:none">
         <div class="grid g2" style="gap:0 10px">
@@ -1815,7 +1821,7 @@ async function onlineSubmit(){const err=m=>{$('authErr').textContent=m};if(!sb)r
   catch(x){console.warn(x);err('Problème de connexion au serveur. Réessaie dans un instant.')}
   finally{btn.disabled=false}}
 $('themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('em_theme',d?'dark':'light')}catch(e){}try{route()}catch(e){}};
-function doLogout(){emClear();touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);if(sb)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash=''};
+function doLogout(){emClear();touch();try{const u=users();if(u[ME]){u[ME].out=Date.now();saveUsers(u)}}catch(e){}flushSync();clearInterval(hb);const bioOn=!!(sb&&BIO.get());if(sb&&!bioOn)setTimeout(()=>sb.auth.signOut({scope:'local'}),400);ME=null;memUsers=null;setMode(false);try{sessionStorage.removeItem('sb_me')}catch(e){}store.set('sb_remember',null);$('app').style.display='none';$('auth').style.display='grid';$('fPass').value='';location.hash='';if(bioOn)BIO.ok().then(ok=>{if(ok)lockScreen(false);else{BIO.off();sb.auth.signOut({scope:'local'})}})};
 $('logout').onclick=async()=>{const r=avisRang();if(r){try{await avisGate(r)}catch(e){}}doLogout()};
 /* Questionnaire de satisfaction : à la 1re déconnexion, puis une fois après 20 connexions. Questions standards, étoiles dorées, un champ libre. */
 function avisOK(){return !!(ONLINE&&sb)}
@@ -2923,13 +2929,14 @@ function pageCompte(){
       <div class="note">Au moins 6 caractères. Mélange lettres et chiffres pour plus de sécurité.</div>
     </div>
   </div>
+  <div id="bioCard"></div>
   ${notifCard(a)}
   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Confidentialité</h3><p class="muted" style="margin-top:0">Quelles données Earn Money enregistre, pourquoi, et vos droits : <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
   ${a.role==='admin'?'':`<div style="border-top:1px solid var(--line);padding-top:12px;margin-top:6px"><b style="color:var(--down)">Supprimer mon compte</b>${a.delReq?`<p style="margin:4px 0 10px">Demande envoyée le ${new Date(a.delReq).toLocaleDateString('fr-FR')} : votre compte sera supprimé définitivement après validation par l’administrateur, sous 7 jours au plus.</p><button class="btn small" id="delCancel">Annuler ma demande</button>`:`<p class="muted" style="margin:4px 0 10px">Votre demande est envoyée à l’administrateur, qui supprime ensuite définitivement votre compte : fiche, portefeuille fictif, historique et échanges avec l’assistant IA.</p><button class="btn small sell" id="selfDel">Demander la suppression de mon compte</button>
     <div id="delBox" style="display:none;margin-top:10px"><label for="delMotif">Motif de la suppression (facultatif)</label><textarea id="delMotif" rows="3" maxlength="500" placeholder="Dites-nous pourquoi vous partez : cela nous aide à améliorer Earn Money." style="width:100%;resize:vertical"></textarea>
     <label for="delConf" style="margin-top:8px">Pour confirmer, tapez SUPPRIMER</label><input id="delConf" autocomplete="off" style="max-width:220px">
     <div class="err" id="delErr"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn small sell" id="delSend">Envoyer la demande</button><button class="btn small" id="delNo">Annuler</button></div></div>`}${a.delReq&&a.delMotif?`<p class="muted" style="margin:8px 0 0">Motif indiqué : ${esc(a.delMotif)}</p>`:''}</div>`}</div>`;
-  bindNotif();
+  bindNotif();try{bioCard()}catch(e){}
   if($('selfDel'))$('selfDel').onclick=()=>{$('delBox').style.display='';$('selfDel').style.display='none';$('delMotif').focus()};
   if($('delNo'))$('delNo').onclick=()=>{$('delBox').style.display='none';$('selfDel').style.display=''};
   if($('delSend'))$('delSend').onclick=()=>{if($('delConf').value.trim().toUpperCase()!=='SUPPRIMER'){$('delErr').textContent='Tapez SUPPRIMER pour confirmer.';return}
@@ -4722,6 +4729,46 @@ window.addEventListener('storage',e=>{if(e.key==='sb_users'&&ME&&/^#(admin|clien
 document.addEventListener('click',e=>{if(e.target.closest('[data-news]'))return;const r=e.target.closest('[data-go]');if(r)location.hash='#action/'+encodeURIComponent(r.dataset.go)});
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(location.hash.startsWith('#action')&&window._redraw)window._redraw();else if(location.hash==='#accueil')route()},200)});
 
+/* ---------- Empreinte : verrou local sur cet appareil (WebAuthn) ----------
+   L'empreinte ou le visage reste dans le téléphone : le site ne reçoit qu'un « oui » du système.
+   Rien de biométrique n'est envoyé ni enregistré dans la base. Seul l'identifiant de la clé locale est gardé sur l'appareil. */
+const BIO={
+  get(){try{return JSON.parse(localStorage.getItem('em_bio')||'null')}catch(e){return null}},
+  async ok(){try{return !!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}},
+  b64(buf){let s='';new Uint8Array(buf).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},
+  unb64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u},
+  async enable(email){
+    const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Earn Money',id:location.hostname},
+      user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'Earn Money',displayName:'Earn Money'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+    localStorage.setItem('em_bio',JSON.stringify({id:BIO.b64(cred.rawId),email:normEmail(email)}))},
+  async check(){const b=BIO.get();if(!b)throw new Error('none');
+    await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,allowCredentials:[{type:'public-key',id:BIO.unb64(b.id),transports:['internal']}],userVerification:'required',timeout:60000}});return true},
+  off(){try{localStorage.removeItem('em_bio')}catch(e){}}
+};
+function bioUI(lock){
+  const set=(id,v)=>{const e=$(id);if(e)e.style.display=v};
+  set('authForm',lock?'none':'');set('authSwitch',lock?'none':'');set('googleBox',lock?'none':(sb?'block':'none'));
+  document.querySelectorAll('#auth .remRow').forEach(e=>e.style.display=lock?'none':'');
+  set('bioBox',lock?'block':'none')}
+function lockScreen(auto){
+  $('app').style.display='none';$('auth').style.display='grid';bioUI(true);$('bioErr').textContent='';
+  const run=async()=>{$('bioErr').textContent='';
+    try{await BIO.check()}catch(e){$('bioErr').textContent=(e&&e.name==='NotAllowedError')?'Empreinte non reconnue ou annulée. Réessaie.':'Vérification impossible sur cet appareil. Réessaie.';return}
+    bioUI(false);try{await window._bioGo()}catch(e){}
+    if(!ME){bioUI(false)}};
+  $('bioGo').onclick=run;
+  $('bioOther').onclick=async()=>{BIO.off();try{await sb.auth.signOut({scope:'local'})}catch(e){}location.reload()};
+  if(auto)run()}
+async function bioCard(){
+  const box=$('bioCard');if(!box||!ONLINE||!sb)return;if(!(await BIO.ok()))return;
+  const b=BIO.get(),on=!!(b&&b.email===normEmail(ME));
+  box.innerHTML=`<div class="card" style="margin-top:14px"><h3 style="margin-top:0">Connexion par empreinte</h3>
+    <p class="muted" style="margin-top:0">Sur ce téléphone seulement : tu ouvres ton compte avec ton empreinte ou ton visage, sans retaper ton mot de passe. Ton empreinte reste dans le téléphone : Earn Money ne la reçoit jamais et ne l’enregistre pas.</p>
+    ${on?`<p style="margin:0 0 10px"><b>Activée sur cet appareil.</b> Le bouton « Se déconnecter » verrouille alors l’application ; l’empreinte la rouvre.</p><button class="btn" id="bioOff">Désactiver sur cet appareil</button>`:`<button class="btn primary" id="bioOn">Activer l’empreinte sur cet appareil</button>`}
+    <div class="err" id="bioMsg"></div></div>`;
+  if($('bioOn'))$('bioOn').onclick=async()=>{$('bioMsg').textContent='';try{await BIO.enable(ME);toast('Empreinte activée sur cet appareil.');bioCard()}catch(e){$('bioMsg').textContent=(e&&e.name==='NotAllowedError')?'Activation annulée.':'Activation impossible sur cet appareil.'}};
+  if($('bioOff'))$('bioOff').onclick=()=>{BIO.off();toast('Empreinte désactivée sur cet appareil.');bioCard()}}
 async function initOnline(){
   $('authNote').textContent='Chaque nouveau compte reçoit un capital fictif de 40 000 DT pour s\'entraîner, avec les vrais cours de la Bourse de Tunis.';
   $('forgotNote').textContent='Tu vas recevoir un e-mail avec un lien pour choisir un nouveau mot de passe. Besoin d\'aide : '+CONTACT_TEL+'.';
@@ -4737,8 +4784,10 @@ async function initOnline(){
   if(ses&&ses.user&&ses.user.user_metadata&&ses.user.user_metadata.needPass){await preCompte(ses.user);return}
   if(ses&&isGoogleUser(ses.user)){ME=normEmail(ses.user.email);try{await pullAccounts()}catch(_){}
     if(!memUsers||!memUsers[ME]){const ok=await showGoogleProfile(ses.user);if(!ok){ME=null;memUsers=null;return}}}
-  if(ses){try{const a=await openOnline(ses.user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;$('authErr').textContent=accessMsg(st);return}enter()}
-    catch(x){console.warn(x);ME=null;$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}}
+  const go=async()=>{const sx=(await sb.auth.getSession()).data.session;if(!sx)return;try{const a=await openOnline(sx.user);if(ensureExpiry(a))saveAcct(a);const st=accessState(a);if(!st.ok){await sb.auth.signOut({scope:'local'});ME=null;memUsers=null;$('authErr').textContent=accessMsg(st);return}enter()}
+    catch(x){console.warn(x);ME=null;$('authErr').textContent='Problème de connexion au serveur. Recharge la page.'}};
+  window._bioGo=go;
+  if(ses){const bo=BIO.get();if(bo&&bo.email===normEmail(ses.user.email)&&await BIO.ok()){lockScreen(true);return}await go()}
   else{track(signup?'inscription':'connexion');if(last)$('fPass').focus()}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSync()});
 try{if(location.hash!=='#essai'&&(/^\/essai-voix/.test(location.pathname)||/[?&]essai=1(&|$)/.test(location.search)))history.replaceState(null,'',location.pathname+location.search+'#essai')}catch(e){}
