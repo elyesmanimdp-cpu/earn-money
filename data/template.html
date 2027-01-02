@@ -4470,11 +4470,18 @@ lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNor
       if(LPP.conv){if(Date.now()-LPP.conv.t>90000)LPP.conv=null;
         else if(/^(annule|annuler|non|laisse|rien)$/.test(t)){LPP.conv=null;LPP.msg='';lpRendreSortie();lpNotif('Transformation annulée');return}
         else if(t.split(' ').length<=4){const k=lpTypeDe(t)||(/\bgraphique\b/.test(t)?null:null);if(k){const L=LPP.conv.L;LPP.conv=null;lpConvertir(L,k);return}}}
-      const L=LPP.pan[LPP.pan.length-1];
-      if(L&&t.split(' ').length<=12&&!/\bexecut/.test(t)&&/\b(transforme[a-z]*|convertis[a-z]*|convertir|change[a-z]*|mets|mettre|mettez|met|affiche[a-z]*|montre[a-z]*|fais|faire|refais|passe[a-z]*|donne[a-z]*)\b/.test(t)){
-        const ref=/\b(ca|cela|ceci|ce tableau|ce graphique|le tableau|le graphique|le meme|la meme|le|la|les|tout)\b/.test(t)||/\bdernier\b/.test(t);
-        const mt=t.match(/\b(?:en|dans|sous forme de|sous forme d)\s+(?:un |une |le |la |l |des |les )?(graphique|courbe|histogramme|colonnes?|barres?|aires?|camembert|anneau|donut|combine|tableau)s?\b/);
-        if(ref&&mt&&!(lpActions(t)||[]).length){LPP.choix=null;const k=lpTypeDe(mt[1]);if(k)lpConvertir(L,k);else lpProposerTypes(L);return}}}
+      let L=LPP.pan[LPP.pan.length-1];
+      {const num=(()=>{try{return lpNumero(t)}catch(e){return 0}})();
+       if(num&&LPP.pan[num-1])L=LPP.pan[num-1];                                   // « transforme le graphique 2 en barres »
+       else if(/\btableau\b/.test(t)){const T=[...LPP.pan].reverse().find(x=>x.type==='tableau'||x.type==='secteurs');if(T)L=T}   // « le tableau » : le dernier tableau, pas forcément le dernier panneau
+       else if(/\b(courbe|graphique)\b/.test(t)&&!/\b(en|dans)\s+(?:un |une |le |la )?(graphique|courbe)\b/.test(t)){const C=[...LPP.pan].reverse().find(x=>x.type==='courbe'||x.type==='camembert');if(C)L=C}}
+      if(L&&t.split(' ').length<=16&&!/\bexecut/.test(t)){
+        const TYP='(graphique|courbe|histogramme|colonnes?|barres?|aires?|camembert|anneau|donut|combine|tableau)s?';
+        const ref=/\b(ca|cela|ceci|tableau|graphique|meme|dernier|precedent|celui ci|celle ci|ecran)\b/.test(t);
+        const mt=t.match(new RegExp('\\b(?:en|dans|sous forme de|sous forme d)\\s+(?:un |une |le |la |l |des |les )?'+TYP+'\\b'))||t.match(new RegExp('\\b'+TYP+' (?:de|du|pour|a partir de|a partir du|d apres|avec) (?:ce|cet|cette|ca|cela|le|la|l)\\b'));
+        const nomExact=LP_NOMS().some(n=>{const k=lpNorm(n);return k.length>=3&&(' '+t+' ').includes(' '+k+' ')});
+        const verbe=/\b(transforme[a-z]*|convertis[a-z]*|convertir|change[a-z]*|mets|mettre|mettez|met|affiche[a-z]*|montre[a-z]*|fais|faire|refais|passe[a-z]*|donne[a-z]*|veux|voudrais|aimerais|peux|pouvez)\b/.test(t)||/^(en|sous forme)\b/.test(t)||t.split(' ').length<=6;
+        if(ref&&mt&&verbe&&!nomExact){LPP.choix=null;LPP.menu=null;const k=lpTypeDe(mt[1]||mt[2]);if(k&&!(k==='tableau'&&L.type==='tableau'))lpConvertir(L,k);else lpProposerTypes(L);return}}}
   }catch(e){console.warn(e)}lpMorceauConv(brut)};
 const lpDessinerConv=lpDessiner;
 lpDessiner=function(P,el){if(P.type!=='secteurs'||!P.mode)return lpDessinerConv(P,el);
