@@ -2723,7 +2723,7 @@ function btPrix(n,i){const S=DATA.stocks[n];if(!S)return null;const k=lastIdx(S.
 function btInit(){
   const box=$('btBox');if(!box||!isAdmin())return;
   const noms=Object.keys(DATA.stocks).sort(),secs=Object.keys(SECTEURS);
-  box.innerHTML=`<div class="card" style="margin-top:14px"><h3 style="margin-top:0">Et si j’avais investi ? <span class="muted" style="font-size:12px;font-weight:400">simulation sur les cours passés</span></h3>
+  box.innerHTML=`<details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-size:16px;font-weight:700">Et si j’avais investi ? <span class="muted" style="font-size:12px;font-weight:400">simulation sur les cours passés · clique pour ouvrir</span></summary><div style="margin-top:10px">
   <div class="toolbar"><label>Budget (DT) <input type="number" id="btBud" value="40000" min="1" step="1000" style="width:110px"></label>
   <label>Achat <input type="date" id="btA" value="${D[Math.max(0,LAST-250)]}" min="${D[0]}" max="${D[LAST]}" style="width:auto"></label>
   <label>Vente <input type="date" id="btB" value="${D[LAST]}" min="${D[0]}" max="${D[LAST]}" style="width:auto"></label>
@@ -2731,7 +2731,7 @@ function btInit(){
   <div id="btSel" style="margin:8px 0"></div>
   <div class="toolbar"><button class="btn small primary" id="btGo">Calculer</button><span class="muted" style="font-size:12px">Parts en pourcentage (total 100). Si elles sont laissées vides, le budget est réparti à parts égales.</span></div>
   <div id="btRes" style="margin-top:10px"></div>
-  <div class="muted" style="font-size:12px;margin-top:8px">Outil de formation et d’analyse. Ne constitue pas un conseil en investissement. Impôts non comptés.</div></div>`;
+  <div class="muted" style="font-size:12px;margin-top:8px">Outil de formation et d’analyse. Ne constitue pas un conseil en investissement. Impôts non comptés.</div></div></details>`;
   const sel=$('btSel');
   const rempli=()=>{if($('btMode').value==='s'){sel.innerHTML=`<select id="btSec">${secs.map(k=>`<option>${esc(k)}</option>`).join('')}</select> <span class="muted" style="font-size:12px">tous les titres du secteur, à parts égales</span>`}
     else{sel.innerHTML=`<div id="btL"></div><button class="btn small" id="btAdd">+ Ajouter un titre</button>`;const ajoute=()=>{const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin-bottom:4px;align-items:center';d.innerHTML=`<select class="btN">${noms.map(n=>`<option>${esc(n)}</option>`).join('')}</select><input type="number" class="btP" min="0" max="100" step="1" placeholder="%" style="width:70px"><button class="btn small btX" type="button">×</button>`;d.querySelector('.btX').onclick=()=>d.remove();$('btL').appendChild(d)};$('btAdd').onclick=ajoute;ajoute()}};
