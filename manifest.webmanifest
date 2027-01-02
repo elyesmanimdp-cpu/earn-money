@@ -1,7 +1,7 @@
 {
   "name": "Earn Money : simulateur de la Bourse de Tunis",
   "short_name": "Earn Money",
-  "description": "Apprenez la Bourse de Tunis avec 40 000 DT fictifs : vrais cours, analyse, portefeuille, alertes et assistant IA.",
+  "description": "Simulateur de la Bourse de Tunis pour apprendre et analyser les cours : analyse, portefeuille, alertes et assistant IA.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
