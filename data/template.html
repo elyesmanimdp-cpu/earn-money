@@ -44,6 +44,7 @@ a{color:var(--brand)}
 #auth{min-height:100vh;display:grid;place-items:center;align-content:center;padding:16px}
 .auth-card{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px;box-shadow:var(--shadow)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.04em}
+.logo-mark.gold{background:none!important;box-shadow:none!important;border-radius:0!important}
 .logo-mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--brand),#0b3f33);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(15,91,74,.3)}
 .logo-sub{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em}
 @media (max-width:560px){.logo-sub{display:none}}
@@ -655,7 +656,7 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 <!-- ===== Application ===== -->
 <div id="app">
   <header class="top"><div class="top-in">
-    <div class="logo"><div class="logo-mark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h4v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="line-height:1.05"><b style="letter-spacing:.06em">EM</b><span id="proBadge" style="display:none">PRO</span><div class="logo-sub">Earn Money</div></div></div>
+    <div class="logo"><div class="logo-mark gold"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="goldH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E3A0"/><stop offset="0.5" stop-color="#D4A93E"/><stop offset="1" stop-color="#A97F22"/></linearGradient><linearGradient id="fondH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#166b52"/><stop offset="1" stop-color="#05342a"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="url(#fondH)" stroke="url(#goldH)" stroke-width="3"/><circle cx="50" cy="50" r="39" fill="none" stroke="url(#goldH)" stroke-width="0.8" opacity="0.6"/><path d="M24 66 L40 49 L52 58 L75 31" fill="none" stroke="#F7E3A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="31" r="6" fill="url(#goldH)"/></svg></div><div style="line-height:1.05"><b style="letter-spacing:.06em">EM</b><span id="proBadge" style="display:none">PRO</span><div class="logo-sub">Earn Money</div></div></div>
     <nav class="tabs">
       <a href="#accueil" data-p="accueil">Accueil</a>
       <a href="#marche" data-p="marche">Marché</a>
