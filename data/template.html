@@ -4337,7 +4337,7 @@ lpActions=function(t){const sp=lpSecteurPhrase(t);if(!sp)return lpActionsBase(t)
   const reste=t.replace(sp.phrase,' ').replace(/\s+/g,' ');let autres=[];try{autres=lpActionsBase(reste)}catch(e){}
   return [...new Set([...SECTEURS[sp.k].filter(n=>DATA.stocks[n]),...autres])]};
 function lpSecteursCmd(m){const t=lpNorm(m);if(t.split(' ').length>14||lpSecteurPhrase(t))return false;
-  if(!new RegExp('\\b'+LP_SECT_MOTS+'\\b').test(t)||!/\b(quel|quels|quelle|quelles|liste|donne|donnez|affiche|afficher|montre|montrer|cite|citer|tableau)\b/.test(t)||/\b(courbe|graphique|camembert|disque)\b/.test(t))return false;
+  if(!new RegExp('\\b'+LP_SECT_MOTS+'\\b').test(t)||!/\b(quel|quels|quelle|quelles|list[a-z]*|donn[a-z]*|affich[a-z]*|montr[a-z]*|cit[a-z]*|enumer[a-z]*|present[a-z]*|dis|dites|dire|voir|tableau|resume[a-z]*|sont)\b/.test(t)||/\b(courbe|graphique|camembert|disque)\b/.test(t))return false;
   const an=D[LAST>=0?D.length-1:0],a0=D.findIndex(d=>d.slice(0,4)===D[D.length-1].slice(0,4));
   lpAjouterPanneau({type:'secteurs',series:[],d0:D[Math.max(0,a0)],d1:D[D.length-1],pos:null});LPP.dernier=m;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('▦  Secteurs du marché affichés');return true}
 const lpMorceauSect=lpMorceau;
