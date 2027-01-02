@@ -4513,10 +4513,24 @@ lpNonCompris=function(ordre,pourquoi){const t=lpNorm(String(ordre||'')),guess=/\
   LPP.menu={t:Date.now(),guess};LPP.txt='';lpNotif('❓  Dis-moi ce que tu veux',false);
   LPP.msg=`<span style="color:#ffd400">Je n’ai pas bien compris « ${esc(ordre)} ».${guess?' Tu voulais voir <b>les types de graphiques</b> ? Dis « oui ». Sinon,':''} Qu’est-ce que tu veux ? Dis le numéro :</span><br>${LP_MENU.map(([n,x])=>`<b style="color:#39ff14">${n}.</b> ${x}`).join(' &nbsp; ')} <span style="color:#8a8a8a">· ou « annuler »${pourquoi&&!/non compris|non reconnue/i.test(pourquoi)?' · '+esc(pourquoi):''}</span>`;lpRendreSortie()};
 const lpMorceauMenu=lpMorceau;
+/* ---------- Échange guidé : le Labo Plus pose des questions, tu réponds à voix haute, jusqu'à un ordre clair ---------- */
+function lpDemander(M,q){LPP.menu=Object.assign({t:Date.now()},M);LPP.msg='<span style="color:#ffd400">'+esc(q)+'</span> <span style="color:#8a8a8a">· ou « annuler »</span>';lpRendreSortie();try{lpParler(q)}catch(e){}}
+const LP_PER=[[/\b(semaine|7 jours)\b/,'sur une semaine'],[/\b(1 mois|un mois|mois)\b/,'sur un mois'],[/\b(3 mois|trois mois|trimestre)\b/,'sur trois mois'],[/\b(6 mois|six mois|semestre)\b/,'sur six mois'],[/\b(annee|an|debut de l annee|2026)\b/,'depuis le début de l’année'],[/\b(2025)\b/,'en 2025'],[/\b(tout|depuis le debut|toujours|maximum)\b/,'depuis le début']];
+function lpDialogue(M,m,t){
+  if(M.wait==='valeur'){if(/\b(courbe|tableau|camembert)\b/.test(t))return false;lpDemander({wait:'periode',val:m},'Sur quelle période ? Une semaine, un mois, trois mois, six mois ou cette année ?');return true}
+  if(M.wait==='periode'){const p=LP_PER.find(x=>x[0].test(t));if(!p){lpDemander(M,'Je n’ai pas compris la période. Une semaine, un mois, trois mois, six mois ou cette année ?');return true}
+    lpDemander({wait:'type',val:M.val,per:p[1]},'Quel type de graphique : courbe, histogramme, aires ou combiné ? Si tu ne sais pas, dis « courbe ».');return true}
+  if(M.wait==='type'){const k=/\b(histogramme|histo|colonnes?)\b/.test(t)?'histogramme':/\baires?\b/.test(t)?'aires':/\bcombine\b/.test(t)?'combiné':/\b(barres?)\b/.test(t)?'barres':/\b(camembert|anneau)\b/.test(t)?'camembert':/\b(courbe|je ne sais pas|sais pas|au choix|peu importe|ok|oui)\b/.test(t)?'courbe':null;
+    if(!k){lpDemander(M,'Je n’ai pas compris le type. Courbe, histogramme, aires ou combiné ?');return true}
+    LPP.menu=null;LPP.msg='';const val=M.val;lpMorceauMenu(k+' de '+val+' '+M.per+' exécuter');
+    setTimeout(()=>{if(!LPP.menu&&!LPP.choix)lpDemander({wait:'suite',val,per:M.per},'C’est fait. Tu veux la même chose pour une autre valeur ? Dis son nom, ou « non ».')},400);return true}
+  if(M.wait==='suite'){if(/^(non|merci|ca suffit|c est bon|rien)\b/.test(t)){LPP.menu=null;LPP.msg='';lpRendreSortie();lpNotif('D’accord');return true}
+    LPP.menu=null;LPP.msg='';lpMorceauMenu('courbe de '+m+' '+M.per+' exécuter');setTimeout(()=>{if(!LPP.menu&&!LPP.choix)lpDemander({wait:'suite',val:m,per:M.per},'Une autre valeur ? Dis son nom, ou « non ».')},400);return true}
+  return false}
 lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNorm(m);
     if(m&&LPP.menu&&!LPP.formAtt&&!LPP.parle){const M=LPP.menu;if(Date.now()-M.t>90000)LPP.menu=null;
       else if(/^(annule|annuler|non|laisse|rien|stop)$/.test(t)){LPP.menu=null;LPP.msg='';lpRendreSortie();lpNotif('D’accord');return}
-      else if(M.wait==='valeur'&&t.split(' ').length<=5&&!/\b(courbe|tableau|camembert)\b/.test(t)){LPP.menu=null;LPP.msg='';lpMorceauMenu('courbe de '+m+' depuis le début de l’année exécuter');return}
+      else if(M.wait&&t.split(' ').length<=8&&lpDialogue(M,m,t))return;
       else if(t.split(' ').length<=6){let c=null;
         if(M.guess&&/^(oui|ok|d accord|c est ca|exact|voila)$/.test(t))c='1';
         else if(/^(1|un|premier|la premiere|numero 1|numero un)$|\btypes?\b/.test(t))c='1';
@@ -4526,7 +4540,7 @@ lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNor
         if(c==='1'){LPP.menu=null;LPP.msg='';lpMorceauMenu('quels sont les types de graphiques que tu peux fournir');return}
         if(c==='3'){LPP.menu=null;LPP.msg='';lpMorceauMenu('quels sont les secteurs du marché');return}
         if(c==='4'){LPP.menu=null;LPP.msg='';lpMorceauMenu('mémo');return}
-        if(c==='2'){LPP.menu={t:Date.now(),wait:'valeur'};LPP.msg='<span style="color:#ffd400">De quelle valeur ? Dis son nom (par exemple « BIAT »).</span>';lpRendreSortie();return}}
+        if(c==='2'){lpDemander({wait:'valeur'},'De quelle valeur ? Dis son nom, par exemple « BIAT ».');return}}
       else LPP.menu=null}}catch(e){console.warn(e)}lpMorceauMenu(brut)};
 /* ---------- Vocabulaire de l'application : « palmarès 2026 », « classement », « top 10 », « les pires de 2025 » ----------
    Palmarès = classement des valeurs selon leur performance sur une année (comme la rubrique de l'accueil). */
