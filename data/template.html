@@ -4261,7 +4261,7 @@ function lpMiseEnPage(t){if(/\ble mot\b|\bdernier mot\b|\b(supprim|effac)[a-z]* 
   if(/^(redui|reduct|agrandi|ferm|plein ecran|rapetiss|diminu)[a-z]*( le| la| ca| tout| moi)?( en plein ecran)?$/.test(t.trim())){const k=LPP.pan.findIndex(x=>x.pos==='plein');t=t.trim()+' graphique '+(k>=0?k+1:LPP.pan.length||1)}
   if(!/\b(ferm|enlev|retir|supprim|effac|deplac|met|mets|mettre|plac|boug|envoi|agrandi|plein|maximis|grand|redui|reduct|diminu|quart|petit|rapetiss)[a-z]*\s+(?:\S+\s+){0,4}(graphique|graphe|graph|courbe|tableau|camembert|disque|fenetre|cadre)s?\b/.test(t)&&!/\b(premier|deuxieme|troisieme|quatrieme|1er) (graphique|courbe|tableau)\b/.test(t))return false;const verbe=/\b(ferm|enlev|retir|supprim|effac|deplac|met|mets|mettre|plac|boug|envoi|agrandi|plein ecran|maximis|grand|redui|reduct|diminu|quart|petit|rapetiss)/.test(t);
   if(!verbe||!/\b(graphique|graphe|graph|courbe|tableau|camembert|disque|fenetre|cadre)s?\b/.test(t))return false;
-  if(/\b(graphique|graphe|graph|courbe|tableau|camembert|disque|numero)s?\s*$/.test(t))return false;   // le numéro va suivre dans le morceau suivant
+  if(/\b(graphique|graphe|graph|courbe|tableau|camembert|disque|numero)s?\s*$/.test(t)&&lpNumero(t)==null)return false;   // le numéro va suivre dans le morceau suivant
   if(/\b(deplac|met|mets|mettre|plac|boug|envoi)/.test(t)&&!lpPosition(t)&&!/\b(agrandi|redui|ferm)/.test(t))return false;   // la position va suivre
   let num=lpNumero(t);if(num==null){if(!LPP.pan.length){lpNotif('Il n’y a aucun graphique à l’écran',false);return true}num=LPP.pan.length}
   if(/\b(ferm|enlev|retir|supprim|effac)/.test(t)&&!/\b(redui|deplac|agrandi)/.test(t)){if(LPP.pan[num-1]){LPP.pan.splice(num-1,1);lpRendreSortie();lpNotif(`✖  Graphique ${num} fermé`)}else lpNotif(`Il n’y a pas de graphique ${num}`,false);return true}
@@ -4534,7 +4534,7 @@ lpNonCompris=function(ordre,pourquoi){const t=lpNorm(String(ordre||'')),guess=/\
 const lpMorceauMenu=lpMorceau;
 /* ---------- Échange guidé : le Labo Plus pose des questions, tu réponds à voix haute, jusqu'à un ordre clair ---------- */
 function lpDemander(M,q){LPP.menu=Object.assign({t:Date.now()},M);LPP.msg='<span style="color:#ffd400">'+esc(q)+'</span> <span style="color:#8a8a8a">· ou « annuler »</span>';lpRendreSortie();try{lpParler(q)}catch(e){}}
-const LP_PER=[[/\b(semaine|7 jours)\b/,'sur une semaine'],[/\b(1 mois|un mois|mois)\b/,'sur un mois'],[/\b(3 mois|trois mois|trimestre)\b/,'sur trois mois'],[/\b(6 mois|six mois|semestre)\b/,'sur six mois'],[/\b(annee|an|debut de l annee|2026)\b/,'depuis le début de l’année'],[/\b(2025)\b/,'en 2025'],[/\b(tout|depuis le debut|toujours|maximum)\b/,'depuis le début']];
+const LP_PER=[[/\b(semaine|7 jours)\b/,'sur une semaine'],[/\b(3 mois|trois mois|trimestre)\b/,'sur trois mois'],[/\b(6 mois|six mois|semestre)\b/,'sur six mois'],[/\b(1 mois|un mois|mois)\b/,'sur un mois'],[/\b(annee|an|debut de l annee|2026)\b/,'depuis le début de l’année'],[/\b(2025)\b/,'en 2025'],[/\b(tout|depuis le debut|toujours|maximum)\b/,'depuis le début']];
 function lpDialogue(M,m,t){
   if(M.wait==='valeur'){if(/\b(courbe|tableau|camembert)\b/.test(t))return false;lpDemander({wait:'periode',val:m},'Sur quelle période ? Une semaine, un mois, trois mois, six mois ou cette année ?');return true}
   if(M.wait==='periode'){const p=LP_PER.find(x=>x[0].test(t));if(!p){lpDemander(M,'Je n’ai pas compris la période. Une semaine, un mois, trois mois, six mois ou cette année ?');return true}
@@ -4543,6 +4543,8 @@ function lpDialogue(M,m,t){
     if(!k){lpDemander(M,'Je n’ai pas compris le type. Courbe, histogramme, barres, aires ou combiné ?');return true}
     LPP.menu=null;LPP.msg='';const val=M.val;lpMorceauMenu(k+' de '+val+' '+M.per+' exécuter');
     setTimeout(()=>{if(!LPP.menu&&!LPP.choix)lpDemander({wait:'suite',val,per:M.per},'C’est fait. Tu veux la même chose pour une autre valeur ? Dis son nom, ou « non ».')},400);return true}
+  if(M.wait==='couleur'){const cl=lpCouleursDe(t);if(!cl.length){lpDemander(M,'Je n’ai pas compris la couleur. Rouge, bleu, vert, jaune, orange, violet, rose ou blanc ?');return true}LPP.menu=null;LPP.msg='';lpMorceauG1('change la couleur en '+t);return true}
+  if(M.wait==='periode2'){const p=LP_PER.find(x=>x[0].test(t));if(!p){lpDemander(M,'Je n’ai pas compris la période. Une semaine, un mois, trois mois, six mois ou cette année ?');return true}LPP.menu=null;LPP.msg='';lpMorceauG1('graphique '+M.n+' '+p[1]+' exécuter');return true}
   if(M.wait==='suite'){if(/^(non|merci|ca suffit|c est bon|rien)\b/.test(t)){LPP.menu=null;LPP.msg='';lpRendreSortie();lpNotif('D’accord');return true}
     LPP.menu=null;LPP.msg='';lpMorceauMenu('courbe de '+m+' '+M.per+' exécuter');setTimeout(()=>{if(!LPP.menu&&!LPP.choix)lpDemander({wait:'suite',val:m,per:M.per},'Une autre valeur ? Dis son nom, ou « non ».')},400);return true}
   return false}
@@ -4581,7 +4583,10 @@ lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim());if(m&&!
 /* ---------- Tout le vocabulaire de l'application + continuité générale ----------
    « c'est quoi le RSI ? », « explique le palmarès » : définitions du glossaire de l'application (+ les mots propres au Labo Plus).
    « la même chose pour la STB », « et pour la BNA ? », « la BNA aussi », « sur 3 mois » : le Labo Plus agit sur le dernier graphique affiché. */
-const LP_GLOSS_PLUS={'palmarès':'Classement des valeurs selon leur performance sur une année : les 5 actions les plus performantes, affichées sur la page d’accueil. Dans le Labo Plus, dis « palmarès 2026 » ou « les pires de 2026 ».',
+const LP_GLOSS_PLUS={'dividende':'Part du bénéfice qu’une société verse à ses actionnaires, en général une fois par an. Il se détache du cours à une date précise.',
+ 'courbe':'Graphique qui relie les cours de clôture jour après jour : on voit tout de suite si la valeur monte, baisse ou stagne.',
+ 'histogramme':'Colonnes qui montrent la variation de chaque mois : vert quand la valeur a monté, rouge quand elle a baissé.',
+ 'palmarès':'Classement des valeurs selon leur performance sur une année : les 5 actions les plus performantes, affichées sur la page d’accueil. Dans le Labo Plus, dis « palmarès 2026 » ou « les pires de 2026 ».',
  'secteur':'Groupe de sociétés qui font le même métier (banques, assurances, leasing…). Synonymes dans le Labo Plus : catégorie, branche, domaine, famille. Dis « quels sont les secteurs du marché ».',
  'base 100':'Façon de comparer plusieurs valeurs : chaque courbe part de 100 au début de la période, donc on voit directement laquelle a le plus progressé.',
  'tunindex':'Indice principal de la Bourse de Tunis : il résume l’évolution des grandes valeurs cotées.',
@@ -4636,6 +4641,96 @@ lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNor
     else if(L.series&&L.series.length===1)P={type:'courbe',style:'histo',series:L.series.slice(),calc:'',d0,d1,pos:null};
     else{lpMorceauPerf(brut);return}
     lpAjouterPanneau(P);LPP.msg='';LPP.txt='';LPP.dernier='par performance';lpRendreSortie();lpNotif('▶  Classé par performance'+(an?' · '+an:''));return}}catch(e){console.warn(e)}lpMorceauPerf(brut)};
+/* ---------- Diagnostic par lot : questions sur le marché, listes, gestion de l'écran, sortie, avis ---------- */
+function lpInfo(titre,html,voix){lpAjouterPanneau({type:'aide',series:[],d0:D[0],d1:D[D.length-1],pos:null,aide:{titre,html,voix}});LPP.txt='';LPP.msg='';lpRendreSortie();if(voix)try{lpParler(voix)}catch(e){}}
+const lpPc=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+(v*100).toFixed(2).replace('.',',')+' %';
+function lpPerfK(n,k){const c=S(n).c,e=lastIdx(c,LAST),b=k==='an'?lastIdx(c,YSTART):lastIdx(c,e-k);return b<0||e<=b||!c[b]||c[e]==null?null:c[e]/c[b]-1}
+function lpPeriodeK(t){if(/\b(annee|cette annee|depuis janvier|2027|2026)\b/.test(t))return['an','depuis le début de l’année'];if(/\b(trimestre|3 mois|trois mois)\b/.test(t))return[63,'sur trois mois'];if(/\bmois\b/.test(t))return[21,'sur un mois'];if(/\bsemaine\b/.test(t))return[5,'sur une semaine'];return[1,'à la dernière séance']}
+function lpTableauHtml(tete,rows){return '<table class="lpm" style="width:100%"><tr>'+tete.map(h=>`<th style="text-align:left">${esc(h)}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>`<td>${esc(String(c))}</td>`).join('')+'</tr>').join('')+'</table>'}
+function lpSecteurSimple(t){for(const k of Object.keys(SECTEURS)){const al=(LP_SECT_ALIAS[k]||[]).concat([lpNorm(k).replace(/s$/,'')]);if(new RegExp('\\b(?:'+al.join('|')+')[a-z]*\\b').test(t))return k}return null}
+function lpMarche(t){
+  const [K,lab]=lpPeriodeK(t),date=D[LAST];
+  const rows=()=>TRADABLE.map(n=>{const c=S(n).c,e=lastIdx(c,LAST);return{n,p:lpPerfK(n,K),c:c[e],v:K==='an'||K===1?S(n).v[e]:S(n).v.slice(Math.max(0,e-K+1),e+1).reduce((a,b)=>a+b,0)}}).filter(x=>x.p!=null);
+  const top=(R,f,nb)=>R.slice().sort(f).slice(0,nb||5);
+  const tab=(R,col)=>lpTableauHtml(['Valeur',col,'Cours'],R.map(x=>[x.n,col==='Volume'?F0.format(x.v):lpPc(x.p),px(x.c)]));
+  if(/\b(plus monte|plus forte hausse|plus fortes hausses|plus progresse|meilleure? (valeur|action|performance)|plus grosse hausse|plus grande hausse)\b/.test(t)){const R=top(rows(),(a,b)=>b.p-a.p);lpInfo('Plus fortes hausses',`<b>Les 5 plus fortes hausses ${lab}</b> (au ${date})<br>`+tab(R,'Variation'),`Les plus fortes hausses ${lab} : ${R[0].n}, ${lpPc(R[0].p).replace('.',',')} , puis ${R[1].n} et ${R[2].n}.`);return true}
+  if(/\b(plus baisse|plus forte baisse|plus fortes baisses|plus recule|plus chute|pire (valeur|action|performance)|plus perdu|plus grosse baisse|plus grande baisse)\b/.test(t)){const R=top(rows(),(a,b)=>a.p-b.p);lpInfo('Plus fortes baisses',`<b>Les 5 plus fortes baisses ${lab}</b> (au ${date})<br>`+tab(R,'Variation'),`Les plus fortes baisses ${lab} : ${R[0].n}, ${lpPc(R[0].p)}, puis ${R[1].n} et ${R[2].n}.`);return true}
+  if(/\b(plus chere?s?|cours le plus (eleve|haut)|prix le plus (eleve|haut)|action la plus chere|valeur la plus chere)\b/.test(t)){const R=top(rows(),(a,b)=>b.c-a.c);lpInfo('Valeurs les plus chères',`<b>Les 5 cours les plus élevés</b> (au ${date})<br>`+lpTableauHtml(['Valeur','Cours'],R.map(x=>[x.n,px(x.c)+' DT'])),`Le cours le plus élevé est celui de ${R[0].n}, ${px(R[0].c)} dinars.`);return true}
+  if(/\b(plus echange[a-z]*|plus de volume|plus liquide|volume le plus|plus actives?|plus traite|capitaux les plus)\b/.test(t)){const R=top(rows(),(a,b)=>b.v-a.v);lpInfo('Plus échangées',`<b>Les 5 valeurs les plus échangées ${lab}</b> (au ${date})<br>`+tab(R,'Volume'),`La valeur la plus échangée ${lab} est ${R[0].n}, avec ${F0.format(R[0].v)} titres.`);return true}
+  if(/\b(resume (du )?marche|resume de la bourse|bilan (du )?marche|que s est il passe|comment va (la bourse|le marche)|situation du marche|quoi de neuf (en|a la) bourse|etat du marche)\b/.test(t)){const R=rows(),h=R.filter(x=>x.p>0).length,b=R.filter(x=>x.p<0).length,u=R.length-h-b,mh=top(R,(a,c)=>c.p-a.p,3),mb=top(R,(a,c)=>a.p-c.p,3),mv=top(rows(),(a,c)=>c.v-a.v,1)[0];
+    lpInfo('Résumé du marché',`<b>Le marché ${lab}</b> (au ${date})<br>▲ ${h} en hausse · ▼ ${b} en baisse · = ${u} stables<br><b>Hausses :</b> ${mh.map(x=>esc(x.n)+' '+lpPc(x.p)).join(' · ')}<br><b>Baisses :</b> ${mb.map(x=>esc(x.n)+' '+lpPc(x.p)).join(' · ')}<br><b>Plus échangée :</b> ${esc(mv.n)}<br><span style="color:#8a8a8a">Outil de formation et d’analyse. Ne constitue pas un conseil en investissement.</span>`,
+      `Le marché ${lab} : ${h} valeurs en hausse, ${b} en baisse. La plus forte hausse est ${mh[0].n}, la plus forte baisse ${mb[0].n}.`);return true}
+  const sk=lpSecteurSimple(t);
+  if(sk&&/\b(liste|tableau|donne|montre|affiche|cite|quelles|quels|combien)\b/.test(t)&&/\b(liste|tableau|des|les)\b/.test(t)&&!/\b(courbe|graphique|camembert|histogramme|barres?|compare|moyenne)\b/.test(t)){const R=SECTEURS[sk].filter(n=>DATA.stocks[n]&&TRADABLE.includes(n)).map(n=>{const c=S(n).c;return[n,px(c[lastIdx(c,LAST)]),lpPc(lpPerfK(n,1)),lpPc(lpPerfK(n,'an'))]});
+    lpInfo(sk,`<b>${esc(sk)}</b> · ${R.length} valeurs (au ${date})<br>`+lpTableauHtml(['Valeur','Cours','Jour','Année'],R),`${sk} : ${R.length} valeurs cotées.`);return true}
+  if(sk&&/\b(moyenne|en moyenne)\b/.test(t)){const L=SECTEURS[sk].filter(n=>TRADABLE.includes(n)&&DATA.stocks[n]),v=L.map(n=>lpPerfK(n,K)).filter(x=>x!=null),m=v.reduce((a,b)=>a+b,0)/(v.length||1);
+    lpInfo('Moyenne · '+sk,`<b>${esc(sk)}</b> : variation moyenne ${lab} = <b>${lpPc(m)}</b> (${v.length} valeurs)`,`La variation moyenne du secteur ${sk} ${lab} est de ${lpPc(m)}.`);return true}
+  if(sk&&/\b(compare|comparer|comparaison|compares)\b/.test(t)){const L=SECTEURS[sk].filter(n=>TRADABLE.includes(n)&&DATA.stocks[n]);if(L.length>=2){lpMorceauG1('barres de '+L.join(' et ')+' depuis le début de l’année exécuter');return true}}
+  if(/\b(horaires?|heures?) (de |d )?(la |l )?(bourse|seance|cotation|marche)\b|\b(bourse|seance) (ouvre|ferme|est ouverte)\b/.test(t)){lpInfo('Horaires de la bourse','Je n’ai pas les horaires officiels dans mes données. Ils sont publiés sur le site de la Bourse de Tunis (BVMT).','Je n’ai pas les horaires officiels. Ils sont publiés sur le site de la Bourse de Tunis.');return true}
+  return false}
+function lpResume(P){const fmt=x=>lpPc(x);
+  if(P.type==='secteurs'){const V=Object.entries(SECTEURS).map(([k,M])=>{const x=M.filter(n=>DATA.stocks[n]).map(n=>lpPerfK(n,'an')).filter(y=>y!=null);return[k,x.length?x.reduce((a,b)=>a+b,0)/x.length:null]}).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
+    return{h:`Le meilleur secteur est <b>${esc(V[0][0])}</b> (${fmt(V[0][1])}), le plus faible <b>${esc(V[V.length-1][0])}</b> (${fmt(V[V.length-1][1])}). ${V.filter(x=>x[1]>0).length} secteurs sur ${V.length} sont en hausse.`,v:`Le meilleur secteur est ${V[0][0]}, le plus faible ${V[V.length-1][0]}.`}}
+  if(!P.series||!P.series.length)return null;
+  const A=Math.max(0,D.findIndex(d=>d>=P.d0)),B=(()=>{let z=D.length-1;while(z>0&&P.d1&&D[z]>P.d1)z--;return z})();
+  const L=P.series.filter(n=>DATA.stocks[n]).map(n=>{const c=S(n).c;let a=A,z=B;while(a<z&&c[a]==null)a++;while(z>a&&c[z]==null)z--;let hi=-1e9,lo=1e9;for(let i=a;i<=z;i++)if(c[i]!=null){hi=Math.max(hi,c[i]);lo=Math.min(lo,c[i])}return{n,d:c[a],f:c[z],p:c[a]?c[z]/c[a]-1:null,hi,lo}}).filter(x=>x.p!=null);if(!L.length)return null;
+  const s=L.slice().sort((a,b)=>b.p-a.p);
+  const h=L.length===1?`<b>${esc(L[0].n)}</b> : de ${px(L[0].d)} à ${px(L[0].f)} DT, soit ${fmt(L[0].p)}. Plus haut ${px(L[0].hi)}, plus bas ${px(L[0].lo)}.`:`Sur la période affichée, la meilleure est <b>${esc(s[0].n)}</b> (${fmt(s[0].p)}) et la plus faible <b>${esc(s[s.length-1].n)}</b> (${fmt(s[s.length-1].p)}).`;
+  return{h,v:h.replace(/<[^>]*>/g,'')}}
+function lpGestion(m){let t=lpNorm(m).replace(/\bexecut[a-z]*\s*$/,'').trim();if(!t||t.split(' ').length>16)return false;
+  const pan=LPP.pan,last=()=>pan[pan.length-1];
+  const fait=(msg)=>{LPP.txt='';LPP.msg='';LPP.dernier=m;lpRendreSortie();if(msg)lpNotif(msg);return true};
+  const ORD={premier:1,'1er':1,deuxieme:2,second:2,troisieme:3,quatrieme:4};
+  /* 1. ordinal seul : « plein écran le deuxième » → « plein écran le deuxième graphique » */
+  const mo=t.match(/^(agrandi[a-z]*|plein ecran|maximise[a-z]*|ferme[a-z]*|enleve[a-z]*|retire[a-z]*|supprime[a-z]*|efface[a-z]*|reduis|reduit)( en plein ecran)? (?:le |la |l )?(premier|1er|deuxieme|second|troisieme|quatrieme)$/);
+  if(mo){const n=ORD[mo[3]],P=pan[n-1];if(!P){lpNotif('Il n’y a pas de graphique '+n,false);return fait()}
+    if(/^(ferme|enleve|retire|supprime|efface)/.test(mo[1])){pan.splice(n-1,1);return fait('✖  Graphique '+n+' fermé')}
+    if(/^(reduis|reduit)/.test(mo[1])){P.pos=null;return fait('⤡  Graphique '+n+' réduit')}
+    pan.forEach(x=>{if(x.pos==='plein')x.pos=null});P.pos='plein';return fait('⤢  Graphique '+n+' en plein écran')}
+  const ma=t.match(/^(agrandi[a-z]*|maximise[a-z]*) (?:le |la |l )?(premier|1er|deuxieme|second|troisieme|quatrieme) (?:graphique|courbe|tableau|camembert)$/);
+  if(ma){const n=ORD[ma[2]],P=pan[n-1];if(!P){lpNotif('Il n’y a pas de graphique '+n,false);return fait()}pan.forEach(x=>{if(x.pos==='plein')x.pos=null});P.pos='plein';return fait('⤢  Graphique '+n+' en plein écran')}
+  /* 2. vider l'écran */
+  if(/^(efface|effacez|supprime|supprimez|ferme|fermez|enleve|enlevez|retire|retirez|vide|videz|nettoie|nettoyez)[a-z]* (tout|tous|tous les graphiques|tout l ecran|l ecran|les graphiques|tout le reste)$|^(recommence|recommencez|on recommence|remets? a zero|remise a zero|reinitialise[a-z]*|nouvelle page|table rase)$/.test(t)){pan.length=0;LPP.choix=null;LPP.menu=null;LPP.conv=null;return fait('🧹  Écran vidé')}
+  /* 3. fermer par type : « ferme le tableau », « enlève la courbe » */
+  const mf=t.match(/^(ferme|fermez|enleve|enlevez|retire|retirez|supprime|supprimez|efface|effacez) (?:le |la |l |ce |cette )?(tableau|courbe|camembert|graphique|secteurs?|histogramme|barres?)$/);
+  if(mf){const ty=mf[2];const i=(()=>{for(let k=pan.length-1;k>=0;k--){const P=pan[k];if(ty==='graphique'||(ty==='tableau'&&(P.type==='tableau'||P.type==='seance'))||(ty==='courbe'&&P.type==='courbe'&&!P.style)||(/^secteur/.test(ty)&&P.type==='secteurs')||(ty==='camembert'&&P.type==='camembert')||(ty==='histogramme'&&P.style==='histo')||(/^barre/.test(ty)&&(P.style==='barres'||P.mode==='barres')))return k}return -1})();
+    if(i<0){lpNotif('Il n’y a pas de '+ty+' à l’écran',false);return fait()}pan.splice(i,1);return fait('✖  '+ty.charAt(0).toUpperCase()+ty.slice(1)+' fermé')}
+  /* 4. côte à côte */
+  if(/\b(cote a cote|l un a cote de l autre|l un a cote)\b|\b(les deux|deux graphiques) (en haut|en bas|ensemble)\b/.test(t)&&/\b(mets|met|mettre|place|affiche|fais|range|les)\b/.test(t)){if(pan.length<2){lpNotif('Il faut deux graphiques à l’écran',false);return fait()}
+    pan.forEach(x=>{if(x.pos==='plein')x.pos=null});const a=pan[pan.length-2],b=pan[pan.length-1];a.pos='hg';b.pos='hd';return fait('↔  Les deux derniers graphiques sont côte à côte')}
+  /* 5. changer la couleur du dernier graphique */
+  if(/\b(change|changer|changez|mets|met|mettre|passe|colorie|colore)\b.*\b(couleur|en (?:rouge|bleu|vert|jaune|orange|violet|rose|blanc|cyan|turquoise|gris|marron|dore|or))\b/.test(t)&&!/\b(courbe|camembert) de\b/.test(t)){const cl=lpCouleursDe(t);if(!cl.length){lpDemander({wait:'couleur'},'Quelle couleur ? Rouge, bleu, vert, jaune, orange, violet, rose, blanc…');return true}
+    const P=[...pan].reverse().find(x=>x.type==='courbe'||x.type==='camembert');if(!P){lpNotif('Pas de graphique à colorier',false);return fait()}P.coul=cl;return fait('🎨  Couleur changée')}
+  /* 6. changer la période d'un graphique */
+  const mp=t.match(/^(?:change|changer|changez|modifie|modifier|modifiez|mets|met|mettre)(?: moi)? (?:la |les )?(?:periode|dates?|duree)(?: (?:du|de la|des|de ce|de cette))?(?: (?:graphique|courbe|tableau|camembert))?(?: (?:numero |n )?(\d+|un|deux|trois|quatre|premier|deuxieme))? (?:en|sur|a|pour|de)\b(.*)$/);
+  if(mp){const n=mp[1]?(/^\d+$/.test(mp[1])?+mp[1]:LP_NB[mp[1]]||ORD[mp[1]]):pan.length,per=(LP_PER.find(x=>x[0].test(mp[2]))||[])[1];
+    if(!per){lpDemander({wait:'periode2',n},'Quelle période ? Une semaine, un mois, trois mois, six mois ou cette année ?');return true}
+    lpMorceauG1('graphique '+n+' '+per+' exécuter');return true}
+  /* 7. imprimer / exporter / enregistrer / télécharger / partager */
+  if(/^(imprime|imprimer|imprimez|impression)\b/.test(t)){setTimeout(()=>{try{window.print()}catch(e){}},200);return fait('🖨  Impression')}
+  if(/^(partage|partager|partagez|envoie|envoyer|envoyez)\b/.test(t)&&/\b(graphique|tableau|courbe|ecran|ca)\b/.test(t)){lpInfo('Partager','Le partage direct n’existe pas encore. Je peux <b>enregistrer en image</b> ou <b>télécharger le tableau</b>, puis tu l’envoies toi-même. Dis « exporte en image » ou « télécharge le tableau ».','Le partage direct n’existe pas encore. Dis exporte en image, ou télécharge le tableau.');return true}
+  if(/^(exporte|exporter|exportez|enregistre|enregistrer|enregistrez|telecharge|telecharger|telechargez|sauvegarde|sauvegarder|sauvegardez)\b/.test(t)&&/\b(image|graphique|courbe|tableau|png|csv|excel|photo|ecran|camembert|ca)\b/.test(t)){
+    const num=lpNumero(t),P=num?pan[num-1]:last();if(!P){lpNotif('Rien à enregistrer pour l’instant',false);return fait()}
+    const i=pan.indexOf(P),el=document.querySelector('#lppSortie .lpcase[data-i="'+i+'"]');
+    const veutTab=/\b(tableau|csv|excel)\b/.test(t),tb=el&&el.querySelector('table'),sv=el&&el.querySelector('svg');
+    if(tb&&(veutTab||!sv)){const csv=[...tb.rows].map(r=>[...r.cells].map(c=>'"'+c.innerText.replace(/"/g,'""').trim()+'"').join(';')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='labo-plus-tableau.csv';document.body.appendChild(a);a.click();a.remove();return fait('⬇  Tableau enregistré (CSV)')}
+    if(sv){try{const r=sv.getBoundingClientRect(),w=Math.max(300,Math.round(r.width)),h=Math.max(200,Math.round(r.height)),cs=getComputedStyle(el),x=new XMLSerializer().serializeToString(sv).replace(/^<svg[^>]*>/,o=>o.replace(/\s(?:width|height)="[^"]*"/g,'').replace(/^<svg/,'<svg width="'+w+'" height="'+h+'"')).replace(/var\((--[\w-]+)\)/g,(a,v)=>(cs.getPropertyValue(v)||getComputedStyle(document.documentElement).getPropertyValue(v)||'#39ff14').trim()).replace(/currentColor/g,cs.color||'#39ff14'),im=new Image();
+      im.onload=()=>{const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='labo-plus-graphique.png';document.body.appendChild(a);a.click();a.remove()})};
+      im.onerror=()=>lpNotif('Je n’ai pas pu créer l’image',false);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x);return fait('⬇  Graphique enregistré (image)')}catch(e){console.warn(e)}}
+    lpNotif('Je ne peux pas enregistrer ce panneau',false);return fait()}
+  /* 8. expliquer / résumer ce qui est à l'écran (description des chiffres, sans conseil) */
+  if(/^(donne|donnez|fais|faites|fait|sors|sortez)( moi| nous)? (un |une )?(resume|commentaire|avis|apercu|description|synthese) (de |du |sur |a propos de |de ce |de cet |de cette )?(ce |cet |cette |le |la |l )?(graphique|tableau|courbe|camembert|secteurs?|barres?|histogramme|ecran)$/.test(t)||/^(explique|expliquer|expliquez|decris|decrire|decrivez|resume|resumer|resumez|commente|commenter|que penses tu|qu en penses tu|que dis tu|dis moi ce que tu vois|analyse)( moi)?( de| du| sur)?( ce| cet| cette| le| la| l)? ?(graphique|tableau|courbe|camembert|secteurs?|barres?|histogramme|ecran|ca)?$/.test(t)||/^que penses tu (de|du) (ce|cet|cette|le|la) (graphique|tableau|courbe|camembert)$/.test(t)){
+    const num=lpNumero(t),P=num?pan[num-1]:[...pan].reverse().find(x=>x.type!=='aide');if(!P){lpNotif('Il n’y a rien à expliquer à l’écran',false);return fait()}
+    const R=lpResume(P);if(!R){lpNotif('Je ne peux pas résumer ce panneau',false);return fait()}
+    lpInfo('Ce que je vois',R.h+'<br><span style="color:#8a8a8a">Description des chiffres. Outil de formation et d’analyse, pas un conseil en investissement.</span>',R.v);return true}
+  /* 9. conseils d'achat : réponse honnête */
+  if(/\b(moment d acheter|moment de vendre|dois je (acheter|vendre)|faut il (acheter|vendre)|vaut il mieux (acheter|vendre)|je (dois|devrais) (acheter|vendre)|va t (il|elle) (monter|baisser)|vas tu monter|est ce que (ca|il|elle) va (monter|baisser)|acheter ou vendre|bonne affaire)\b/.test(t)){
+    lpInfo('Pas de conseil en investissement','Je ne dis pas quand acheter ou vendre : le Labo Plus est un outil de formation et d’analyse. Je peux te montrer les faits : <b>la courbe</b>, <b>le RSI</b>, <b>la moyenne mobile</b>, <b>le palmarès</b> ou <b>les secteurs</b>. Par exemple dis « courbe de la BIAT avec le RSI ».','Je ne donne pas de conseil pour acheter ou vendre. Je peux te montrer la courbe, le RSI, la moyenne mobile ou le palmarès.');return true}
+  /* 10. aide générale */
+  if(/^(comment (ca|cela) marche|comment (ca|cela) fonctionne|comment (on )?(s en )?sert|comment utiliser (le )?(labo plus|labo|ca)|donne moi des exemples|des exemples|exemples( de commandes)?|un exemple|qu est ce que (c est )?(le )?labo plus|c est quoi (le )?labo plus|a quoi sert (le )?labo plus|aide moi|besoin d aide|aide|help|au secours)$/.test(t)){lpMorceauG1('que sais-tu faire');return true}
+  return lpMarche(t)}
+const lpMorceauG1=lpMorceau;
+lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim());if(m&&!LPP.formAtt&&!LPP.parle&&!LPP.menu&&!LPP.conv&&!LPP.prop&&lpGestion(m)){LPP.choix=null;return}}catch(e){console.warn(e)}lpMorceauG1(brut)};
 /* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
 function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
   const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
