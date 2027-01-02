@@ -4682,6 +4682,11 @@ function essaiInvite(){try{
   $('eiLater').onclick=()=>{try{localStorage.setItem('em_essai_plus_tard_'+ME,'1')}catch(e){}o.remove();try{alertBadge()}catch(e){}};
   $('eiNever').onclick=e=>{e.preventDefault();try{localStorage.setItem(cle,'1')}catch(x){}o.remove()};
 }catch(e){}}
+/* Bouton « Voir / Cacher » sur tous les champs de mot de passe (connexion, choix et changement du mot de passe) */
+function eyePass(){document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.setAttribute('data-eye','1');const w=document.createElement('span');w.style.cssText='position:relative;display:block';i.parentNode.insertBefore(w,i);w.appendChild(i);i.style.paddingRight='64px';
+  const b=document.createElement('button');b.type='button';b.textContent='Voir';b.setAttribute('aria-label','Afficher le mot de passe');b.style.cssText='position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;padding:4px 6px';
+  b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Cacher':'Voir';b.setAttribute('aria-label',v?'Cacher le mot de passe':'Afficher le mot de passe')};w.appendChild(b)})}
+try{new MutationObserver(eyePass).observe(document.documentElement,{childList:true,subtree:true});eyePass()}catch(e){}
 function route(){if(!ME)return;setTimeout(essaiInvite,1200);migrateStamp();migrateFee();migrateFeeMin();migrateCtb();migrateCtbCash();creditDivs();setTimeout(alertBadge,0);if($('alertBtn')&&!$('alertBtn').onclick)$('alertBtn').onclick=openAlerts;aiFab();newsBar();let [p,arg]=location.hash.slice(1).split('/');let page=p||'accueil';document.body.classList.toggle('onDirect',page==='direct');
   {const st=accessState(acct());if(!st.ok){const m=accessMsg(st);doLogout();$('authErr').textContent=m;return}}
   if(acct().mustChange&&page!=='compte'){location.hash='#compte';return}
