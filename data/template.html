@@ -4471,12 +4471,24 @@ const LP_STYLES=[['combine',/\b(combine|combinee|cours et volume|courbe et volum
   ['histo',/\b(histogrammes?|colonnes?|en colonnes?|diagrammes? en batons?|batons)\b/,'Histogramme'],['barres',/\b(barres?|barre horizontales?|barres horizontales?)\b/,'Barres'],['aire',/\b(aires?|graphique en aire|surfaces?)\b/,'Aire']];
 function lpStyleDe(t){for(const [k,re] of LP_STYLES)if(re.test(t))return k;return null}
 const lpExecuterStyle=lpExecuter;
-lpExecuter=function(){let st=null,n0=LPP.pan.length;try{const t=lpNorm(lpDernierOrdre(LPP.txt));st=lpStyleDe(t)}catch(e){}
+lpExecuter=function(){let st=null,n0=LPP.pan.length,avis='';try{const t=lpNorm(lpDernierOrdre(LPP.txt));st=lpStyleDe(t);
+    const ins=/\b(quand meme|tel quel|j insiste|insiste|vraiment|absolument|je tiens|force|forcer)\b/.test(t),rep=LPP.histoRef&&LPP.histoRef.o===t&&Date.now()-LPP.histoRef.t<180000;
+    /* camembert ou anneau d'une seule valeur : un disque plein ne dit rien, on trace la courbe */
+    if(!ins&&!rep&&/\b(camembert|anneau|disque|donut|beignet)\b/.test(t)&&!/\b(secteurs?|capitalisations?)\b/.test(t)&&lpActions(t).length===1){LPP.histoRef={o:t,t:Date.now()};LPP.txt=LPP.txt.replace(/\b(camembert|anneau|disque|donut|beignet)\b/i,'courbe');st=null;avis='Un camembert avec une seule valeur serait un disque plein : ce serait illisible. Je te montre la courbe.'}}catch(e){}
   lpExecuterStyle();
+  /* période de 3 séances ou moins : une courbe n'a presque rien à montrer, le tableau de la séance se lit mieux */
+  try{if(LPP.pan.length>n0){const P=LPP.pan[LPP.pan.length-1],t=lpNorm(lpDernierOrdre(LPP.txt)||LPP.dernier||''),ins=/\b(quand meme|tel quel|j insiste|insiste|vraiment|absolument|je tiens|force|forcer)\b/.test(t),rep=LPP.histoRef&&LPP.histoRef.o===t&&Date.now()-LPP.histoRef.t<180000;
+    if(P&&P.type==='courbe'&&P.d0&&!ins&&!rep&&!(P.ind&&P.ind.length)){const pts=D.filter(d=>d>=P.d0&&d<=P.d1).length;
+      if(pts<4){LPP.histoRef={o:t,t:Date.now()};const nom=(P.series||[]).length;const um=nom===1;
+        if(um){P.type='tableau';P.cols=[...LP_COLS_DEF];delete P.style;delete P.mm;delete P.ind;P.pos=null}
+        avis=`Sur ${pts<=1?'une seule séance':pts+' séances'}, une courbe n’a presque rien à montrer. ${um?'Je te montre le tableau.':'Essaie une période plus longue, ou dis « en tableau ».'}`;P._avis=1}}}}catch(e){console.warn(e)}
+  if(avis){LPP.msg=`<span style="color:#ffd400">${avis}</span> <span style="color:#8a8a8a">· si tu tiens à ce type de graphique, redis le même ordre, ou ajoute « quand même »</span>`;try{lpRendreSortie()}catch(e){}}
   if(st&&LPP.pan.length>n0){const P=LPP.pan[LPP.pan.length-1];
     if(st==='anneau'){if(P.type==='camembert'){P.style='anneau';lpRendreSortie()}}
+    else if(P.type==='courbe'&&st==='barres'&&(P.series||[]).length<3&&(()=>{const o=lpNorm(lpDernierOrdre(LPP.txt)||LPP.dernier||''),ins=/\b(quand meme|tel quel|j insiste|insiste|vraiment|absolument|je tiens|force|forcer)\b/.test(o),rep=LPP.histoRef&&LPP.histoRef.o===o&&Date.now()-LPP.histoRef.t<180000;
+      if(ins||rep)return false;LPP.histoRef={o,t:Date.now()};const k=P.series.length;LPP.msg=`<span style="color:#ffd400">Des barres classées avec ${k<=1?'une seule valeur':'deux valeurs'} ne disent presque rien. Je te montre la courbe.</span> <span style="color:#8a8a8a">· si tu tiens aux barres, redis le même ordre, ou ajoute « quand même »</span>`;lpRendreSortie();return true})()){}
     else if(P.type==='courbe'&&st==='histo'&&!(P.ind&&P.ind.length)&&(()=>{const mois=new Set(D.filter(d=>d>=P.d0&&d<=P.d1).map(d=>d.slice(0,7))).size,o=lpNorm(lpDernierOrdre(LPP.txt)||LPP.dernier||''),ins=/\b(quand meme|tel quel|j insiste|insiste|vraiment|absolument|je tiens|force|forcer)\b/.test(o),rep=LPP.histoRef&&LPP.histoRef.o===o&&Date.now()-LPP.histoRef.t<180000;
-      if(mois>=4||ins||rep)return false;LPP.histoRef={o,t:Date.now()};LPP.msg=`<span style="color:#ffd400">Un histogramme sur ${mois<=1?'un seul mois':mois+' mois'} n’aurait que ${mois<=1?'une barre':mois+' barres'} : ce serait illisible. Je te montre la courbe.</span> <span style="color:#8a8a8a">· si tu tiens à l’histogramme, redis le même ordre, ou ajoute « quand même »</span>`;lpRendreSortie();return true})()){}
+      if(mois>=4||ins||rep)return false;LPP.histoRef={o,t:Date.now()};LPP.msg=`<span style="color:#ffd400">Un histogramme sur ${mois<=1?'un seul mois':mois+' mois'} n’aurait qu${mois<=1?'’une barre':'e '+mois+' barres'} : ce serait illisible. Je te montre la courbe.</span> <span style="color:#8a8a8a">· si tu tiens à l’histogramme, redis le même ordre, ou ajoute « quand même »</span>`;lpRendreSortie();return true})()){}
     else if(P.type==='courbe'&&(st==='combine'||!(P.ind&&P.ind.length))){P.style=st;P.mm=[];if(st==='combine')P.ind=[];lpRendreSortie()}}};
 const lpDessinerStyle=lpDessiner;
 lpDessiner=function(P,el){if(!P.style)return lpDessinerStyle(P,el);
@@ -4627,7 +4639,7 @@ const LP_PER=[[/\b(semaine|7 jours)\b/,'sur une semaine'],[/\b(3 mois|trois mois
 /* changer la valeur d'un graphique déjà affiché : « change le graphique 2 selon la BIAT », « mets la STB sur le graphique 1 » */
 function lpNomLitteral(t){let N=[];try{N=lpActions(t.replace(/\b(a|est|va|fait) t (elle|il)\b/g,'$1$2'))}catch(e){}return [...new Set(N)].filter(n=>(TRADABLE.includes(n)||INDICES_VISIBLES.includes(n)||FONDS.includes(n))&&((' '+t+' ').includes(' '+lpNorm(n)+' ')||(lpNorm(n).split(' ')[0].length>=4&&(' '+t+' ').includes(' '+lpNorm(n).split(' ')[0]+' '))))}
 function lpChangerValeur(n,noms){const pan=LPP.pan,P=pan[(n||pan.length)-1]||pan[pan.length-1];if(!P){lpNotif('Il n’y a pas de graphique',false);return false}
-  const num=pan.indexOf(P)+1;if(['courbe','camembert','tableau','seance'].includes(P.type)){P.series=P.type==='tableau'?[noms[0]]:noms.slice();if(P.type==='seance'){P.pts=null;P.charge=0}}
+  const num=pan.indexOf(P)+1;if(['courbe','camembert','tableau','seance'].includes(P.type)){P.series=P.type==='tableau'?[noms[0]]:noms.slice();if(P.type==='seance'){P.pts=null;P.charge=0}if(P.type==='courbe'&&P.style==='barres'&&noms.length<3)delete P.style}
   else lpAjouterPanneau({type:'courbe',series:noms.slice(),d0:P.d0||D[Math.max(0,D.length-63)],d1:P.d1||D[D.length-1],pos:null,calc:''});
   LPP.menu=null;LPP.txt='';LPP.msg='';LPP.dernier='graphique '+num+' : '+noms.join(', ');lpRendreSortie();lpNotif('🔁  Graphique '+num+' : '+noms.join(', '));return true}
 function lpDialogue(M,m,t){
