@@ -4014,6 +4014,7 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>camembert des volumes de BIAT, STB et BNA · anneau (ou donut) des volumes de…</td><td>répartition en disque, ou en anneau avec un trou au centre</td></tr>
 <tr><td>tableau de la BIAT sur 20 séances</td><td>tableau de chiffres (colonnes et lignes à ajouter)</td></tr>
 <tr><td>quels sont les secteurs du marché · donne-moi, cite-moi, liste-moi les catégories</td><td>tableau des secteurs (secteur = catégorie = branche = domaine = famille) · « courbe du secteur banques depuis janvier » : toutes les valeurs du secteur</td></tr>
+<tr><td>qu’est-ce que tu peux faire ? · quels sont les types de graphiques ?</td><td>le Labo Plus répond à l’écran et à voix haute (type = sorte = genre = forme ; graphique = courbe = diagramme)</td></tr>
 <tr><td>courbe de la BIAT en rouge et de l’ATB en bleu</td><td>choix des couleurs : rouge, bleu, vert, jaune, orange, violet, rose, blanc, cyan, turquoise, gris, marron, doré — données aux valeurs dans l’ordre cité, sur tous les types</td></tr>
 <tr><td>graphique chargé (7 courbes ou plus)</td><td>ton ordre est exécuté tel quel, puis le Labo Plus propose un graphique plus clair : dis « oui » pour l’afficher, « non » pour l’ignorer</td></tr>
 <tr><td>moyenne du cours de SFBT sur 3 mois</td><td>calculs : moyenne, somme, plus haut, plus bas, volatilité, séances en hausse…</td></tr>
@@ -4419,6 +4420,24 @@ lpExecuter=function(){let cl=[],n0=LPP.pan.length;try{cl=lpCouleursDe(lpNorm(lpD
   if(cl.length&&LPP.pan.length>n0){const P=LPP.pan[LPP.pan.length-1];if(P.type==='courbe'||P.type==='camembert'){P.coul=cl;lpRendreSortie()}}};
 const lpDessinerCoul=lpDessiner;
 lpDessiner=function(P,el){if(!P.coul)return lpDessinerCoul(P,el);const sv=LP_COUL.slice();P.coul.forEach((c,k)=>{LP_COUL[k]=c});try{lpDessinerCoul(P,el)}finally{sv.forEach((c,k)=>{LP_COUL[k]=c})}};
+/* ---------- Questions au Labo Plus : « qu'est-ce que tu peux faire ? », « quels sont les types de graphiques ? » ----------
+   type = sorte = genre = forme = modèle ; graphique = courbe = diagramme = visuel. Le Labo Plus répond à l'écran et à voix haute. */
+const LP_AIDE={
+ types:{titre:'Types de graphiques',voix:'Je peux tracer : la courbe, l’histogramme ou les colonnes, les barres, les aires, le combiné cours et volume, le camembert, l’anneau, et le tableau. Je peux aussi afficher les secteurs du marché et la séance en direct. Tu peux choisir les couleurs.',
+  html:'<b>Je peux te fournir :</b><br>📈 <b>Courbe</b> — « courbe de la BIAT depuis janvier »<br>▮ <b>Histogramme</b> (colonnes) — variation de chaque mois<br>▬ <b>Barres</b> — variation classée, valeur par valeur<br>◢ <b>Aires</b> — courbe remplie<br>◑ <b>Combiné</b> — cours et volume<br>◔ <b>Camembert</b> et <b>anneau</b> — répartition des capitaux<br>▦ <b>Tableau</b> — séances, colonnes, formules<br>🏷 <b>Secteurs</b> — tableau des secteurs, courbe d’un secteur<br>⏱ <b>Séance</b> — courbe en direct<br>🎨 <b>Couleurs</b> — « en rouge », « en bleu »…'},
+ faire:{titre:'Ce que je peux faire',voix:'Je trace des graphiques et des tableaux à partir de ta voix : une courbe, des colonnes, des barres, des aires, un camembert. Je change la période, j’ajoute des indicateurs comme le RSI ou les moyennes mobiles, je peux interpréter un graphique à voix haute, comparer des valeurs, afficher les secteurs, et te proposer un graphique plus clair quand l’écran est chargé. Dis mémo pour voir toutes les commandes.',
+  html:'<b>Je peux, avec ta voix ou au clavier :</b><br>• tracer courbes, colonnes, barres, aires, camemberts, tableaux<br>• choisir la période (« depuis janvier », « sur 3 mois »…) et les couleurs<br>• ajouter RSI, MACD, moyennes mobiles, volume, actualités…<br>• comparer plusieurs valeurs ou tout un secteur<br>• interpréter un graphique à voix haute (« interprète le graphique 1 »)<br>• te proposer un graphique plus clair si l’écran est chargé<br>• annuler, déplacer, agrandir, fermer<br><br>Dis <b>« mémo »</b> pour la liste complète.'}};
+function lpQuestion(m){const t=lpNorm(m);if(t.split(' ').length>16||/\bexecut/.test(t))return null;
+  const G='(?:graphiques?|graphes?|diagrammes?|courbes?|visuels?|visualisations?|schemas?)',TY='(?:types?|sortes?|genres?|formes?|modeles?|styles?|categories|familles?|varietes?)';
+  if(new RegExp('\\b'+TY+' (?:de |d )?'+G+'\\b').test(t)&&/\b(quel|quels|quelle|quelles|cite|citer|donne|liste|dis|dites|montre|affiche|presente|peux|sais|fournir|faire|tracer|possible)\b/.test(t)||new RegExp('\\b(?:quels?|quelles?) '+G+'\\b').test(t)&&/\b(peux|pouvez|sais|savez|fournir|tracer|faire|possible)\b/.test(t)||/\b(que|quoi) (?:sais|peux|pouvez|savez) (?:tu|vous) (?:tracer|dessiner|afficher|fournir)\b/.test(t))return LP_AIDE.types;
+  if(/\b(qu est ce que|qu est ce qu|que|quoi) (?:tu |vous )?(?:peux|pouvez|sais|savez)(?: tu| vous)? (?:faire|me faire|m aider)\b|\btu peux faire quoi\b|\bvous pouvez faire quoi\b|\bquelles? sont (?:tes|vos) (?:fonctions?|fonctionnalites?|capacites?|possibilites?|commandes?)\b|\bqu est ce que tu sais faire\b|\b(?:aide moi|aide|aidez moi)\b$/.test(t))return LP_AIDE.faire;
+  return null}
+const lpMorceauQ=lpMorceau;
+lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim());if(m&&!LPP.formAtt&&!LPP.choix&&!LPP.parle){const r=lpQuestion(m);if(r){lpAjouterPanneau({type:'aide',series:[],d0:D[0],d1:D[D.length-1],pos:null,aide:r});LPP.dernier=m;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('💬  Réponse affichée');try{lpParler(r.voix)}catch(e){}return}}}catch(e){console.warn(e)}lpMorceauQ(brut)};
+const lpDessinerQ=lpDessiner;
+lpDessiner=function(P,el){if(P.type!=='aide')return lpDessinerQ(P,el);el.innerHTML=`<div style="height:100%;overflow:auto;font-size:14px;line-height:1.7;color:#ddd">${P.aide.html}</div>`};
+const lpTitreQ=lpTitre;
+lpTitre=function(P,i){return P.type==='aide'?`<span class="lpn">${i+1}</span> ${esc(P.aide.titre)}`:lpTitreQ(P,i)};
 /* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
 function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
   const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
