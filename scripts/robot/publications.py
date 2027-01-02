@@ -80,7 +80,7 @@ def heberger(chemin):
 def main():
     textes = {x['id']: x for x in json.load(open(os.path.join(RACINE, 'data', 'publications.json'), encoding='utf-8'))}
     maintenant = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    a_faire = sb('GET', f'/rest/v1/publications?statut=eq.planifie&planifie_at=lte.{urllib.parse.quote(maintenant)}&select=*&order=planifie_at')
+    a_faire = sb('GET', f'/rest/v1/publications?or=(statut.eq.planifie,and(statut.eq.erreur,fb_id.not.is.null,ig_id.is.null))&planifie_at=lte.{urllib.parse.quote(maintenant)}&select=*&order=planifie_at')
     print(f'{len(a_faire)} publication(s) dont l\'heure est arrivée.')
     if not a_faire: return
     import publier_facebook as pf
@@ -99,10 +99,14 @@ def main():
             img = os.path.join(RACINE, 'sortie', f"pub-{p['id']}-{int(time.time())}.jpg"); image(x['titre'], img); lien = heberger(img)
             # Facebook : publication texte sur le mur (sans image), avec le lien de l'appli → aperçu du site.
             # Une photo publiée par l'API allait dans la rubrique Photos sans toujours paraître sur le mur.
-            fb = pf.appel('POST', f'{pf.API}/{pid}/feed', {'message': avec_lien(x['texte']), 'link': 'https://earnmoney.tn', 'access_token': pf.TOKEN})
-            post_fb = fb.get('id')
-            v = pf.appel('GET', f'{pf.API}/{post_fb}?fields=permalink_url&access_token={T}')
-            champs = {'fb_id': post_fb, 'lien_fb': v.get('permalink_url')}
+            if p.get('fb_id'):   # déjà sur Facebook (reprise après une erreur Instagram) : on ne la republie pas
+                champs = {'fb_id': p['fb_id'], 'lien_fb': p.get('lien_fb')}
+            else:
+                fb = pf.appel('POST', f'{pf.API}/{pid}/feed', {'message': avec_lien(x['texte']), 'link': 'https://earnmoney.tn', 'access_token': pf.TOKEN})
+                post_fb = fb.get('id')
+                v = pf.appel('GET', f'{pf.API}/{post_fb}?fields=permalink_url&access_token={T}')
+                champs = {'fb_id': post_fb, 'lien_fb': v.get('permalink_url')}
+                maj(p['id'], **champs)   # mémorisé tout de suite : une erreur Instagram ne fera plus republier Facebook
             if igid and p.get('ig_id'):   # déjà sur Instagram : on ne la republie pas là-bas (republication Facebook seule)
                 champs.update(ig_id=p['ig_id'], lien_ig=p.get('lien_ig'))
             elif igid:
@@ -111,8 +115,19 @@ def main():
                     st = pf.appel('GET', f"{pf.API}/{c['id']}?fields=status_code&access_token={T}")
                     if st.get('status_code') == 'FINISHED': break
                     time.sleep(5)
-                pub = pf.appel('POST', f'{pf.API}/{igid}/media_publish', {'creation_id': c['id'], 'access_token': pf.TOKEN})
-                vi = pf.appel('GET', f"{pf.API}/{pub['id']}?fields=permalink&access_token={T}")
+                pub = None
+                for essai in range(6):   # « Media ID is not available » : Instagram n'a pas fini de préparer l'image, on réessaie
+                    try:
+                        pub = pf.appel('POST', f'{pf.API}/{igid}/media_publish', {'creation_id': c['id'], 'access_token': pf.TOKEN}); break
+                    except BaseException as e:
+                        if essai == 5 or 'not available' not in str(e): raise
+                        time.sleep(20)
+                vi = {}
+                for essai in range(4):
+                    try:
+                        vi = pf.appel('GET', f"{pf.API}/{pub['id']}?fields=permalink&access_token={T}"); break
+                    except BaseException:
+                        time.sleep(10)
                 champs.update(ig_id=pub['id'], lien_ig=vi.get('permalink'))
             maj(p['id'], statut='publie', publie_at=datetime.datetime.now(datetime.timezone.utc).isoformat(), erreur=None, **champs)
             print('   publiée :', champs.get('lien_fb'), champs.get('lien_ig'))
