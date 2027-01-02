@@ -2717,12 +2717,57 @@ function sicavBind(){const fill=()=>{const n=$('scN').value,cr=sicavCours(n);if(
     (a.sicav||(a.sicav=[])).push({id:'u'+Date.now(),d,n,s,q,p});saveAcct(a);flushSync();toast(`${s==='A'?'Souscription':'Rachat'} enregistré : ${F0.format(q)} parts de ${SICAV_LAB[n]||n} à ${F3.format(p)} DT.`);pagePortefeuille()};
   V().querySelectorAll('[data-scdel]').forEach(b=>b.onclick=()=>{const id=b.dataset.scdel;if(scArm!==id){scArm=id;b.textContent='Clique encore pour supprimer';setTimeout(()=>{if(scArm===id){scArm='';if(b.isConnected)b.textContent='Supprimer'}},4000);return}
     scArm='';const a=acct();a.sicav=(a.sicav||[]).filter(o=>o.id!==id);saveAcct(a);flushSync();toast('Opération supprimée.');pagePortefeuille()})}
+
+/* Simulateur « et si j'avais investi » (admin) : budget, titres ou secteur, date d'achat et de vente */
+function btPrix(n,i){const S=DATA.stocks[n];if(!S)return null;const k=lastIdx(S.c,i);return k<0?null:S.c[k]}
+function btInit(){
+  const box=$('btBox');if(!box||!isAdmin())return;
+  const noms=Object.keys(DATA.stocks).sort(),secs=Object.keys(SECTEURS);
+  box.innerHTML=`<div class="card" style="margin-top:14px"><h3 style="margin-top:0">Et si j’avais investi ? <span class="muted" style="font-size:12px;font-weight:400">simulation sur les cours passés</span></h3>
+  <div class="toolbar"><label>Budget (DT) <input type="number" id="btBud" value="40000" min="1" step="1000" style="width:110px"></label>
+  <label>Achat <input type="date" id="btA" value="${D[Math.max(0,LAST-250)]}" min="${D[0]}" max="${D[LAST]}" style="width:auto"></label>
+  <label>Vente <input type="date" id="btB" value="${D[LAST]}" min="${D[0]}" max="${D[LAST]}" style="width:auto"></label>
+  <label>Choix <select id="btMode"><option value="t">Des titres</option><option value="s">Un secteur entier</option></select></label></div>
+  <div id="btSel" style="margin:8px 0"></div>
+  <div class="toolbar"><button class="btn small primary" id="btGo">Calculer</button><span class="muted" style="font-size:12px">Parts en pourcentage (total 100). Si elles sont laissées vides, le budget est réparti à parts égales.</span></div>
+  <div id="btRes" style="margin-top:10px"></div>
+  <div class="muted" style="font-size:12px;margin-top:8px">Outil de formation et d’analyse. Ne constitue pas un conseil en investissement. Impôts non comptés.</div></div>`;
+  const sel=$('btSel');
+  const rempli=()=>{if($('btMode').value==='s'){sel.innerHTML=`<select id="btSec">${secs.map(k=>`<option>${esc(k)}</option>`).join('')}</select> <span class="muted" style="font-size:12px">tous les titres du secteur, à parts égales</span>`}
+    else{sel.innerHTML=`<div id="btL"></div><button class="btn small" id="btAdd">+ Ajouter un titre</button>`;const ajoute=()=>{const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin-bottom:4px;align-items:center';d.innerHTML=`<select class="btN">${noms.map(n=>`<option>${esc(n)}</option>`).join('')}</select><input type="number" class="btP" min="0" max="100" step="1" placeholder="%" style="width:70px"><button class="btn small btX" type="button">×</button>`;d.querySelector('.btX').onclick=()=>d.remove();$('btL').appendChild(d)};$('btAdd').onclick=ajoute;ajoute()}};
+  $('btMode').onchange=rempli;rempli();
+  $('btGo').onclick=()=>{
+    const res=$('btRes'),bud=+$('btBud').value,da=$('btA').value,db=$('btB').value;
+    if(!(bud>0)){res.innerHTML='<span class="muted">Mets un budget.</span>';return}
+    let ia=D.findIndex(x=>x>=da),ib=-1;for(let i=D.length-1;i>=0;i--)if(D[i]<=db){ib=i;break}
+    if(ia<0||ib<0||ib<=ia){res.innerHTML='<span class="muted">La date de vente doit venir après la date d’achat.</span>';return}
+    let L=[];
+    if($('btMode').value==='s'){const k=$('btSec').value;L=SECTEURS[k].filter(n=>DATA.stocks[n]).map(n=>({n,p:null}))}
+    else{document.querySelectorAll('#btL > div').forEach(d=>{const n=d.querySelector('.btN').value,v=d.querySelector('.btP').value;L.push({n,p:v===''?null:+v})})}
+    const vus={};L=L.filter(x=>!vus[x.n]&&(vus[x.n]=1));
+    if(!L.length){res.innerHTML='<span class="muted">Choisis au moins un titre.</span>';return}
+    const fixes=L.filter(x=>x.p!=null),libres=L.filter(x=>x.p==null),tf=fixes.reduce((t,x)=>t+x.p,0);
+    if(tf>100.001){res.innerHTML='<span class="muted">Le total des parts dépasse 100 %.</span>';return}
+    libres.forEach(x=>x.p=libres.length?(100-tf)/libres.length:0);
+    const AC=acct(),rows=[];let inv=0,val=0,reste=0,fr=0,ignores=[];
+    L.forEach(x=>{const pa=btPrix(x.n,ia),pv=btPrix(x.n,ib),S=DATA.stocks[x.n],prem=S.c.findIndex(v=>v!=null);
+      if(pa==null||pv==null||prem>ia){ignores.push(x.n);reste+=bud*x.p/100;return}
+      const part=bud*x.p/100;let q=Math.floor(part/pa);while(q>0&&q*pa+feeParts(AC,q*pa,false).f>part)q--;const co=q*pa,va=q*pv,fa=q?feeParts(AC,co,false).f:0,fs=q?feeParts(AC,va,false).f:0;reste+=part-co-fa;inv+=co;val+=va-fs;fr+=fa+fs;rows.push({n:x.n,p:x.p,pa,pv,q,co,va,fa,fs})});
+    const tim=2*(+AC.stamp||0);fr+=tim;
+    if(!rows.length){res.innerHTML='<span class="muted">Aucun de ces titres n’était coté à la date d’achat.</span>';return}
+    const fin=val+reste-tim,g=fin-bud;
+    res.innerHTML=`<div class="grid g4"><div class="card kpi"><div class="l">Budget de départ</div><div class="v num">${dt(bud)}</div></div><div class="card kpi"><div class="l">Valeur nette à la vente</div><div class="v num">${dt(fin)}</div></div><div class="card kpi"><div class="l">Résultat</div><div class="v num" style="color:${g>=0?'var(--up)':'var(--down)'}">${g>=0?'+':''}${dt(g)} (${g>=0?'+':''}${nf(2).format(g/bud*100)} %)</div></div><div class="card kpi"><div class="l">Frais (achat et vente)</div><div class="v num">${dt(fr)}</div></div></div>
+    <div style="overflow-x:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Titre</th><th style="text-align:right">Part</th><th style="text-align:right">Cours achat</th><th style="text-align:right">Quantité</th><th style="text-align:right">Cours vente</th><th style="text-align:right">Valeur</th><th style="text-align:right">Variation</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}</td><td style="text-align:right">${nf(1).format(r.p)} %</td><td style="text-align:right">${nf(3).format(r.pa)}</td><td style="text-align:right">${r.q}</td><td style="text-align:right">${nf(3).format(r.pv)}</td><td style="text-align:right">${dt(r.va)}</td><td style="text-align:right;color:${r.pv>=r.pa?'var(--up)':'var(--down)'}">${r.pv>=r.pa?'+':''}${nf(2).format((r.pv/r.pa-1)*100)} %</td></tr>`).join('')}</tbody></table></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Achat le ${dfr(D[ia])}, vente le ${dfr(D[ib])}. Non investi : ${dt(reste)}. Frais comptés : commission, Bourse de Tunis, TVA et timbre, comme dans ton portefeuille.${ignores.length?` Titres sans cours à l’achat, laissés en liquidités : ${esc(ignores.join(', '))}.`:''}</div>`}
+}
+
 function pagePortefeuille(){
   if(isAdmin())importAdminSicav();
   const a=acct();if(pfIdx>LAST)pfIdx=LAST;const t=totals(a,pfIdx),past=pfIdx<LAST;
   V().innerHTML=`<h2>Mon portefeuille</h2>
   <div class="toolbar" style="margin-top:-6px"><span class="muted" style="font-size:13px">${LIVE_DAY&&pfIdx>LASTC?'Valorisé au dernier relevé de séance du':'Valorisé à la clôture du'}</span><input type="date" id="pfDate" value="${D[pfIdx]}" min="${D[0]}" max="${D[LAST]}" style="width:auto;padding:6px 10px">
     ${past?`<button class="btn small" id="pfNow">Revenir à la dernière séance (${dfr(D[LAST])})</button><span class="pill">Vue historique : séance du ${dfr(D[pfIdx])}</span>`:''}<span class="muted" style="font-size:13px">· capital de départ ${dt(t.K)}</span><div class="pfBtns"><button class="btn small primary" id="diagBtn">Diagnostic de mon portefeuille</button>${hasPanier(a)&&!past?'<button class="btn small buy" id="pnBtn">Panier d’investissement</button>':''}</div></div>
+  ${isAdmin()?'<div id="btBox"></div>':''}
   <div class="card" id="diagBox" style="display:none;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Diagnostic de mon portefeuille</h3><button class="btn small" id="diagClose">Fermer</button></div><div id="diagBody" style="margin-top:10px"></div></div>
   <div class="grid g4">
     <div class="card kpi"><div class="l">Valeur totale</div><div class="v num">${dt(t.tot)}</div></div>
@@ -4645,6 +4690,7 @@ function route(){if(!ME)return;setTimeout(essaiInvite,1200);migrateStamp();migra
   if(ONLINE&&sb&&isAdmin()&&!window.__visNet){window.__visNet=1;try{sb.rpc('effacer_visites',{p_vid:track.vid()}).then(()=>{},()=>{})}catch(e){}}
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===page));{const on=document.querySelector('nav.tabs a.on'),nv=on&&on.parentNode;if(on&&nv.scrollWidth>nv.clientWidth){const l=on.offsetLeft-nv.offsetLeft;if(l<nv.scrollLeft||l+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=l-12}}
   ({accueil:pageAccueil,marche:pageMarche,action:()=>pageAction(arg&&decodeURIComponent(arg)),portefeuille:pagePortefeuille,compte:pageCompte,abonnements:()=>pageAbonnements(arg),direct:pageDirect,apprendre:()=>pageApprendre(arg),labo:pageLabo,laboplus:pageLaboPlus,publications:pagePublications,lettre:pageLettre,admin:pageAdmin,scenarios:pageScenarios,apprenti:pageApprenti,visites:pageVisites,client:()=>pageClient(arg&&decodeURIComponent(arg))}[page]||pageAccueil)();
+  if(page==='portefeuille'){try{btInit()}catch(e){}}
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===(page==='lettre'?'compte':page==='client'||page==='scenarios'||page==='apprenti'?'admin':page)));
   window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{closeAlerts();route()});
