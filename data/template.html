@@ -4709,8 +4709,9 @@ function essaiInvite(){try{
 async function bioInvite(n){try{n=n||0;
   if(!ME||!ONLINE||!sb||location.hash==='#essai'||document.getElementById('bioInv'))return;
   if(document.getElementById('essaiInv')){if(n<180)setTimeout(()=>bioInvite(n+1),1000);return}   /* une autre alerte est ouverte : on attend qu'elle soit fermée */
-  const cle='em_bio_vu2_'+ME;if(localStorage.getItem(cle))return;
-  const b=BIO.get();if(b&&b.email===normEmail(ME))return;
+  const cle='em_bio_vu2_'+ME,force=/[?&]bioalerte=1/.test(location.search);   /* lien de test : earnmoney.tn/?bioalerte=1 remet l'alerte à zéro et l'affiche */
+  if(force){try{localStorage.removeItem(cle)}catch(e){}}else if(localStorage.getItem(cle))return;
+  const b=BIO.get();if(!force&&b&&b.email===normEmail(ME))return;
   if(!(await BIO.ok()))return;
   if(!ME||document.getElementById('bioInv'))return;
   if(document.getElementById('essaiInv')){if(n<180)setTimeout(()=>bioInvite(n+1),1000);return}
