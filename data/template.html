@@ -541,6 +541,16 @@ body.hasNews{padding-bottom:36px}body.hasNews #aiFab{bottom:58px}
 @media (prefers-reduced-motion:reduce){#decouv .dcHero .aRing,#decouv .dcHero .aArrow{animation:none;stroke-dashoffset:0}#decouv .dcHero .aDot{animation:none;opacity:1}#decouv .dcHero .aFlash{animation:none}}
 @media (max-width:340px){#decouv .dcBtns button{padding:5px 5px;font-size:11.5px}#decouv .dc{padding:12px 10px 32px}#decouv .card{padding:10px}}
 #decouv .dcPrix b{color:#A97F22}
+
+/* Thème doré (validé sur maquettes) : liseré doré des cartes, titres dorés, flèches avec les couleurs, boutons principaux dorés, cloche dorée pleine */
+main .card,#v .card,.card{border-top:2px solid var(--accent)}
+h1{color:var(--accent)!important}
+td.up::before,.pill.up::before{content:'▲';margin-right:2px;font-size:.55em;vertical-align:2px}
+td.down::before,.pill.down::before{content:'▼';margin-right:2px;font-size:.55em;vertical-align:2px}
+.pill.muted{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.btn.primary{background:linear-gradient(180deg,#e0b456,#c8962e);color:#1a1304;border-color:transparent}
+#alertBtn svg path{fill:var(--accent);stroke:var(--accent)}
+@media (max-width:760px){td.num{padding-left:3px;padding-right:3px}td.up::before,td.down::before{font-size:.5em;margin-right:1px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
 </head>
