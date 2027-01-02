@@ -4326,13 +4326,17 @@ function lpAnalyse(){try{
   const perf=P.series.map(n=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;return{n,v:c[a]?c[z]/c[a]-1:null}}).filter(x=>x.v!=null&&isFinite(x.v)).sort((x,y)=>y.v-x.v);
   if(perf.length<7)return;
   const pick=[...perf.slice(0,3),...perf.slice(-3)].map(x=>x.n),N=P.series.length;
-  LPP.prop={t:Date.now(),go(){lpAjouterPanneau({type:'courbe',series:pick,d0:P.d0,d1:P.d1,calc:'',pos:null});LPP.dernier='les 3 meilleures et les 3 moins bonnes valeurs';LPP.msg='';LPP.txt='';lpRendreSortie();lpNotif('▶  Graphique plus clair ajouté')}};
-  LPP.msg=`<span style="color:#39ff14">💡 Ce graphique est chargé (${N} courbes). Pour plus de clarté : les 3 meilleures et les 3 moins bonnes valeurs sur la même période. Dis « oui » pour l’afficher, « non » pour ignorer.</span>`;
+  const maj=()=>{LPP.msg='';LPP.txt='';lpRendreSortie()};
+  LPP.prop={t:Date.now(),
+    go(){lpAjouterPanneau({type:'courbe',style:'barres',series:P.series.slice(),d0:P.d0,d1:P.d1,calc:'',pos:null});LPP.dernier='barres classées des '+N+' valeurs';maj();lpNotif('▶  Barres classées ajoutées')},
+    alt(){lpAjouterPanneau({type:'courbe',series:pick,d0:P.d0,d1:P.d1,calc:'',pos:null});LPP.dernier='les 3 meilleures et les 3 moins bonnes valeurs';maj();lpNotif('▶  Graphique plus clair ajouté')}};
+  LPP.msg=`<span style="color:#39ff14">💡 Ce graphique est chargé (${N} courbes). Pour plus de clarté, je te propose un autre type : des <b>barres classées</b> (la variation de chaque valeur). Dis « oui » pour les afficher, « courbe » pour voir seulement les 3 meilleures et les 3 moins bonnes, ou « non » pour ignorer.</span>`;
   lpRendreSortie();lpNotif('💡  Proposition : un graphique plus clair. Dis « oui »')}catch(e){console.warn(e)}}
 const lpMorceauBase=lpMorceau;
 lpMorceau=function(brut){const t=lpNorm(String(brut||'')).trim();
   if(LPP.prop){if(Date.now()-LPP.prop.t>120000)LPP.prop=null;
     else if(/^(oui|ok|d accord|vas y|affiche|affiche le|montre|montre le|oui merci|oui affiche|oui montre)$/.test(t)){const pr=LPP.prop;LPP.prop=null;pr.go();return}
+    else if(/^(courbe|courbes|en courbe|les meilleures|meilleures|3 meilleures|trois meilleures|les 3 meilleures|les trois meilleures|meilleures et moins bonnes)$/.test(t)){const pr=LPP.prop;LPP.prop=null;pr.alt();return}
     else if(/^(non|non merci|pas besoin|laisse|ignore)$/.test(t)){LPP.prop=null;LPP.msg='';lpRendreSortie();lpNotif('Proposition ignorée');return}}
   lpMorceauBase(brut);setTimeout(lpAnalyse,0)};
 /* ---------- Secteurs / catégories du marché dans le Labo Plus ----------
