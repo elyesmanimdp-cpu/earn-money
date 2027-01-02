@@ -3906,6 +3906,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:(?:les|la|des|le) )?(?:sciences?|scènes?|scene|cynthia|siance|sians|céans|seans)(?![\wÀ-ÿ])(?=\s+(?:du \d|du (?:jour|dernier)|d['’ ]hier|d['’ ]aujourd|de (?:hier|ce jour|lundi|mardi|mercredi|jeudi|vendredi)))/gi,'la séance'],
  [/(?<![\wÀ-ÿ])(?:fait|faire|fais|faits|fè|fée) (?:moi|mois|moins)(?![\wÀ-ÿ])/gi,'fais moi'],
  [/(?<![\wÀ-ÿ])(?:tracé|tracée|tracer|tracez|traces|tracent) (?:moi|mois)(?![\wÀ-ÿ])/gi,'trace moi'],
  [/(?<![\wÀ-ÿ])(?:dessiné|dessinée|dessiner|dessinez|dessines) (?:moi|mois)(?![\wÀ-ÿ])/gi,'dessine moi'],
@@ -4040,7 +4041,7 @@ function lpRel2(y){let t=lpNorm(y),ch=false;const sb=(r,f)=>{const u=t.replace(r
   /* toute la période */
   sb(/\b(?:depuis toujours|depuis la creation|depuis l origine|sur toute la periode|sur la totalite|la totalite de l historique|toute l histoire|tout l historique|l ensemble de l historique|sur tout l historique|depuis l ouverture)\b/,'depuis le debut');
   sb(/\b(?:l an|l annee) (?:passe|passee|precedent|precedente)\b/,`en ${ly-1}`);
-  sb(/\b(?:hier|la veille|avant hier)\b/,'sur 2 seances');
+  sb(/(?<!\bd )(?<!\bde )(?<!\bl )\b(?:hier|la veille|avant hier)\b/,'sur 2 seances');
   sb(/\b(?:la |une )?decennie\b/,'sur dix ans');
   sb(/\bcette annee la\b/,'cette annee');
   /* numéro d'un graphique : « agrandi numéro 2 », « ferme le un », « numéro 2 en grand » */
@@ -4731,7 +4732,7 @@ function lpInfo(titre,html,voix){lpAjouterPanneau({type:'aide',series:[],d0:D[0]
 const lpPc=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+(v*100).toFixed(2).replace('.',',')+' %';
 function lpPerfK(n,k){const c=S(n).c;if(k&&typeof k==='object'){const f=D.findIndex(d=>d.slice(0,4)===k.y);if(f<0)return null;let z=D.length-1;while(z>0&&D[z].slice(0,4)!==k.y)z--;if(D[z].slice(0,4)!==k.y)return null;const e=lastIdx(c,z),b=f>0?lastIdx(c,f-1):-1;return b<0||e<=b||!c[b]||c[e]==null?null:c[e]/c[b]-1}const e=lastIdx(c,LAST),b=k==='an'?lastIdx(c,YSTART):lastIdx(c,e-k);return b<0||e<=b||!c[b]||c[e]==null?null:c[e]/c[b]-1}
 function lpPeriodeK(t){const ym=t.match(/\b(20[12]\d)\b/);if(ym&&ym[1]!==(D[LAST]||'').slice(0,4))return[{y:ym[1]},'en '+ym[1]];if(/\b(annee|cette annee|depuis janvier|2027|2026)\b/.test(t))return['an','depuis le début de l’année'];if(/\b(trimestre|3 mois|trois mois)\b/.test(t))return[63,'sur trois mois'];if(/\bmois\b/.test(t))return[21,'sur un mois'];if(/\bsemaine\b/.test(t))return[5,'sur une semaine'];return[1,'à la dernière séance']}
-function lpTableauHtml(tete,rows){return '<table class="lpm" style="width:100%"><tr>'+tete.map(h=>`<th style="text-align:left">${esc(h)}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>`<td>${esc(String(c))}</td>`).join('')+'</tr>').join('')+'</table>'}
+function lpTableauHtml(tete,rows){return '<table class="lpm lpdata" style="width:100%"><tr>'+tete.map(h=>`<th style="text-align:left">${esc(h)}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>`<td>${esc(String(c))}</td>`).join('')+'</tr>').join('')+'</table>'}
 function lpSecteurSimple(t){for(const k of Object.keys(SECTEURS)){const al=(LP_SECT_ALIAS[k]||[]).concat([lpNorm(k).replace(/s$/,'')]);if(new RegExp('\\b(?:'+al.join('|')+')[a-z]*\\b').test(t))return k}return null}
 const LP_CH=/\b(courbes?|tableaux?|graphiques?|camemberts?|histogrammes?|barres?|aires?|anneau|combine|palmares|classements?)\b/;
 const LP_BEST_RE=/\b(plus monte|mieux (?:marche|perform[a-z]*)|meilleur[a-z]*|plus performant[a-z]*|plus gagne|gagnants?|plus progresse|plus forte progression|plus forte hausse|plus fortes hausses|forte hausse|plus grosse hausse|plus grande hausse|plus rentables?|monte le plus|progress[a-z]* le plus|qui (?:monte|progresse)[a-z]*|hausses?)\b/;
@@ -4999,6 +5000,7 @@ function pageLaboPlus(){
   .lpmemo{border:1px solid #39ff14;padding:12px 14px;margin-bottom:12px;background:#050505}
   .lpm{border-collapse:collapse;font-size:13px;line-height:1.6}.lpm td{padding:1px 18px 1px 0;color:#ccc;vertical-align:top}.lpm td:first-child{color:#39ff14}.lpm .t{color:#8a8a8a!important;padding-top:8px}
   @media (max-width:760px){.lpmemo{overflow-wrap:anywhere}.lpm,.lpm tbody{display:block;width:100%}.lpm tr{display:block;padding:7px 0;border-bottom:1px solid #1d1d1d}.lpm td{display:block!important;padding:0 0 1px 0;width:auto!important;max-width:100%;box-sizing:border-box;white-space:normal!important;text-align:left!important;overflow-wrap:anywhere;font-size:13px;line-height:1.5}.lpm td[colspan]{width:auto}.lpm td:first-child{font-weight:700}.lpm td+td{color:#bbb;padding-left:10px;border-left:2px solid #2a2a2a;margin-top:2px}.lpm .t{padding-top:12px;border-bottom:none}.lpm tr:has(.t){border-bottom:1px solid #333}}
+  @media (max-width:760px){.lpm.lpdata{display:table!important;width:100%}.lpm.lpdata tbody{display:table-row-group!important;width:auto}.lpm.lpdata tr{display:table-row!important;padding:0!important;border:0!important}.lpm.lpdata td,.lpm.lpdata th{display:table-cell!important;padding:4px 10px 4px 0!important;white-space:nowrap!important;width:auto!important;font-size:13px}.lpm.lpdata td:not(:first-child),.lpm.lpdata th:not(:first-child){text-align:right!important}}
   #lppGrille{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;height:calc(100% - 26px);min-height:300px}
   .lpcase{border:1px solid #1f6f12;display:flex;flex-direction:column;min-width:0;min-height:0;padding:6px 10px}
   .lpct{font-size:13px;font-weight:700;color:#e6e6e6;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
