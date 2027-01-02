@@ -4015,6 +4015,8 @@ const LP_MEMO=`<div style="color:#39ff14;font-weight:700;margin-bottom:6px">MÉM
 <tr><td>camembert des volumes de BIAT, STB et BNA · anneau (ou donut) des volumes de…</td><td>répartition en disque, ou en anneau avec un trou au centre</td></tr>
 <tr><td>tableau de la BIAT sur 20 séances</td><td>tableau de chiffres (colonnes et lignes à ajouter)</td></tr>
 <tr><td>quels sont les secteurs du marché · donne-moi, cite-moi, liste-moi les catégories</td><td>tableau des secteurs (secteur = catégorie = branche = domaine = famille) · « courbe du secteur banques depuis janvier » : toutes les valeurs du secteur</td></tr>
+<tr><td>un ordre mal compris</td><td>jamais d’erreur sèche : le Labo Plus te propose ce qu’il a cru comprendre et un petit menu (dis le numéro)</td></tr>
+<tr><td>transforme ça en graphique · mets-le en barres · en camembert</td><td>change le dernier tableau ou graphique affiché en un autre type (sans type précis, le Labo Plus te propose la liste)</td></tr>
 <tr><td>qu’est-ce que tu peux faire ? · quels sont les types de graphiques ?</td><td>le Labo Plus répond à l’écran et à voix haute (type = sorte = genre = forme ; graphique = courbe = diagramme)</td></tr>
 <tr><td>courbe de la BIAT en rouge et de l’ATB en bleu</td><td>choix des couleurs : rouge, bleu, vert, jaune, orange, violet, rose, blanc, cyan, turquoise, gris, marron, doré — données aux valeurs dans l’ordre cité, sur tous les types</td></tr>
 <tr><td>graphique chargé (7 courbes ou plus)</td><td>ton ordre est exécuté tel quel, puis le Labo Plus propose un graphique plus clair : dis « oui » pour l’afficher, « non » pour l’ignorer</td></tr>
@@ -4363,7 +4365,7 @@ const lpDessinerSect=lpDessiner;
 lpDessiner=function(P,el){if(P.type!=='secteurs')return lpDessinerSect(P,el);
   const A=D.findIndex(d=>d>=P.d0),b=D.length-1,rows=Object.entries(SECTEURS).map(([k,L])=>{const v=L.filter(n=>DATA.stocks[n]).map(n=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;return c[a]?c[z]/c[a]-1:null}).filter(x=>x!=null&&isFinite(x));
     return{k,n:L.length,m:v.length?v.reduce((s,x)=>s+x,0)/v.length:null}}).sort((x,y)=>(y.m??-9)-(x.m??-9));
-  el.innerHTML=`<div style="height:100%;overflow:auto"><table class="lpt"><thead><tr><th>Secteur</th><th class="num">Valeurs</th><th class="num">Variation moyenne depuis le ${dfr(P.d0)}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.k)}</td><td class="num">${r.n}</td><td class="num ${r.m>0?'up':r.m<0?'down':''}">${r.m==null?'–':pct(r.m)}</td></tr>`).join('')}</tbody></table><div style="color:#8a8a8a;font-size:12px;margin-top:6px">Dis par exemple : « courbe du secteur banques depuis le début de l’année ».</div></div>`};
+  el.innerHTML=`<div style="height:100%;overflow:auto"><table class="lpt"><thead><tr><th>Secteur</th><th class="num">Valeurs</th><th class="num">Variation</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.k)}</td><td class="num">${r.n}</td><td class="num ${r.m>0?'up':r.m<0?'down':''}">${r.m==null?'–':pct(r.m)}</td></tr>`).join('')}</tbody></table><div style="color:#8a8a8a;font-size:12px;margin-top:6px">Variation moyenne depuis le ${dfr(P.d0)}. Dis par exemple : « courbe du secteur banques depuis le début de l’année » ou « transforme ça en barres ».</div></div>`};
 const lpTitreSect=lpTitre;
 lpTitre=function(P,i){return P.type==='secteurs'?`<span class="lpn">${i+1}</span> Secteurs du marché`:lpTitreSect(P,i)};
 /* ---------- Autres types de graphiques : histogramme, barres, aires, anneau, combiné ----------
@@ -4443,6 +4445,68 @@ const lpDessinerQ=lpDessiner;
 lpDessiner=function(P,el){if(P.type!=='aide')return lpDessinerQ(P,el);el.innerHTML=`<div style="height:100%;overflow:auto;font-size:14px;line-height:1.7;color:#ddd">${P.aide.html}</div>`};
 const lpTitreQ=lpTitre;
 lpTitre=function(P,i){return P.type==='aide'?`<span class="lpn">${i+1}</span> ${esc(P.aide.titre)}`:lpTitreQ(P,i)};
+/* ---------- Continuité : « transforme ça en graphique », « mets-le en barres », « en camembert » ----------
+   agit sur le dernier graphique ou tableau affiché. Si le type n'est pas dit (« en graphique »), le Labo Plus PROPOSE les types au lieu d'une erreur. */
+const LP_TYPES_CONV=[['anneau',/\b(anneau|donut|beignet)\b/],['camembert',/\b(camembert|disque|secteur circulaire)\b/],['combine',/\b(combine|combinee)\b/],['histo',/\b(histogramme|histogrammes|colonnes?|batons)\b/],['barres',/\b(barres?)\b/],['aire',/\b(aires?)\b/],['courbe',/\b(courbes?)\b/],['tableau',/\b(tableau)\b/]];
+const LP_TYPE_NOM={anneau:'anneau',camembert:'camembert',combine:'combiné',histo:'histogramme',barres:'barres',aire:'aires',courbe:'courbe',tableau:'tableau'};
+function lpTypeDe(t){for(const [k,re] of LP_TYPES_CONV)if(re.test(t))return k;return null}
+function lpConvertir(L,k){if(!L||L.type==='aide'){lpNotif('Rien à transformer',false);return}
+  const d={d0:L.d0,d1:L.d1,pos:null};let P=null;
+  if(L.type==='secteurs'){if(k==='tableau'){lpNotif('C’est déjà le tableau des secteurs');return}
+    P={type:'secteurs',series:[],mode:k==='camembert'||k==='anneau'?k:'barres',...d}}
+  else{const sr=L.series.slice();
+    if(k==='courbe')P={type:'courbe',series:sr,calc:'',...d};
+    else if(k==='camembert')P={type:'camembert',series:sr,...d};
+    else if(k==='anneau')P={type:'camembert',style:'anneau',series:sr,...d};
+    else if(k==='tableau')P={type:'tableau',series:[sr[0]],...d};
+    else P={type:'courbe',style:k,series:k==='combine'?[sr[0]]:sr,calc:'',...d}}
+  lpAjouterPanneau(P);LPP.conv=null;LPP.msg='';LPP.txt='';LPP.dernier='en '+LP_TYPE_NOM[k];lpRendreSortie();lpNotif('▶  Transformé en '+LP_TYPE_NOM[k])}
+function lpProposerTypes(L){LPP.conv={t:Date.now(),L};const sec=L.type==='secteurs';
+  LPP.msg=`<span style="color:#ffd400">En quel type de graphique ? Dis :</span> <b style="color:#39ff14">${sec?'barres · camembert · anneau':'courbe · histogramme · barres · aires · camembert · anneau · combiné'}</b> <span style="color:#8a8a8a">· ou « annuler »</span>`;
+  LPP.txt='';lpRendreSortie();lpNotif('❓  Quel type de graphique ?',false)}
+const lpMorceauConv=lpMorceau;
+lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNorm(m);
+    if(m&&!LPP.formAtt&&!LPP.parle){
+      if(LPP.conv){if(Date.now()-LPP.conv.t>90000)LPP.conv=null;
+        else if(/^(annule|annuler|non|laisse|rien)$/.test(t)){LPP.conv=null;LPP.msg='';lpRendreSortie();lpNotif('Transformation annulée');return}
+        else if(t.split(' ').length<=4){const k=lpTypeDe(t)||(/\bgraphique\b/.test(t)?null:null);if(k){const L=LPP.conv.L;LPP.conv=null;lpConvertir(L,k);return}}}
+      const L=LPP.pan[LPP.pan.length-1];
+      if(L&&t.split(' ').length<=12&&!/\bexecut/.test(t)&&/\b(transforme[a-z]*|convertis[a-z]*|convertir|change[a-z]*|mets|mettre|mettez|met|affiche[a-z]*|montre[a-z]*|fais|faire|refais|passe[a-z]*|donne[a-z]*)\b/.test(t)){
+        const ref=/\b(ca|cela|ceci|ce tableau|ce graphique|le tableau|le graphique|le meme|la meme|le|la|les|tout)\b/.test(t)||/\bdernier\b/.test(t);
+        const mt=t.match(/\b(?:en|dans|sous forme de|sous forme d)\s+(?:un |une |le |la |l |des |les )?(graphique|courbe|histogramme|colonnes?|barres?|aires?|camembert|anneau|donut|combine|tableau)s?\b/);
+        if(ref&&mt&&!(lpActions(t)||[]).length){LPP.choix=null;const k=lpTypeDe(mt[1]);if(k)lpConvertir(L,k);else lpProposerTypes(L);return}}}
+  }catch(e){console.warn(e)}lpMorceauConv(brut)};
+const lpDessinerConv=lpDessiner;
+lpDessiner=function(P,el){if(P.type!=='secteurs'||!P.mode)return lpDessinerConv(P,el);
+  const A=D.findIndex(d=>d>=P.d0),b=D.length-1,rows=Object.entries(SECTEURS).map(([k,L])=>{const v=[];let cap=0;L.filter(n=>DATA.stocks[n]).forEach(n=>{const S=DATA.stocks[n],c=S.c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;if(c[a]){const x=c[z]/c[a]-1;if(isFinite(x))v.push(x)}for(let i=A;i<=b;i++)if(c[i]!=null)cap+=(S.v[i]||0)*c[i]});
+    return{k,m:v.length?v.reduce((s,x)=>s+x,0)/v.length:null,cap}});
+  if(P.mode==='barres'){const R=rows.filter(r=>r.m!=null).sort((x,y)=>y.m-x.m),mx=Math.max(...R.map(r=>Math.abs(r.m)),0.01);
+    el.innerHTML=`<div style="height:100%;overflow:auto"><div style="color:#8a8a8a;font-size:11px;margin-bottom:4px">Variation moyenne de chaque secteur depuis le ${dfr(P.d0)}</div>${R.map((r,q)=>`<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12px"><div style="width:42%;text-align:right;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.k)}</div><div style="flex:1;display:flex;align-items:center"><div style="height:14px;width:${(Math.abs(r.m)/mx*100).toFixed(1)}%;background:${r.m<0?'#ff5c5c':LP_COUL[q%LP_COUL.length]}"></div><span style="margin-left:5px;color:${r.m<0?'#ff5c5c':'#39ff14'}">${pct(r.m)}</span></div></div>`).join('')}</div>`;return}
+  const tot=rows.reduce((s,r)=>s+r.cap,0)||1;let acc=0;const R=rows.filter(r=>r.cap>0).sort((x,y)=>y.cap-x.cap),seg=R.map((r,q)=>{const a0=acc/tot*100;acc+=r.cap;return`${LP_COUL[q%LP_COUL.length]} ${a0.toFixed(2)}% ${(acc/tot*100).toFixed(2)}%`}),sz=Math.max(120,Math.min(el.clientHeight-10,el.clientWidth*0.45,260));
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:14px;height:100%;flex-wrap:wrap;overflow:auto"><div style="width:${sz}px;height:${sz}px;border-radius:50%;flex:none;background:conic-gradient(${seg.join(',')});${P.mode==='anneau'?'-webkit-mask:radial-gradient(circle,transparent 52%,#000 53%);mask:radial-gradient(circle,transparent 52%,#000 53%)':''}"></div><div style="font-size:12px;line-height:1.7">${R.map((r,q)=>`<div><span style="color:${LP_COUL[q%LP_COUL.length]}">■</span> ${esc(r.k)} : <b>${F1.format(r.cap/tot*100)} %</b></div>`).join('')}<div style="color:#8a8a8a">part des capitaux échangés</div></div></div>`};
+const lpTitreConv=lpTitre;
+lpTitre=function(P,i){return P.type==='secteurs'&&P.mode?`<span class="lpn">${i+1}</span> Secteurs · ${P.mode==='barres'?'barres':P.mode}`:lpTitreConv(P,i)};
+/* ---------- Jamais d'erreur sèche : quand un ordre n'est pas compris, le Labo Plus demande ce que tu veux ---------- */
+const LP_MENU=[['1','les types de graphiques que je sais faire'],['2','la courbe d’une valeur (je te demande laquelle)'],['3','les secteurs du marché'],['4','le mémo des commandes']];
+lpNonCompris=function(ordre,pourquoi){const t=lpNorm(String(ordre||'')),guess=/\btypes? d(?:e|es|u)?\b|\b(sortes?|genres?) d(?:e|es)?\b|\bgraph[a-z]*\b/.test(t)&&!/\b(courbe|tableau|camembert)\b/.test(t)?'types':null;
+  LPP.menu={t:Date.now(),guess};LPP.txt='';lpNotif('❓  Dis-moi ce que tu veux',false);
+  LPP.msg=`<span style="color:#ffd400">Je n’ai pas bien compris « ${esc(ordre)} ».${guess?' Tu voulais voir <b>les types de graphiques</b> ? Dis « oui ». Sinon,':''} Qu’est-ce que tu veux ? Dis le numéro :</span><br>${LP_MENU.map(([n,x])=>`<b style="color:#39ff14">${n}.</b> ${x}`).join(' &nbsp; ')} <span style="color:#8a8a8a">· ou « annuler »${pourquoi&&!/non compris|non reconnue/i.test(pourquoi)?' · '+esc(pourquoi):''}</span>`;lpRendreSortie()};
+const lpMorceauMenu=lpMorceau;
+lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim()),t=lpNorm(m);
+    if(m&&LPP.menu&&!LPP.formAtt&&!LPP.parle){const M=LPP.menu;if(Date.now()-M.t>90000)LPP.menu=null;
+      else if(/^(annule|annuler|non|laisse|rien|stop)$/.test(t)){LPP.menu=null;LPP.msg='';lpRendreSortie();lpNotif('D’accord');return}
+      else if(M.wait==='valeur'&&t.split(' ').length<=5&&!/\b(courbe|tableau|camembert)\b/.test(t)){LPP.menu=null;LPP.msg='';lpMorceauMenu('courbe de '+m+' depuis le début de l’année exécuter');return}
+      else if(t.split(' ').length<=6){let c=null;
+        if(M.guess&&/^(oui|ok|d accord|c est ca|exact|voila)$/.test(t))c='1';
+        else if(/^(1|un|premier|la premiere|numero 1|numero un)$|\btypes?\b/.test(t))c='1';
+        else if(/^(2|deux|deuxieme|numero 2|numero deux)$|\b(courbe|valeur|cours)\b/.test(t))c='2';
+        else if(/^(3|trois|troisieme|numero 3|numero trois)$|\b(secteurs?|categories?)\b/.test(t))c='3';
+        else if(/^(4|quatre|quatrieme|numero 4|numero quatre)$|\b(memo|commandes?)\b/.test(t))c='4';
+        if(c==='1'){LPP.menu=null;LPP.msg='';lpMorceauMenu('quels sont les types de graphiques que tu peux fournir');return}
+        if(c==='3'){LPP.menu=null;LPP.msg='';lpMorceauMenu('quels sont les secteurs du marché');return}
+        if(c==='4'){LPP.menu=null;LPP.msg='';lpMorceauMenu('mémo');return}
+        if(c==='2'){LPP.menu={t:Date.now(),wait:'valeur'};LPP.msg='<span style="color:#ffd400">De quelle valeur ? Dis son nom (par exemple « BIAT »).</span>';lpRendreSortie();return}}
+      else LPP.menu=null}}catch(e){console.warn(e)}lpMorceauMenu(brut)};
 /* place les graphiques dans une grille 2 × 2 (plein écran, moitiés ou quarts) */
 function lpGrille(){const P=LPP.pan,n=P.length,out=new Map();if(!n)return out;const plein=P.find(x=>x.pos==='plein');if(plein){out.set(plein,'1 / 1 / 3 / 3');P.filter(x=>x!==plein).forEach(x=>out.set(x,'none'));return out}
   const area={hg:'1 / 1 / 2 / 2',hd:'1 / 2 / 2 / 3',bg:'2 / 1 / 3 / 2',bd:'2 / 2 / 3 / 3'};
