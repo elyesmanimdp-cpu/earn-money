@@ -3906,6 +3906,7 @@ function lpAfficher(interim){const el=$('lppTxt');if(!el)return;el.textContent=(
 function lpSupprimerMot(mot){const w=LPP.txt.split(/\s+/).filter(Boolean),k=lpNorm(mot);for(let i=w.length-1;i>=0;i--){if(lpNorm(w[i])===k){w.splice(i,1);LPP.txt=w.join(' ');return true}}return false}
 /* dictionnaire de corrections de la dictée : ce que la reconnaissance vocale écrit souvent → le bon mot */
 const LP_CORR=[
+ [/(?<![\wÀ-ÿ])(?:rectogrammes?|électrogrammes?|electrogrammes?|histogrammes|historamme|histograme|hystogramme|histo[ -]gramme|istogramme|octogramme|rectangramme|l'histogramme)(?![\wÀ-ÿ])/gi,'histogramme'],
  [/(?<![\wÀ-ÿ])(?:moin|mois d')(?= (?:plus|les? |la |mm|m m|cours|volume|rsi|\d|bas|haut|amplitude))/gi,'moins'],
  [/(?<![\wÀ-ÿ])(?:pour|pourre|pours|cour|cours?|courre)\s+(de la|du|de l['’]?|des)(?= ?[a-zà-ÿ0-9])/gi,'cours $1'],
  [/(?<![\wÀ-ÿ])(?:on|en|an|un)\s?l[eè]ve(?:z|nt)?(?= (?:la |le |les )?(?:colonnes?|lignes?))/gi,'enlève'],[/(?<![\wÀ-ÿ])(?:plus au|plus o|plus eau|plus auto|du haut|plus haute)(?= moins)/gi,'plus haut'],
@@ -4271,7 +4272,7 @@ function lpDernierOrdre(txt){txt=String(txt||'').trim();for(let i=0;i<3;i++){con
   return k>=0?w.slice(k).join(' '):w.slice(-14).join(' ')}
 function lpExecuter(){const ordre=lpDernierOrdre(LPP.txt);if(!ordre){if(Date.now()-(LPP.cmdT||0)>6000)lpNotif('Aucun ordre à exécuter',false);return}
   const t=lpNorm(ordre),noms=lpActions(t),n=noms[0]||null,dt=lpDates(t),p=lpPeriode(t);LPP.msg='';
-  const demander=()=>{const c=lpProches(t);if(c.length){LPP.choix={ordre,cands:c};LPP.txt='';
+  const demander=()=>{if(!/\b(courbe|courbes|histogramme|colonnes?|barres?|aires?|combine|anneau|donut|camembert|tableau|graphique|cours|seance|releve|interprete)\b/.test(t.split(' ').slice(0,4).join(' ')))return lpNonCompris(ordre,'Je n’ai pas compris cet ordre');const c=lpProches(t);if(c.length){LPP.choix={ordre,cands:c};LPP.txt='';
       LPP.msg=`<span style="color:#ffd400">Je n’ai pas reconnu la valeur dans « ${esc(ordre)} ». Tu voulais dire :</span> ${c.map((x,i)=>`<b style="color:#39ff14">${i+1}. ${esc(x)}</b>`).join(' &nbsp; ')} <span style="color:#8a8a8a">· dis le numéro, le nom, ou « annuler »</span>`;lpRendreSortie();lpNotif('❓  Valeur à confirmer',false)}
     else lpNonCompris(ordre,'Valeur non reconnue')};
   // « ajoute les actualités (au graphique 1) » ou « courbe de la BIAT avec les actualités »
@@ -4353,7 +4354,7 @@ function lpSecteursCmd(m){const t=lpNorm(m);if(t.split(' ').length>14||lpSecteur
   const an=D[LAST>=0?D.length-1:0],a0=D.findIndex(d=>d.slice(0,4)===D[D.length-1].slice(0,4));
   lpAjouterPanneau({type:'secteurs',series:[],d0:D[Math.max(0,a0)],d1:D[D.length-1],pos:null});LPP.dernier=m;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('▦  Secteurs du marché affichés');return true}
 const lpMorceauSect=lpMorceau;
-lpMorceau=function(brut){const m=lpCorriger(String(brut||'').trim());try{if(m&&!LPP.formAtt&&!LPP.choix&&lpSecteursCmd(m))return}catch(e){console.warn(e)}lpMorceauSect(brut)};
+lpMorceau=function(brut){const m=lpCorriger(String(brut||'').trim());try{if(m&&!LPP.formAtt&&lpSecteursCmd(m)){LPP.choix=null;return}}catch(e){console.warn(e)}lpMorceauSect(brut)};
 const lpDessinerSect=lpDessiner;
 lpDessiner=function(P,el){if(P.type!=='secteurs')return lpDessinerSect(P,el);
   const A=D.findIndex(d=>d>=P.d0),b=D.length-1,rows=Object.entries(SECTEURS).map(([k,L])=>{const v=L.filter(n=>DATA.stocks[n]).map(n=>{const c=DATA.stocks[n].c;let a=A,z=b;while(a<b&&c[a]==null)a++;while(z>A&&c[z]==null)z--;return c[a]?c[z]/c[a]-1:null}).filter(x=>x!=null&&isFinite(x));
@@ -4433,7 +4434,7 @@ function lpQuestion(m){const t=lpNorm(m);if(t.split(' ').length>16||/\bexecut/.t
   if(/\b(qu est ce que|qu est ce qu|que|quoi) (?:tu |vous )?(?:peux|pouvez|sais|savez)(?: tu| vous)? (?:faire|me faire|m aider)\b|\btu peux faire quoi\b|\bvous pouvez faire quoi\b|\b(?:quelles? sont|liste|cite|citez|donne|donnez|dis|dites)(?: moi)?(?: (?:tes|vos|les))? (?:fonctions?|fonctionnalites?|capacites?|possibilites?|commandes?|options?)\b|\bqu est ce que tu sais faire\b|\b(?:aide moi|aide|aidez moi)\b$/.test(t))return LP_AIDE.faire;
   return null}
 const lpMorceauQ=lpMorceau;
-lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim());if(m&&!LPP.formAtt&&!LPP.choix&&!LPP.parle){const r=lpQuestion(m);if(r){lpAjouterPanneau({type:'aide',series:[],d0:D[0],d1:D[D.length-1],pos:null,aide:r});LPP.dernier=m;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('💬  Réponse affichée');try{lpParler(r.voix)}catch(e){}return}}}catch(e){console.warn(e)}lpMorceauQ(brut)};
+lpMorceau=function(brut){try{const m=lpCorriger(String(brut||'').trim());if(m&&!LPP.formAtt&&!LPP.parle){const r=lpQuestion(m);if(r){LPP.choix=null;lpAjouterPanneau({type:'aide',series:[],d0:D[0],d1:D[D.length-1],pos:null,aide:r});LPP.dernier=m;LPP.txt='';LPP.msg='';lpRendreSortie();lpNotif('💬  Réponse affichée');try{lpParler(r.voix)}catch(e){}return}}}catch(e){console.warn(e)}lpMorceauQ(brut)};
 const lpDessinerQ=lpDessiner;
 lpDessiner=function(P,el){if(P.type!=='aide')return lpDessinerQ(P,el);el.innerHTML=`<div style="height:100%;overflow:auto;font-size:14px;line-height:1.7;color:#ddd">${P.aide.html}</div>`};
 const lpTitreQ=lpTitre;
